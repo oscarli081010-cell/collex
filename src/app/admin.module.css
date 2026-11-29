@@ -181,7 +181,7 @@
 
 /* The delete confirmation: above the bulk bar, so it is seen whichever way the delete was started. */
 .confirmDel {
-  position: fixed; left: 50%; bottom: 84px; z-index: 60; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: 84px; z-index: 60; translate: -50% 0; /* translate, not transform: t-reveal ends on transform: none */
   width: min(520px, calc(100vw - 32px)); padding: 22px; display: grid; gap: 12px;
   box-shadow: 0 18px 48px rgba(var(--shadow-rgb), 0.22);
 }
