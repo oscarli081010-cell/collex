@@ -20,7 +20,7 @@ const BLEED = 0.12; // the canvas reaches this share of the device's width past 
 const LAPTOP_SHOT = { w: 1600, h: 1000 };
 const PHONE_SCREEN = { w: 780, h: 1712 }; // the phone's screen is 0.072 × 0.158 m
 const STATUS_H = 105; // the status bar, as in the CSS phone: 12.6cqw of a 93.4cqw-wide screen
-const FADE_MS = 450;
+const FADE_MS = 900; // a new screenshot rising into place on the laptop (the phone keeps a plain cross-fade)
 const EYE = { x: 0.5, y: 0.3, d: 1.2 }; // the laptop's shading eye: across and down the canvas, and how far in front, in canvas widths
 
 type Kind = "laptop" | "phone";
@@ -195,6 +195,54 @@ function keycapLegends(THREE: Three, g: T.BufferGeometry): HTMLCanvasElement | n
     ctx.closePath();
     ctx.fill();
   };
+  // The picture over each function key, as on a Mac: brightness, Mission Control, Spotlight, dictation, Focus, media
+  // and volume. Drawn in strokes about the size of a letter, centred at (x, y).
+  const fnIcon = (n: number, x: number, y: number, s: number) => {
+    ctx.lineWidth = s * 0.11;
+    const sun = (r: number, ray: number) => {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * (r + s * 0.12), y + Math.sin(a) * (r + s * 0.12));
+        ctx.lineTo(x + Math.cos(a) * (r + s * 0.12 + ray), y + Math.sin(a) * (r + s * 0.12 + ray)); ctx.stroke();
+      }
+    };
+    const speaker = () => {
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.5, y - s * 0.16); ctx.lineTo(x - s * 0.3, y - s * 0.16); ctx.lineTo(x - s * 0.05, y - s * 0.4);
+      ctx.lineTo(x - s * 0.05, y + s * 0.4); ctx.lineTo(x - s * 0.3, y + s * 0.16); ctx.lineTo(x - s * 0.5, y + s * 0.16);
+      ctx.closePath(); ctx.fill();
+    };
+    const waves = (k: number) => {
+      for (let i = 1; i <= k; i++) { ctx.beginPath(); ctx.arc(x - s * 0.02, y, s * (0.12 + 0.16 * i), -Math.PI / 4, Math.PI / 4); ctx.stroke(); }
+    };
+    const play = (ox: number, r: number) => { ctx.beginPath(); ctx.moveTo(ox + r, y); ctx.lineTo(ox - r * 0.7, y - r); ctx.lineTo(ox - r * 0.7, y + r); ctx.closePath(); ctx.fill(); };
+    const back = (ox: number, r: number) => { ctx.beginPath(); ctx.moveTo(ox - r, y); ctx.lineTo(ox + r * 0.7, y - r); ctx.lineTo(ox + r * 0.7, y + r); ctx.closePath(); ctx.fill(); };
+    if (n === 1) sun(s * 0.16, s * 0.08);
+    else if (n === 2) sun(s * 0.2, s * 0.16);
+    else if (n === 3) { // Mission Control: three windows
+      const r = (rx: number, ry: number, rw: number, rh: number) => { ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, s * 0.05); ctx.stroke(); };
+      r(x - s * 0.5, y - s * 0.34, s * 0.42, s * 0.3); r(x + s * 0.08, y - s * 0.34, s * 0.42, s * 0.3); r(x - s * 0.24, y + s * 0.06, s * 0.48, s * 0.3);
+    } else if (n === 4) { // Spotlight
+      ctx.beginPath(); ctx.arc(x - s * 0.08, y - s * 0.08, s * 0.26, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + s * 0.11, y + s * 0.11); ctx.lineTo(x + s * 0.38, y + s * 0.38); ctx.stroke();
+    } else if (n === 5) { // dictation
+      ctx.beginPath(); ctx.roundRect(x - s * 0.12, y - s * 0.42, s * 0.24, s * 0.5, s * 0.12); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y - s * 0.06, s * 0.26, 0.1, Math.PI - 0.1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y + s * 0.2); ctx.lineTo(x, y + s * 0.38); ctx.stroke();
+    } else if (n === 6) { // Focus: a crescent moon
+      ctx.beginPath(); ctx.arc(x, y, s * 0.34, Math.PI * 0.35, Math.PI * 1.65);
+      ctx.arc(x + s * 0.16, y - s * 0.06, s * 0.27, Math.PI * 1.45, Math.PI * 0.55, true); ctx.closePath(); ctx.fill();
+    } else if (n === 7) { back(x - s * 0.18, s * 0.22); back(x + s * 0.18, s * 0.22); }
+    else if (n === 8) { play(x - s * 0.18, s * 0.22); ctx.fillRect(x + s * 0.1, y - s * 0.22, s * 0.1, s * 0.44); ctx.fillRect(x + s * 0.28, y - s * 0.22, s * 0.1, s * 0.44); }
+    else if (n === 9) { play(x - s * 0.18, s * 0.22); play(x + s * 0.18, s * 0.22); }
+    else if (n === 10) speaker();
+    else if (n === 11) { speaker(); waves(1); }
+    else if (n === 12) { speaker(); waves(3); }
+  };
+  // The symbol a Mac prints above a modifier's name.
+  const SYMBOL: Record<string, string> = { command: "\u2318", option: "\u2325", control: "\u2303", shift: "\u21e7", "caps lock": "\u21ea", tab: "\u21e5", delete: "\u232b", return: "\u21a9", esc: "" };
+  const symbolFont = `"SF Pro Text", "Apple Symbols", "Segoe UI Symbol", ${font}`;
   rows.forEach((row, ri) => {
     const labels = ROWS[ri];
     if (!labels || labels.length !== row.length) return; // a model with another layout keeps blank keys
@@ -230,10 +278,12 @@ function keycapLegends(THREE: Three, g: T.BufferGeometry): HTMLCanvasElement | n
         ctx.fillText(label[1], cx, cy + h * 0.2);
         return;
       }
-      if (ri === 0 && label !== "esc") { // F1 to F12, small and centred low
-        ctx.font = `400 ${unit * 0.17}px ${font}`;
+      if (ri === 0 && label !== "esc") { // F1 to F12, small and centred low, with the key's picture above
+        fnIcon(Number(label.slice(1)), cx, T0 + h * 0.36, Math.min(w, h) * 0.42);
+        ctx.font = `400 ${unit * 0.15}px ${font}`;
         ctx.textAlign = "center";
-        ctx.fillText(label, cx, B - pad * 1.3);
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(label, cx, B - pad * 1.1);
         return;
       }
       if (label === "") return; // the space bar
@@ -243,6 +293,16 @@ function keycapLegends(THREE: Three, g: T.BufferGeometry): HTMLCanvasElement | n
       ctx.textAlign = right ? "right" : "left";
       const word = label.trim();
       ctx.fillText(word, right ? R - pad : L + pad, B - pad * 1.3);
+      const sym = SYMBOL[word];
+      if (sym) { // its symbol in the upper corner: the opposite one for command, option and control, the same one otherwise
+        const mirror = word === "command" || word === "option" || word === "control";
+        const symRight = mirror ? !right : right;
+        ctx.font = `400 ${unit * 0.27}px ${symbolFont}`;
+        ctx.textAlign = symRight ? "right" : "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(sym, symRight ? R - pad : L + pad, T0 + pad * 0.9);
+        ctx.textBaseline = "alphabetic";
+      }
       if (word === "fn") { // the globe, upper right
         const r = unit * 0.09, gx = R - pad - r, gy = T0 + pad + r;
         ctx.lineWidth = unit * 0.018;
@@ -476,6 +536,12 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
   const prev = document.createElement("canvas");
   prev.width = size.w;
   prev.height = size.h;
+  const next = document.createElement("canvas"); // the incoming picture, drawn once per frame of a change
+  next.width = size.w;
+  next.height = size.h;
+  const nctx = next.getContext("2d")!;
+  // Quick out, long settle: the same feel as the page's --ease-smooth-out.
+  const settle = (t: number) => 1 - Math.pow(1 - t, 4);
 
   function draw(img: HTMLImageElement | null, ring: boolean) {
     const cs = getComputedStyle(document.body);
@@ -631,7 +697,18 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     if (fading) {
       const t = Math.min(1, (performance.now() - fading.t0) / FADE_MS);
       draw(shown?.img ?? null, shown?.ring ?? false);
-      if (t < 1) {
+      if (t < 1 && kind === "laptop") {
+        // The old page sinks back and fades; the new one rises a little into place over it, like a page loading.
+        const e = settle(t);
+        nctx.drawImage(paper, 0, 0);
+        const sc = 1 - 0.035 * e;
+        ctx.fillRect(0, 0, size.w, size.h);
+        ctx.globalAlpha = 1 - e;
+        ctx.drawImage(fading.from, (size.w * (1 - sc)) / 2, (size.h * (1 - sc)) / 2, size.w * sc, size.h * sc);
+        ctx.globalAlpha = Math.min(1, e * 1.4);
+        ctx.drawImage(next, 0, size.h * 0.06 * (1 - e));
+        ctx.globalAlpha = 1;
+      } else if (t < 1) {
         ctx.globalAlpha = 1 - t;
         ctx.drawImage(fading.from, 0, 0);
         ctx.globalAlpha = 1;

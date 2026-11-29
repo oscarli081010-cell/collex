@@ -84,6 +84,8 @@ export default function Admin() {
   const [bulkBusy, setBulkBusy] = useState(false);
   // A conference delete waiting for a yes: what goes with it is counted first, and taking it down is offered instead.
   const [del, setDel] = useState<{ ids: string[]; name: string; apps: number | null; regs: number | null; counted: boolean; live: number } | null>(null);
+  // A listing being given to someone: the email of the Collex account that will own it.
+  const [give, setGive] = useState<{ id: string; name: string; email: string; busy: boolean } | null>(null);
   const { say, node } = useToast();
   const router = useRouter();
   // Public pages pick up the change now, and so does this tab's copy of them.
@@ -175,6 +177,16 @@ export default function Admin() {
     clearSel();
     load();
     published();
+  };
+  const giveListing = async () => {
+    if (!give) return;
+    if (!give.email.trim()) return say("Add their email first.");
+    setGive({ ...give, busy: true });
+    const { data, error } = await supabase!.rpc("give_listing", { conf: give.id, owner_email: give.email.trim() });
+    if (error) { setGive({ ...give, busy: false }); return say(error.message); }
+    say(`${give.name} now belongs to ${data}`);
+    setGive(null);
+    load();
   };
   const removeUser = async (u: User) => {
     const { error } = await supabase!.rpc("delete_user", { target: u.id });
@@ -326,6 +338,7 @@ export default function Admin() {
                           {r.status === "published"
                             ? <IconButton label={`Take down ${r.name}`} icon={ICONS.hide} onClick={() => setStatus(r, "unpublished")} />
                             : <IconButton label={`Publish ${r.name}`} icon={ICONS.publish} onClick={() => setStatus(r, "published")} />}
+                          <IconButton label={`Give ${r.name} to someone`} tip="Give to someone" icon={ICONS.give} onClick={() => setGive({ id: r.id, name: r.name, email: "", busy: false })} />
                           <ConfirmIconButton label={`Delete ${r.name}`} confirm={`Click again to delete ${r.name} for good`} icon={ICONS.trash} onConfirm={() => askDelete([r.id])} />
                         </div>
                       </td>
@@ -476,6 +489,19 @@ export default function Admin() {
             </>)}
           </div>
         </div>
+      )}
+      {give && (
+        <form className={`panel t-reveal ${s.confirmDel}`} aria-label={`Give ${give.name} to someone`} onSubmit={(e) => { e.preventDefault(); void giveListing(); }}>
+          <p><strong>Give {give.name} to someone</strong></p>
+          <label className="field">
+            <span>Their Collex email</span>
+            <input className="control" type="email" autoFocus autoComplete="off" value={give.email} onChange={(e) => setGive({ ...give, email: e.target.value })} />
+          </label>
+          <div className="actions">
+            <button className="button" disabled={give.busy}>{give.busy ? "Giving…" : "Give Listing"}</button>
+            <button type="button" className="button secondary" disabled={give.busy} onClick={() => setGive(null)}>Cancel</button>
+          </div>
+        </form>
       )}
       {del && (
         <div className={`panel t-reveal ${s.confirmDel}`} role="alertdialog" aria-label="Delete conference">

@@ -270,8 +270,12 @@
 .stepText { max-width: 34ch; color: var(--muted); font-size: 17px; line-height: 1.5; }
 .stepShot { display: none; }
 .tourStage { position: relative; }
-.tourSticky { position: sticky; top: calc(36px + 50svh - 19vw); width: 100%; }
-.tourBody { width: 86%; }
+.tourSticky { position: sticky; top: calc(36px + 50svh - 14vw); width: 100%; }
+.tourBody { width: 86%; transition: transform 1400ms var(--ease-smooth-out); }
+/* Each step turns the laptop a little: square on for the calendar, round to the page, then in close for the Follow
+   button. The 3D model reads this transform, so it turns with it. */
+.tourSticky[data-pose="1"] .tourBody { transform: rotateX(-12deg) rotateY(-22deg) translateY(-1.5%); }
+.tourSticky[data-pose="2"] .tourBody { transform: rotateX(-9deg) rotateY(-6deg) translateY(-3%); }
 .tourShot {
   position: absolute; inset: 0; opacity: 0; transform: scale(1.04);
   transition: opacity 600ms var(--ease-smooth-out), transform 900ms var(--ease-smooth-out);
@@ -440,7 +444,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .step, .tourShot, .ring { transition: none; }
+  .step, .tourShot, .ring, .tourBody { transition: none; }
   .search, .search::before, .search::after, .searchIcon, .searchGo, .searchGo svg { transition-property: opacity, color, background-color, border-color, box-shadow; }
   .search:focus-within, .search:focus-within .searchIcon, .search:focus-within .searchGo svg, .searchGo:active { transform: none; }
   .search::before, .search::after { transform: none; }

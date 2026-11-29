@@ -22,6 +22,7 @@ export const ICONS = {
   chart: icon(<path d="M3.5 13.5V8.5M8 13.5V3M12.5 13.5V6" />),
   manage: icon(<><path d="M6.5 4.5H13M6.5 8H13M6.5 11.5H13" /><path d="M3.2 4.5h.1M3.2 8h.1M3.2 11.5h.1" /></>),
   edit: icon(<path d="M10.5 2.5l3 3-7.5 7.5H3v-3zM9 4l3 3" />),
+  give: icon(<><circle cx="6" cy="5.5" r="2.3" /><path d="M2 13c.5-2.1 2-3.3 4-3.3 1 0 1.8.3 2.5.8M10 11.5h4.5M12.5 9.5l2 2-2 2" /></>),
   up: icon(<path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7" />),
   down: icon(<path d="M8 3.5v9M4.5 9L8 12.5 11.5 9" />),
   close: icon(<path d="M4 4l8 8M12 4l-8 8" />),

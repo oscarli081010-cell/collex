@@ -6,8 +6,8 @@ import Model3D from "./Model3D";
 import s from "./home.module.css";
 
 // Finding a conference, in three steps. On a wide screen the laptop stays put while the words scroll past it, and its
-// screen changes to match the step in the middle of the window; its lid opens as the steps arrive and closes as they
-// leave. On a phone each step carries its own picture. The example conference is Sydney Collegiate MUN.
+// screen changes to match the step in the middle of the window, and the laptop turns a little to face each one; its lid
+// opens as the steps arrive and closes as they leave. On a phone each step carries its own picture. The example conference is Sydney Collegiate MUN.
 const STEPS = [
   { kicker: "Calendar", title: "Every conference,", accent: "one calendar.", text: "Month by month or the whole year, so dates are easy to see and hard to clash.", shot: "laptop-calendar", alt: "The Collex calendar for April 2027" },
   { kicker: "Conference pages", title: "A page", accent: "for each.", text: "Dates, host, venue, committees and how to apply. Some take applications right on Collex.", shot: "laptop-conference", alt: "The Sydney Collegiate MUN page on Collex" },
@@ -51,7 +51,7 @@ export default function Tour() {
         ))}
       </ol>
       <div className={s.tourStage} aria-hidden="true">
-        <div className={s.tourSticky}>
+        <div className={s.tourSticky} data-pose={on}>
           <Laptop bodyClassName={s.tourBody} lidClassName={s.tourLid} model={<Model3D kind="laptop" screen={{ shot: STEPS[on].shot, ring: on === FOLLOW }} />}>
             {STEPS.map((st, i) => (i === FOLLOW ? null : (
               <div key={i} className={s.tourShot} data-on={on === i || (i === 1 && on === FOLLOW) ? "" : undefined}>
