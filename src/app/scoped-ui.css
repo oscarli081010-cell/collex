@@ -487,11 +487,20 @@ a.row:active, button.row:active { background: var(--surface); }
 .stat dd, .statValue { font-size: var(--text-xl); font-weight: 600; line-height: var(--lh-snug); letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; }
 
 /* Empty state, callout, banner */
-.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 48px 24px; border-radius: var(--r-lg); color: var(--muted); font-size: var(--text-md); }
-.empty .drawing { width: 48px; height: auto; margin-bottom: 8px; }
-.emptyTitle { font-family: var(--serif); font-weight: 400; font-size: var(--text-2xl); line-height: var(--lh-tight); color: var(--ink); text-wrap: balance; }
-.empty p { max-width: 44ch; text-wrap: balance; }
-.empty .button { margin-top: 12px; width: min(100%, 280px); }
+/* The same panel as Notice.tsx and board.module.css's .empty. */
+.empty {
+  width: 100%; max-width: 760px; margin-inline: auto; overflow: clip;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
+  padding: clamp(40px, 6vw, 72px) clamp(22px, 4vw, 48px); border: 1px solid var(--line); border-radius: 20px;
+  background: radial-gradient(60% 70% at 50% 0%, var(--accent-soft), transparent 72%), var(--panel);
+  color: var(--muted); font-size: 15px;
+}
+.empty::before { content: ""; width: 64px; height: 64px; margin-bottom: 10px; background: var(--accent); mask: var(--globe-mark) center / contain no-repeat; }
+.empty .drawing { display: none; }
+.emptyTitle { max-width: 22ch; font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
+.emptyTitle em { font-style: italic; color: var(--accent); }
+.empty p { max-width: 46ch; line-height: 1.5; text-wrap: pretty; }
+.empty .button { margin-top: 16px; width: min(100%, 440px); }
 .callout { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 32px; padding: 24px; border: 1px solid var(--panel-line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-card); }
 .calloutIcon { display: none; }
 .calloutTitle { font-size: var(--text-xl); font-weight: 600; line-height: var(--lh-snug); letter-spacing: var(--tracking-tight); }

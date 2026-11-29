@@ -92,7 +92,7 @@ a.listingName:hover { color: var(--accent); }
 .invite :global(.button.secondary:hover) { background: var(--surface-2); }
 @media (pointer: coarse) { .inviteActions .button { height: 48px; } }
 
-/* Your conferences: a card for each listing, then a dashed tile to add another. */
+/* Your conferences: a card for each listing, then the notice panel to list another. */
 .listingSearch { display: flex; align-items: center; gap: 12px; }
 .listingSearch > label { flex: 1; }
 .listingSearch > span { font-size: 13.5px; min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -121,19 +121,6 @@ a.listingName:hover { color: var(--accent); }
 .listingNote { font-size: 13.5px; padding: 10px 12px; border-radius: 8px; background: var(--wash); color: var(--muted); }
 .listingNote[data-tone="danger"] { background: var(--danger-soft); color: var(--danger); }
 .listingButtons :global(.tip) { display: flex; }
-.addTile {
-  display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: 12px;
-  transition: border-color var(--duration-quick), background-color var(--duration-quick);
-}
-.addTile:hover { border-color: var(--accent); background: var(--accent-soft); }
-.addIcon {
-  flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--accent);
-  transition: background-color var(--duration-quick);
-}
-.addTile:hover .addIcon { background: var(--panel); }
-.addText { display: flex; flex-direction: column; min-width: 0; }
-.addText strong { font-weight: 500; font-size: 15px; }
-.addText small { color: var(--muted); font-size: 13px; }
 .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; }
 /* Saved conferences: thumbnail, name, when and the next key date. */
 .saved { display: flex; flex-direction: column; }

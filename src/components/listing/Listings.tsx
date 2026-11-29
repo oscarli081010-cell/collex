@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatRange, isPast, monogram, todayInSydney, type Conference } from "@/lib/conferences";
 import { ICONS } from "../IconButton";
+import Notice from "../Notice";
 import Photo from "../Photo";
 import SearchBox from "../SearchBox";
 import { RowsSkeleton } from "../Skeleton";
@@ -89,17 +90,11 @@ export function ListingsPanel({ rows }: { rows: Listing[] | null }) {
   );
 }
 
-// "List a conference" as a tile of its own at the end of the list, not a stray button.
+// "List a conference" at the end of the list, in the site's notice panel, the way the sign-in gates ask to log in.
 function AddListing({ first }: { first: boolean }) {
   return (
-    <Link href="/list" className={s.addTile}>
-      <span className={s.addIcon} aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M9 3.5v11M3.5 9h11" /></svg>
-      </span>
-      <span className={s.addText}>
-        <strong>List a conference</strong>
-        <small>{first ? "Nothing listed yet. The Collex team reviews each listing before it goes live." : "The Collex team reviews it before it goes live."}</small>
-      </span>
-    </Link>
+    <Notice title="List a" accent="conference" text={first ? "Nothing listed yet. The Collex team reviews each listing before it goes live." : "The Collex team reviews each listing before it goes live."}>
+      <Link href="/list" className="button lg">List a Conference</Link>
+    </Notice>
   );
 }

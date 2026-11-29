@@ -1,4 +1,5 @@
-/* The sign-in gate: an airy panel lit from the top in the accent, with the home globe as its emblem. */
+/* The site's one notice panel (sign-in gates and empty states): airy, lit from the top in the accent, with the home
+   globe as its emblem. The .empty boxes in board, admin and scoped-ui CSS copy these values; change them together. */
 .gate {
   position: relative; isolation: isolate; overflow: clip;
   /* One size on every page, whatever column it sits in. */
@@ -12,7 +13,7 @@
 .globe { width: 64px; height: 64px; margin-bottom: 10px; color: var(--accent); }
 .title {
   max-width: 22ch; font-family: var(--serif); font-weight: 400; line-height: 1.05; letter-spacing: -0.015em;
-  font-size: clamp(30px, 3.2vw, 40px); text-wrap: balance;
+  font-size: clamp(26px, 2.8vw, 34px); text-wrap: balance;
 }
 .title em { font-style: italic; color: var(--accent); }
 .text { max-width: 46ch; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }

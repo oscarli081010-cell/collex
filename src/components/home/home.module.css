@@ -263,12 +263,13 @@
 .stepText { max-width: 34ch; color: var(--muted); font-size: 17px; line-height: 1.5; }
 .stepShot { display: none; }
 .tourStage { position: relative; }
-.tourSticky { position: sticky; top: calc(36px + 50svh - 14vw); width: 100%; }
-.tourBody { width: 86%; transition: transform 1400ms var(--ease-smooth-out); }
-/* Each step turns the laptop a little: square on for the calendar, round to the page, then in close for the Follow
-   button. The 3D model reads this transform, so it turns with it. */
-.tourSticky[data-pose="1"] .tourBody { transform: rotateX(-12deg) rotateY(-22deg) translateY(-1.5%); }
-.tourSticky[data-pose="2"] .tourBody { transform: rotateX(-9deg) rotateY(-6deg) translateY(-3%); }
+.tourSticky { position: sticky; top: calc(36px + 50svh - 14vw); width: 100%; margin-top: clamp(56px, 11vw, 160px); } /* starts well below the heading */
+.tourBody { width: 86%; transition: transform 1600ms var(--ease-smooth-out); }
+/* Each step swings the laptop round: square on for the calendar, well round to the left for the page, then across to
+   the right and in close for the Follow button. The 3D model reads this transform, so it turns with it (and its glass
+   catches the light as it goes). */
+.tourSticky[data-pose="1"] .tourBody { transform: rotateX(-20deg) rotateY(-38deg) translateY(-2%); }
+.tourSticky[data-pose="2"] .tourBody { transform: rotateX(-8deg) rotateY(14deg) translateY(-4%) scale(1.04); }
 .tourShot {
   position: absolute; inset: 0; opacity: 0; transform: scale(1.04);
   transition: opacity 600ms var(--ease-smooth-out), transform 900ms var(--ease-smooth-out);
@@ -361,7 +362,7 @@
 @keyframes up { from { opacity: 0; transform: translateY(24px); } }
 @keyframes upNow { from { transform: translateY(14px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
-@keyframes heroTurn { from { transform: rotateX(-30deg) rotateY(-16deg) translateY(4%); } to { transform: rotateX(-15deg) rotateY(-12deg); } }
+@keyframes heroTurn { from { transform: rotateX(-38deg) rotateY(-42deg) translateY(6%); } to { transform: rotateX(-15deg) rotateY(-12deg); } }
 @keyframes lidOpen { from { transform: rotateX(-26deg); } to { transform: rotateX(8deg); } }
 @keyframes phoneUp { from { transform: translateY(34%); } to { transform: none; } }
 @keyframes wordLit { from { opacity: 0.12; transform: translateY(0.14em); } to { opacity: 1; transform: none; } }
@@ -380,7 +381,7 @@
 @keyframes chGlow { 40% { color: color-mix(in oklab, var(--accent) 72%, var(--bg)); text-shadow: 0 0.06em 0.3em var(--accent-soft); } }
 @keyframes cueNudge { 50% { transform: translateY(4px); } }
 @keyframes cueOut { to { opacity: 0; } }
-@keyframes duoTurn { from { transform: rotateX(-36deg) rotateY(34deg); } to { transform: rotateX(-18deg) rotateY(18deg); } }
+@keyframes duoTurn { from { transform: rotateX(-40deg) rotateY(46deg); } to { transform: rotateX(-18deg) rotateY(18deg); } }
 
 @media (prefers-reduced-motion: no-preference) {
   .search:focus-within .searchShine::before { animation: sheen 1100ms var(--ease-smooth-out) 80ms; }

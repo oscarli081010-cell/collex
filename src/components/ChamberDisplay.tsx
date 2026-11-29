@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import * as ch from "@/lib/chamber";
-import { Mark, Wordmark } from "@/lib/brand";
+import { Mark } from "@/lib/brand";
 import { flagCode } from "@/lib/flags";
 import { isId, useChamber } from "@/lib/useChamber";
 import { useAuth } from "./AuthProvider";
@@ -34,6 +34,11 @@ const fit = (text: string, solo: boolean) => {
   const n = text.length;
   if (solo) return n <= 12 ? 1.3 : n <= 20 ? 1.1 : n <= 32 ? 0.9 : n <= 60 ? 0.7 : 0.55;
   return n <= 10 ? 1 : n <= 16 ? 0.9 : n <= 24 ? 0.78 : n <= 40 ? 0.64 : 0.5;
+};
+// A state beside its clock is set larger than a lone name: it wraps onto a second or third line rather than shrink to nothing.
+const fitFloor = (text: string) => {
+  const n = text.length;
+  return n <= 8 ? 0.8 : n <= 12 ? 0.74 : n <= 18 ? 0.64 : n <= 26 ? 0.54 : n <= 34 ? 0.48 : 0.4;
 };
 // An amendment's own words: big while short, a reading size once long.
 const fitQuote = (text: string) => {
@@ -158,12 +163,13 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
   const rows = (lines ?? []).filter(Boolean);
   const big = name ?? heading;
   const hk = k ?? (big ? fit(big, !clock && !children && !rows.length) : 1);
+  const floorK = k ?? (name ? fitFloor(name) : hk);
   return (
     <>
       {text && <p className={d.kicker} data-side={side}>{side && <i aria-hidden="true" />}{text}</p>}
       {clock && !dominant ? (
         <div className={d.floor}>
-          {big && <h1 className={`display ${name ? d.name : d.heading}`} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={64} />}{big}</h1>}
+          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={96} />}{big}</h1>}
           <ClockFace k={clock} />
         </div>
       ) : big && <h1 className={`display ${name ? d.name : d.heading}`} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={64} />}{big}</h1>}
@@ -293,7 +299,7 @@ export default function ChamberDisplay() {
   const fullLabel = full ? "Exit Full Screen" : "Full Screen";
   const tools = (
     <div className={d.tools}>
-      <span className={d.brand} aria-hidden="true"><Mark size={14} /><Wordmark height={11} /></span>
+      <span className={d.brand} role="img" aria-label="Collex"><Mark size={16} /></span>
       <span className="tip" data-tip={fullLabel}><button type="button" className="button ghost iconbtn sm" aria-label={fullLabel} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>{full ? <Shrink /> : <Expand />}</button></span>
       <span className="tip" data-tip="Console"><Link href={cloudId ? `/chambers?c=${cloudId}` : "/chambers"} className="button ghost iconbtn sm" aria-label="Console"><Back /></Link></span>
     </div>

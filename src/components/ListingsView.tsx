@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import PageBand from "./PageBand";
 import SignInGate from "./SignInGate";
@@ -33,8 +32,7 @@ export default function ListingsView() {
           { label: "Conferences", value: num(rows?.length) },
           { label: "Live", value: num(live) },
           { label: "In review", value: num(review) },
-        ]}
-        aside={<div className="btnStack one"><Link href="/list" className="button secondary lg">List a Conference</Link></div>} />
+        ]} />
       <ListingsPanel rows={rows} />
     </>
   );

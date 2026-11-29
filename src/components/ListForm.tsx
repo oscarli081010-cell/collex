@@ -7,13 +7,17 @@ import SignInGate from "./SignInGate";
 import { FormSkeleton } from "./Skeleton";
 import { Fragment, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { coverUrl, formatRange, todayInSydney, webUrl, type Conference, type ConferenceSummary, type Role } from "@/lib/conferences";
+import { coverUrl, formatDate, formatRange, monogram, NA, shown, todayInSydney, webUrl, type Committee, type Conference, type ConferenceSummary, type Role, type ScheduleItem } from "@/lib/conferences";
 import { useConferences } from "./ConferencesContext";
 import { supabase } from "@/lib/supabase";
 import { refreshSite } from "@/lib/refresh";
 import { forgetListing, warmActivity, type EditingData } from "@/lib/listingData";
 import { shrinkPhoto, uploadPhoto } from "@/lib/photo";
-import { isoToSydney, sydneyToIso } from "@/lib/schedule";
+import { isoToSydney, sydneyToIso, whenOpens } from "@/lib/schedule";
+import { useOpen } from "./useOpen";
+import Photo from "./Photo";
+import { Thumb } from "./ConferenceRow";
+import { META_ICONS } from "./MetaIcons";
 import { useAuth } from "./AuthProvider";
 import { badGuide, CommitteesEditor, committeeRows, firstRepeat, KeyDatesEditor, keyDateRows, roleRows, ScheduleEditor, scheduleRows, SecretariatEditor, secretariatRows, strayGuides, toCommittees, toGuides, toKeyDates, toRoles, toSchedule, toSecretariat, type CommitteeRow, type KeyDateRow, type RoleRow, type ScheduleRow, type SecretariatRow, type UploadGuide } from "./RowEditors";
 import Section from "./listing/Section";
@@ -141,25 +145,32 @@ export const FORM_SECTIONS = [
   { id: "sec-schedule", label: "Schedule" }, { id: "sec-committees", label: "Committees" },
   { id: "sec-secretariat", label: "Secretariat" }, { id: "sec-photos", label: "Photos" },
 ];
-// A new listing is filled in one small step at a time, starting with what its card in the lists shows.
-const WIZ: { id: string; label: string }[] = [
-  { id: "step-photo", label: "Photo" }, { id: "step-name", label: "Name" }, { id: "step-dates", label: "Dates" },
-  { id: "step-venue", label: "Venue" }, { id: "step-contact", label: "Contact" }, { id: "step-registration", label: "Registration" },
-  { id: "step-chairs", label: "Chairs" }, { id: "step-overview", label: "Overview" }, { id: "step-keydates", label: "Key dates" },
-  { id: "step-schedule", label: "Schedule" }, { id: "step-committees", label: "Committees" }, { id: "step-secretariat", label: "Secretariat" },
-  { id: "step-thumb", label: "Square photo" }, { id: "step-send", label: "Send" },
+// A new listing is filled in a few steps, each a part of what it will look like, starting with its card in the lists.
+// `what` is the line the start card gives each one.
+const WIZ: { id: string; label: string; what: string }[] = [
+  { id: "step-card", label: "The card", what: "Name, dates, venue and photo" },
+  { id: "step-details", label: "The details", what: "Contact, fee and registration links" },
+  { id: "step-page", label: "The page", what: "Overview, key dates and schedule" },
+  { id: "step-people", label: "Committees and secretariat", what: "Topics, chairs, guides and the team" },
+  { id: "step-send", label: "Send for review", what: "Checked by Collex before it goes live" },
 ];
 const LAST_STEP = WIZ.length - 1;
 // Which step each field, and each of check()'s problems, is on.
 const STEP_OF: Record<string, number> = {
-  cover: 0, name: 1, host: 1, start_date: 2, end_date: 2, venue: 3, level: 3, contact: 4, fee: 4,
-  delegation_url: 5, delegation_opens: 5, interest_url: 5, chair_url: 6, chair_opens: 6, overview: 7,
-  committees: 10, guides: 10, thumb: 12, publish: 13, form: 13,
+  name: 0, host: 0, start_date: 0, end_date: 0, venue: 0, cover: 0, thumb: 0,
+  contact: 1, fee: 1, level: 1, delegation_url: 1, delegation_opens: 1, chair_url: 1, chair_opens: 1, interest_url: 1,
+  overview: 2, committees: 3, guides: 3, publish: 4, form: 4,
 };
 const stepOf = (k: string) => STEP_OF[k] ?? LAST_STEP;
+// The fields of the first two steps, in the order they're asked; in the steps these also span the row.
+const CARD_FIELDS = ["name", "host", "start_date", "end_date", "venue"];
+const CONTACT_FIELDS = ["contact", "fee", "level"];
+const LINK_FIELDS = ["delegation_url", "delegation_opens", "chair_url", "chair_opens", "interest_url"];
+const WIZ_WIDE = new Set(["venue", "contact"]);
+const fieldNamed = (n: string) => FIELDS.find((f) => f.name === n)!;
 
-// What the card beside the steps is drawn from, read out of the form as the person types.
-const PV_KEYS = ["name", "host", "start_date", "end_date", "venue", "level", "fee", "contact", "delegation_url", "delegation_opens", "chair_url", "chair_opens"] as const;
+// What the previews beside the steps are drawn from, read out of the form as the person types.
+const PV_KEYS = ["name", "host", "start_date", "end_date", "venue", "level", "fee", "contact", "delegation_url", "delegation_opens", "chair_url", "chair_opens", "interest_url", "overview"] as const;
 type Pv = Record<(typeof PV_KEYS)[number], string>;
 const EMPTY_PV = Object.fromEntries(PV_KEYS.map((k) => [k, ""])) as Pv;
 const readPv = (form: HTMLFormElement): Pv => {
@@ -204,8 +215,8 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   const [started, setStarted] = useState(false);
   const [pv, setPv] = useState<Pv>(EMPTY_PV);
   const card = useDeferredValue(pv);
-  // On a phone the preview folds away above the step until it is asked for.
-  const [peek, setPeek] = useState(false);
+  // The square photo for the lists is tucked away under the cover photo until it is asked for.
+  const [thumbOpen, setThumbOpen] = useState(false);
   const editRow = editing && typeof editing === "object" ? editing : null;
   // Changes not yet saved. Only what the person does sets it: loading the listing into the form uses the plain setters.
   // `edits` counts every change, so a save only clears the flag if nothing was changed while it was being sent.
@@ -543,7 +554,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
           const clear = () => err && setErrors(({ [f.name]: _, ...rest }) => rest);
           return (
             <Fragment key={f.name}>
-            <div className={`field ${f.wide ? s.wide : ""} ${err ? s.invalid : ""}`}>
+            <div className={`field ${f.wide || (wizard && WIZ_WIDE.has(f.name)) ? s.wide : ""} ${err ? s.invalid : ""}`}>
               <label htmlFor={id} className={f.name === "overview" ? "sr-only" : undefined}>{f.label}{f.required ? <span className={s.req} aria-hidden="true"> *</span> : <span className="muted"> (optional)</span>}</label>
               {f.type === "select" ? (
                 <Select id={id} name={f.name} className="control" defaultValue={edit?.level ?? ""} onChange={(e) => { clear(); touch(); if (wizard) setPv((p) => ({ ...p, level: e.target.value })); }}>
@@ -658,28 +669,77 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
       hint={coverPhoto.shown ? "Leave empty to use the cover photo." : undefined} />
   );
 
-  // A new listing: the bar of steps, then each step's card, only the open one showing.
-  const fieldsOf = (i: number) => <div className={s.formGrid}>{FIELDS.filter((f) => STEP_OF[f.name] === i).map(field)}</div>;
-  const stepCard = (i: number, body: React.ReactNode) => (
+  // The card as it will show in the lists, from what has been typed so far; empty fields show what goes there.
+  const summary = {
+    id: "", slug: "preview", name: card.name || "Conference name", shortName: "", host: card.host || "Host school",
+    startDate: isDate(card.start_date) ? card.start_date : null,
+    endDate: isDate(card.end_date) && isDate(card.start_date) && card.end_date >= card.start_date ? card.end_date : null,
+    venue: card.venue, level: card.level || null, keyDates: [],
+    delegationUrl: isUrl(card.delegation_url) ? webUrl(card.delegation_url) : null,
+    chairUrl: isUrl(card.chair_url) ? webUrl(card.chair_url) : null,
+    delegationOpensAt: card.delegation_opens ? sydneyToIso(card.delegation_opens) : null,
+    chairOpensAt: card.chair_opens ? sydneyToIso(card.chair_opens) : null,
+    collexRegistration: false, collexApplications: false, isTemplate: false, verified: false,
+    cover: coverPhoto.shown, coverPos: coverPhoto.shown ? `${coverPhoto.at[0]}% ${coverPhoto.at[1]}%` : null,
+    thumb: thumbPhoto.shown, thumbPos: thumbPhoto.shown ? `${thumbPhoto.at[0]}% ${thumbPhoto.at[1]}%` : null,
+  } as ConferenceSummary;
+
+  // A new listing: the bar of steps, then each step, only the open one showing. A step is one card: its fields, and
+  // beside them (under them on a phone) the part of the listing they make, drawn live from what has been typed.
+  const fieldsIn = (names: string[]) => <div className={s.formGrid}>{names.map((n) => field(fieldNamed(n)))}</div>;
+  const part = (title: string, body: React.ReactNode) => <div className={lf.part}><h3 className={lf.partTitle}>{title}</h3>{body}</div>;
+  const stepCard = (i: number, body: React.ReactNode, show: React.ReactNode, stick = false) => (
     <Fragment key={WIZ[i].id}>
       {at(i, (
-        <Section id={WIZ[i].id} title={WIZ[i].label}>
-          {body}
+        <section id={WIZ[i].id} className={lf.panel} aria-labelledby={`${WIZ[i].id}-h`}>
+          <div className={lf.main}>
+            <h2 id={`${WIZ[i].id}-h`} className={lf.title}>{WIZ[i].label}</h2>
+            {body}
+          </div>
+          {/* A picture of the listing, not part of the form: nothing in it can be pressed, tabbed to or read out twice. */}
+          <div className={lf.show} data-stick={stick || undefined} inert>
+            <div className={lf.showInner}>{show}</div>
+          </div>
           {stepNav(i)}
-        </Section>
+        </section>
       ))}
     </Fragment>
   );
   const wizardSteps = (
     <>
       <div ref={stepsEl} className={lf.stepsTop}><ListSteps steps={WIZ} current={step} furthest={furthest} onGo={goTo} /></div>
-      {stepCard(0, coverField)}
-      {[1, 2, 3, 4, 5, 6, 7].map((i) => stepCard(i, fieldsOf(i)))}
-      {stepCard(8, keyDatesBody)}
-      {stepCard(9, scheduleBody)}
-      {stepCard(10, committeesBody)}
-      {stepCard(11, secretariatBody)}
-      {stepCard(12, thumbField)}
+      {stepCard(0, (
+        <>
+          {fieldsIn(CARD_FIELDS)}
+          {coverField}
+          <details className={lf.more} open={thumbOpen || Boolean(errors.thumb) || Boolean(thumbPhoto.shown)} onToggle={(e) => setThumbOpen(e.currentTarget.open)}>
+            <summary>
+              A different photo for the calendar
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+            </summary>
+            {thumbField}
+          </details>
+        </>
+      ), <CardShow c={summary} />, true)}
+      {stepCard(1, (
+        <>
+          {fieldsIn(CONTACT_FIELDS)}
+          {part("Registration links", fieldsIn(LINK_FIELDS))}
+        </>
+      ), <DetailsShow c={summary} pv={card} />, true)}
+      {stepCard(2, (
+        <>
+          {part("Overview", FIELDS.filter((f) => f.name === "overview").map(field))}
+          {part("Key dates", keyDatesBody)}
+          {part("Schedule", scheduleBody)}
+        </>
+      ), <PageShow overview={card.overview} keyDates={toKeyDates(keyDates)} schedule={toSchedule(schedule)} />)}
+      {stepCard(3, (
+        <>
+          {part("Committees", committeesBody)}
+          {part("Secretariat", secretariatBody)}
+        </>
+      ), <PeopleShow committees={toCommittees(committees)} guides={toGuides(committees)} people={toSecretariat(secretariat)} />)}
       {/* Agreed to when it is first sent, so not asked again on every edit. */}
       {stepCard(LAST_STEP, (
         <div className={`field ${lf.send}`}>
@@ -690,7 +750,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
           {errors.publish && <p key="publish" id="publish-err" className={`t-reveal ${s.error}`}>{errors.publish}</p>}
           {errors.form && <p key={errors.form} className={`t-reveal ${s.error}`}>{errors.form}</p>}
         </div>
-      ))}
+      ), <TopShow c={summary} host={card.host} />, true)}
     </>
   );
 
@@ -782,43 +842,10 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
         </ol>
         <div className="btnStack one">
           <Link href="/listings" className="button lg">See Its Status</Link>
-          <button className="button secondary lg" onClick={() => { setSent(false); setStarted(false); setPv(EMPTY_PV); setStep(0); setFurthest(0); setDir(undefined); setCommittees([]); setStray([]); setSecretariat(secretariatRows()); setRoles([]); setKeyDates(keyDateRows()); setSchedule([]); }}>List another</button>
+          <button className="button secondary lg" onClick={() => { setSent(false); setStarted(false); setPv(EMPTY_PV); setThumbOpen(false); setStep(0); setFurthest(0); setDir(undefined); setCommittees([]); setStray([]); setSecretariat(secretariatRows()); setRoles([]); setKeyDates(keyDateRows()); setSchedule([]); }}>List another</button>
         </div>
       </div>);
   }
-  // The card as it will show in the lists, from what has been typed so far; empty fields show what goes there.
-  const summary = {
-    id: "", slug: "preview", name: card.name || "Conference name", shortName: "", host: card.host || "Host school",
-    startDate: isDate(card.start_date) ? card.start_date : null,
-    endDate: isDate(card.end_date) && isDate(card.start_date) && card.end_date >= card.start_date ? card.end_date : null,
-    venue: card.venue, level: card.level || null, keyDates: [],
-    delegationUrl: isUrl(card.delegation_url) ? webUrl(card.delegation_url) : null,
-    chairUrl: isUrl(card.chair_url) ? webUrl(card.chair_url) : null,
-    delegationOpensAt: card.delegation_opens ? sydneyToIso(card.delegation_opens) : null,
-    chairOpensAt: card.chair_opens ? sydneyToIso(card.chair_opens) : null,
-    collexRegistration: false, collexApplications: false, isTemplate: false, verified: false,
-    cover: coverPhoto.shown, coverPos: coverPhoto.shown ? `${coverPhoto.at[0]}% ${coverPhoto.at[1]}%` : null,
-    thumb: thumbPhoto.shown, thumbPos: thumbPhoto.shown ? `${thumbPhoto.at[0]}% ${thumbPhoto.at[1]}%` : null,
-  } as ConferenceSummary;
-  const facts = ([["Venue", card.venue], ["Level", card.level], ["Fee", card.fee ? feeText(card.fee) : ""], ["Contact", card.contact]] as const).filter(([, v]) => v);
-  const preview = (
-    <aside className={lf.preview} data-open={peek || undefined} aria-label="Preview">
-      <button type="button" className={lf.peek} aria-expanded={peek} aria-controls="list-preview" onClick={() => setPeek((p) => !p)}>
-        Preview
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
-      </button>
-      <p className={lf.previewHead} aria-hidden="true">Preview</p>
-      <div id="list-preview" className={lf.previewBody}>
-        {/* A picture of the card, not a link: nothing in it can be pressed or tabbed to. */}
-        <div className={lf.previewCard} inert><ConferenceCard c={summary} today={todayInSydney()} /></div>
-        {facts.length > 0 && (
-          <dl className={lf.facts}>
-            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          </dl>
-        )}
-      </div>
-    </aside>
-  );
   const start = () => {
     setStarted(true);
     // The first step's title takes the focus once it is on the page.
@@ -831,25 +858,24 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   return (
     <>
       <PageBand {...band} />
-      <div className={lf.wiz}>
-        <div className={lf.wizMain}>
-          {started ? form : (
-            <div className="t-reveal"><Section id="list-start" title="List your conference">
-              <ol className={lf.phases}>
-                {[
-                  ["The card", "Photo, name, dates and venue"],
-                  ["The details", "Contact, fee and links"],
-                  ["The page", "Overview, schedule, committees and secretariat"],
-                  ["Send for review", "The Collex team checks it before it goes live"],
-                ].map(([k, v], i) => <li key={k}><span className={lf.phaseNum} aria-hidden="true">{i + 1}</span><span><strong>{k}</strong>{v}</span></li>)}
-              </ol>
-              <p className={lf.startNote}>Only the name, host school and contact email are needed. Everything else can wait.</p>
-              <button type="button" className="button lg block" onClick={start}>List Your Conference</button>
-            </Section></div>
-          )}
+      {started ? <div className={lf.wiz}>{form}</div> : (
+        // The start card, alone in the middle of the page: what the steps cover, then the one button that begins them.
+        <div className={lf.startWrap}>
+          <section className={`t-reveal ${lf.start}`} aria-labelledby="list-start-h">
+            <h2 id="list-start-h" className={lf.startTitle}>List your conference</h2>
+            <ol className={lf.parts}>
+              {WIZ.map((w, i) => (
+                <li key={w.id}>
+                  <span className={lf.partNum} aria-hidden="true">{i + 1}</span>
+                  <span><strong>{w.label}</strong> <span className={lf.partWhat}>{w.what}</span></span>
+                </li>
+              ))}
+            </ol>
+            <p className={lf.startNote}>Only the name, host school and contact email are needed. Everything else can wait.</p>
+            <button type="button" className="button lg block" onClick={start}>List Your Conference</button>
+          </section>
         </div>
-        {preview}
-      </div>
+      )}
       {toast.node}
     </>
   );
@@ -876,6 +902,210 @@ function ClashNote({ clashes }: { clashes: ConferenceSummary[] }) {
           </p>
         </div>
       )}
+    </>
+  );
+}
+
+// The previews beside the steps. Each draws the part of the listing its step fills in, with the classes the lists and the
+// conference page use, so it looks the way it will once it's live. Empty fields show what the page shows for them.
+
+// "13:05" → "1:05 pm", as the conference page writes it.
+function clock(time: string) {
+  const [h, m] = time.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+// The schedule as the page orders it: by day, then time, split by day only when it runs over more than one.
+function scheduleGroups(items: ScheduleItem[]) {
+  const sorted = [...items].sort((a, b) => (a.day ?? "").localeCompare(b.day ?? "") || a.time.localeCompare(b.time));
+  const days = new Set(sorted.flatMap((x) => (x.day ? [x.day] : [])));
+  if (days.size < 2) return [{ day: null as string | null, items: sorted }];
+  const groups: { day: string | null; items: ScheduleItem[] }[] = [];
+  for (const x of sorted) {
+    const last = groups[groups.length - 1];
+    if (last && last.day === x.day) last.items.push(x);
+    else groups.push({ day: x.day, items: [x] });
+  }
+  return groups;
+}
+
+const initials = (name: string) => (name === NA ? "" : name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase());
+
+// Where the picture beside a step will be seen, over it.
+const Where = ({ children }: { children: React.ReactNode }) => <p className={lf.where}>{children}</p>;
+// A section of the page with nothing in it yet, as a quiet line rather than the page's full empty panel.
+const NoneYet = ({ what }: { what: string }) => <p className={lf.none}>No {what} yet</p>;
+
+// The card: in the lists, and the smaller row the calendar shows (with the square photo, when there is one).
+function CardShow({ c }: { c: ConferenceSummary }) {
+  return (
+    <>
+      <Where>In the lists</Where>
+      <div className={lf.card}><ConferenceCard c={c} today={todayInSydney()} /></div>
+      <Where>In the calendar</Where>
+      <div className={`panel ${lf.row}`}>
+        <Thumb c={{ ...c, slug: "preview-row" }} size="sm" />
+        <span className={lf.rowText}>
+          <strong>{c.name}</strong>
+          <span>{formatRange(c)}</span>
+        </span>
+      </div>
+    </>
+  );
+}
+
+// One of the page's Register and Apply cards: shut, and saying when it opens, until its link is in and its time has come.
+function ApplyShow({ title, url, at, cta, what }: { title: string; url: string | null; at: string | null; cta: string; what: string }) {
+  const state = useOpen(at);
+  const open = Boolean(url) && state === "open";
+  const waiting = Boolean(url && at) && state === "closed";
+  return (
+    <div className={s.applyOption}>
+      <div>
+        <p className={s.applyTitle}>{title}</p>
+        <span className={s.applyStatus} data-open={open} />
+      </div>
+      <p className={lf.applyNote}>{open ? `${what} open` : waiting ? `Opens ${whenOpens(at!)}` : url ? "" : "No link yet"}</p>
+      <span className={`button ${s.applyBtn}`} data-closed={!open || undefined}>{cta} &rarr;</span>
+    </div>
+  );
+}
+
+// The details: the page's three buttons, then its At a glance facts.
+function DetailsShow({ c, pv }: { c: ConferenceSummary; pv: Pv }) {
+  const facts: [string, string][] = [
+    ["Dates", formatRange(c)], ["Host school", shown(pv.host)], ["Venue", shown(pv.venue)], ["Level", shown(pv.level)],
+    ["Delegate fee", shown(feeText(pv.fee))], ["Contact", shown(pv.contact)],
+  ];
+  return (
+    <>
+      <Where>On your page</Where>
+      <div className={lf.apply}>
+        <ApplyShow title="Register a delegation" url={c.delegationUrl ?? null} at={c.delegationOpensAt ?? null} cta="Register" what="Registration" />
+        <div className={s.applyOption} data-kind="interest">
+          <div><p className={s.applyTitle}>Express interest</p><span className={s.applyStatus} data-open="true" /></div>
+          <p className={lf.applyNote}>{isUrl(pv.interest_url) ? "Opens your form" : "Collected on Collex"}</p>
+          <span className={`button ${s.applyBtn}`}>{isUrl(pv.interest_url) ? "Express Interest" : "Send Interest"} &rarr;</span>
+        </div>
+        <ApplyShow title="Apply to chair" url={c.chairUrl ?? null} at={c.chairOpensAt ?? null} cta="Apply" what="Applications" />
+      </div>
+      <dl className={`panel ${lf.facts}`}>
+        {facts.map(([k, v]) => <div key={k} className={s.fact}><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+    </>
+  );
+}
+
+// The page's Overview, Key dates and Schedule sections.
+function PageShow({ overview, keyDates, schedule }: { overview: string; keyDates: { label: string; date: string }[]; schedule: ScheduleItem[] }) {
+  return (
+    <>
+      <Where>On your page</Where>
+      <div className={lf.sheet}>
+        <section>
+          <h3 className={s.h2}>Overview</h3>
+          <p className={lf.overview}>{shown(overview)}</p>
+        </section>
+        <section>
+          <h3 className={s.h2}>Key dates</h3>
+          {keyDates.length === 0 ? <NoneYet what="key dates" /> : (
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <thead><tr><th scope="col">What</th><th scope="col" className={s.right}>When</th></tr></thead>
+                <tbody>{keyDates.map((k, i) => <tr key={i}><td>{k.label}</td><td className={s.right}>{formatDate(k.date)}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <section>
+          <h3 className={s.h2}>Schedule</h3>
+          {schedule.length === 0 ? <NoneYet what="schedule" /> : (
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Where</th></tr></thead>
+                {scheduleGroups(schedule).map((g, i) => (
+                  <tbody key={g.day ?? `none-${i}`}>
+                    {g.day && <tr><th scope="rowgroup" colSpan={3} className={s.scheduleDay}>{formatDate(g.day)}</th></tr>}
+                    {g.items.map((x, j) => <tr key={j}><td className={s.scheduleTime}>{x.time ? clock(x.time) : ""}</td><td>{x.title}</td><td>{x.place}</td></tr>)}
+                  </tbody>
+                ))}
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+// The page's Committees table and Secretariat.
+function PeopleShow({ committees, guides, people }: { committees: Committee[]; guides: Conference["guides"]; people: { role: string; name: string; photo?: string }[] }) {
+  const guideOf = (name: string) => guides.some((g) => g.committee === name && g.url);
+  return (
+    <>
+      <Where>On your page</Where>
+      <div className={lf.sheet}>
+        <section>
+          <h3 className={s.h2}>Committees</h3>
+          {committees.length === 0 ? <NoneYet what="committees" /> : (
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <thead><tr><th scope="col">Committee</th><th scope="col">Topic</th><th scope="col" className={s.right}>Guide</th></tr></thead>
+                <tbody>
+                  {committees.map((x, i) => (
+                    <tr key={i}>
+                      <td>{x.name}</td>
+                      <td>
+                        {shown(x.topic)}
+                        {/* The page's Level and Chairs columns, folded under the topic to fit beside the fields. */}
+                        {[x.level, x.chairs].some((v) => v && v !== NA) && <small className={lf.cell}>{[x.level, x.chairs].filter((v) => v && v !== NA).join(" · ")}</small>}
+                      </td>
+                      <td className={s.right}>{guideOf(x.name) ? <span className="link">Download</span> : <span className="muted">Not released</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <section>
+          <h3 className={s.h2}>Secretariat</h3>
+          {people.length === 0 ? <NoneYet what="secretariat" /> : (
+            <div className={`${s.people} ${lf.people}`}>
+              {people.map((p, i) => (
+                <div key={i} className={`panel ${s.person}`}>
+                  <span className={s.avatar} aria-hidden="true">
+                    {p.photo ? <Photo src={p.photo} alt="" width={36} height={36} sizes="36px" /> : initials(p.name)}
+                  </span>
+                  <span>{shown(p.name)}<small>{p.role}</small></span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+// The top of the page it's sending: the cover, the name, and when, who and where.
+function TopShow({ c, host }: { c: ConferenceSummary; host: string }) {
+  return (
+    <>
+      <Where>The top of your page</Where>
+      <div className={lf.top}>
+        <div className={`${s.cover} ${lf.cover}`}>
+          {c.cover
+            ? <Photo src={c.cover} alt="" className={s.coverImg} fill sizes="440px" style={c.coverPos ? { objectPosition: c.coverPos } : undefined} />
+            : <span className={`serif ${s.coverMark} ${lf.coverMark}`} aria-hidden="true">{monogram(c)}</span>}
+        </div>
+        <p className={lf.topTitle}>{c.name}</p>
+        <ul className={`${s.confMeta} ${lf.topMeta}`}>
+          <li>{META_ICONS.date}{formatRange(c)}</li>
+          <li>{META_ICONS.host}{host ? `Hosted by ${host}` : "Host to be announced"}</li>
+          <li>{META_ICONS.venue}{shown(c.venue)}</li>
+        </ul>
+      </div>
     </>
   );
 }

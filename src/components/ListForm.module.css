@@ -25,7 +25,7 @@
   .save.save { width: auto; min-width: 180px; }
 }
 
-/* A new listing, one small step at a time. At the top, where the person is up to: "Step 2 of 14 · Name" over a thin bar
+/* A new listing, one small step at a time. At the top, where the person is up to: "Step 2 of 5 · The details" over a thin bar
    of segments, one per step. Clear of the header when the page scrolls back to it. */
 .stepsTop { scroll-margin-top: 96px; }
 .steps { display: flex; flex-direction: column; gap: 10px; }
@@ -43,58 +43,127 @@
 .seg:disabled { cursor: default; }
 .seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
-/* The steps and, beside them, the card as it will show in the lists. On a phone the preview sits above the step,
-   folded to one row until it is opened. */
-.wiz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 64px; }
-.wizMain { min-width: 0; }
-.preview { order: -1; }
-.peek {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 16px;
-  border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink);
-  font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+/* The start card, alone in the middle of the page: the sign-in panel's look, lit from the top in the accent. */
+.startWrap { display: grid; place-items: center; min-height: calc(100svh - 380px); padding-block: 16px; }
+.start {
+  width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 20px;
+  padding: clamp(28px, 5vw, 44px) clamp(20px, 4vw, 40px);
+  border: 1px solid var(--line); border-radius: 20px;
+  background: radial-gradient(60% 70% at 50% 0%, var(--accent-soft), transparent 72%), var(--panel);
 }
-.peek svg { transition: transform var(--duration-fast) var(--ease-smooth-out); }
-.preview[data-open] .peek svg { transform: rotate(180deg); }
-.peek:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.previewHead { display: none; }
-.previewBody { display: none; padding-top: 12px; }
-.preview[data-open] .previewBody { display: flex; flex-direction: column; gap: 12px; }
-.previewCard { display: flex; max-width: 320px; width: 100%; margin-inline: auto; }
-.previewCard > * { width: 100%; }
-/* The card is only a picture here: it doesn't lift on hover the way it does in the lists. */
-.previewCard article, .previewCard article:hover { transform: none; }
-.facts { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
-.facts > div { display: flex; gap: 12px; justify-content: space-between; min-width: 0; }
-.facts dt { color: var(--muted); flex: none; }
-.facts dd { margin: 0; color: var(--ink); text-align: right; min-width: 0; overflow-wrap: anywhere; }
-@media (min-width: 900px) {
-  .wiz { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 40px; align-items: start; }
-  .preview { order: 0; position: sticky; top: 96px; }
-  .peek { display: none; }
-  .previewHead { display: block; margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
-  .previewBody, .preview[data-open] .previewBody { display: flex; flex-direction: column; gap: 14px; padding-top: 0; }
-  .previewCard { max-width: none; }
-  .facts { padding: 0 2px; }
+/* The home globe as its emblem, in the accent, over the plain bold title. */
+.start::before {
+  content: ""; align-self: center; width: 48px; height: 48px; background: var(--accent);
+  mask: var(--globe-mark) center / contain no-repeat;
 }
-
-/* The start card: what the steps cover, then the one button that begins them. */
-.phases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.phases li { display: flex; gap: 12px; align-items: flex-start; }
-.phases li > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--muted); line-height: 1.45; }
-.phases strong { font-size: 15px; font-weight: 500; color: var(--ink); }
-.phaseNum {
+.startTitle { text-align: center; font-family: var(--sans); font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+/* The steps it will go through, one line each, between hairlines. */
+.parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.parts li { display: flex; gap: 12px; align-items: center; padding: 11px 0; font-size: 14.5px; line-height: 1.4; }
+.parts li + li { border-top: 1px solid var(--line); }
+.parts strong { font-weight: 500; color: var(--ink); }
+.partWhat { color: var(--muted); }
+.partNum {
   flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.startNote { margin: 0; font-size: 13.5px; color: var(--muted); }
+.startNote { margin: 0; text-align: center; font-size: 13.5px; color: var(--muted); text-wrap: pretty; }
+
+/* The steps: the bar, then one card per step. */
+.wiz { padding-bottom: 64px; }
+
+/* A step's card: its fields on the left, and on the right, in the same card, the part of the listing they make. On a
+   phone the picture comes after the fields and before Back and Next. */
+.panel {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "show" "nav";
+  border: 1px solid var(--line); border-radius: 20px; background: var(--panel); overflow: clip;
+}
+.main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 22px; padding: 28px clamp(18px, 4vw, 32px) 24px; }
+.title { font-family: var(--sans); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+/* A part of a bundled step: its own plain heading, then its fields. */
+.part { display: flex; flex-direction: column; gap: 12px; }
+.main > :not(h2) + .part { padding-top: 22px; border-top: 1px solid var(--line); }
+.partTitle { font-family: var(--sans); font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+
+/* The picture: on the accent-lit wash, like the start card. */
+.show {
+  grid-area: show; min-width: 0; padding: 24px clamp(18px, 4vw, 28px);
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  background: radial-gradient(70% 50% at 50% 0%, var(--accent-soft), transparent 80%), var(--wash);
+}
+.showInner { display: flex; flex-direction: column; gap: 10px; }
+.where { margin: 0; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.where:not(:first-child) { margin-top: 10px; }
+
+.stepNav { grid-area: nav; padding: 20px clamp(18px, 4vw, 32px) 24px; }
+@media (min-width: 960px) {
+  .panel { grid-template-columns: minmax(0, 1fr) clamp(360px, 36%, 460px); grid-template-areas: "main show" "nav show"; grid-template-rows: auto 1fr; }
+  .stepNav { align-self: start; padding: 4px 36px 32px; }
+  .main { padding: 32px 36px 24px; }
+  .show { border: 0; border-left: 1px solid var(--line); padding: 32px 28px; }
+  /* A short picture stays in view while the fields beside it scroll; a long one just runs down the card. */
+  .show[data-stick] .showInner { position: sticky; top: 96px; }
+}
+
+/* The card step: the card at the size it is in the lists, and the calendar's row. */
+.card { display: flex; width: 100%; max-width: 320px; margin-inline: auto; }
+.card > * { width: 100%; }
+/* Only a picture here: it doesn't lift on hover the way it does in the lists. */
+.card article, .card article:hover { transform: none; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; max-width: 320px; width: 100%; margin-inline: auto; }
+.rowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: var(--muted); }
+.rowText strong { font-size: 14.5px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The square photo for the calendar, folded under the cover photo until it's wanted. */
+.more { border: 1px solid var(--line); border-radius: 12px; }
+.more > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 14px;
+  font-size: 14px; font-weight: 500; cursor: pointer; list-style: none; border-radius: 12px;
+}
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary svg { flex: none; color: var(--muted); transition: transform var(--duration-fast) var(--ease-smooth-out); }
+.more[open] > summary svg { transform: rotate(180deg); }
+.more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.more > :global(.field) { padding: 4px 14px 14px; }
+
+/* The details step: the page's three buttons, one above another, then its facts. */
+.apply { display: flex; flex-direction: column; gap: 10px; }
+.apply > * { padding: 14px 16px; gap: 10px; }
+.apply > * > div { justify-content: space-between; }
+.applyNote { margin: -4px 0 0; font-size: 12.5px; color: var(--muted); }
+.applyNote:empty { display: none; }
+.facts { padding: 4px 18px; margin: 6px 0 0; }
+
+/* The page steps: a piece of the conference page, its serif headings a size down to fit beside the fields. */
+.sheet { display: flex; flex-direction: column; gap: 28px; }
+.sheet h3 { font-size: 24px; margin-bottom: 12px; }
+.sheet :global(table) { font-size: 13px; }
+.sheet th, .sheet td { padding-inline: 12px !important; overflow-wrap: break-word; }
+.sheet th { white-space: nowrap; }
+.cell { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.sheet td { padding-block: 12px !important; }
+.overview { font-size: 14.5px; line-height: 1.55; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.none { margin: 0; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: var(--radius); font-size: 13.5px; color: var(--muted); text-align: center; }
+.people.people { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+/* The send step: the top of the page. */
+.top { display: flex; flex-direction: column; gap: 4px; }
+.cover.cover { min-height: 0; max-height: none; aspect-ratio: 3 / 1; margin: 0 0 12px; flex: none; padding: 0; }
+.coverMark.coverMark { font-size: 44px; }
+.topTitle { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.05; letter-spacing: -0.015em; overflow-wrap: anywhere; text-wrap: balance; }
+.topMeta.topMeta { flex-direction: column; gap: 6px; margin-top: 10px; font-size: 13.5px; }
+.topMeta li { min-width: 0; overflow-wrap: anywhere; }
 
 /* Back and Next at the foot of a step's card, the same width: side by side across a phone, at either end on a wide screen. */
-.stepNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.stepNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .stepNav > * { width: 100%; min-width: 0; }
 .stepNav :global(.button) { width: 100%; }
 .stepNav :global(.tip) { display: flex; }
 @media (min-width: 640px) { .stepNav { grid-template-columns: repeat(2, 200px); justify-content: space-between; } }
 /* The last step: agreeing to the terms, then sending. */
-.send.send { gap: 8px; margin-top: 6px; }
+.send.send { gap: 8px; }
 /* A step's title takes the focus when the step opens, so a screen reader starts there; it isn't a control, so no ring. */
 .step h2[tabindex="-1"]:focus, .step h2[tabindex="-1"]:focus-visible { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .more > summary svg { transition: none; }
+}

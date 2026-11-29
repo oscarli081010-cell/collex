@@ -46,6 +46,8 @@
   --stage-accent: #a9bdf0;
   /* The globe of latitude and longitude lines behind the home headline, used as a mask (paint it with a background). */
   --globe: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none" stroke="%23000" stroke-width="0.4"%3E%3Ccircle r="96"/%3E%3Cpath d="M-48 77.08A48 17.98 0 0 0 48 77.08"/%3E%3Cpath d="M-83.14 44.5A83.14 31.14 0 0 0 83.14 44.5"/%3E%3Cpath d="M-96 0A96 35.96 0 0 0 96 0"/%3E%3Cpath d="M-83.14 -44.5A83.14 31.14 0 0 0 83.14 -44.5"/%3E%3Cpath d="M-48 -77.08A48 17.98 0 0 0 48 -77.08"/%3E%3Cellipse rx="48" ry="96"/%3E%3Cellipse rx="83.14" ry="96"/%3E%3Cpath d="M0-96V96"/%3E%3C/svg%3E');
+  /* The same globe at emblem size (64px), its lines thick enough to read: the empty boxes' mark, like Notice.tsx's. */
+  --globe-mark: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none" stroke="%23000" stroke-width="3.9"%3E%3Ccircle r="96"/%3E%3Cpath d="M-83.14 44.5A83.14 31.14 0 0 0 83.14 44.5M-96 0A96 35.96 0 0 0 96 0M-83.14 -44.5A83.14 31.14 0 0 0 83.14 -44.5"/%3E%3Cellipse rx="48" ry="96"/%3E%3Cpath d="M0-96V96"/%3E%3C/svg%3E');
 
   color-scheme: light;
 }

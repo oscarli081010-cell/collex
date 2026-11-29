@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import s from "./SignInGate.module.css";
+import Notice from "./Notice";
 
 type Props = {
   /** What logging in opens, finishing "Log in to …": the last words go in the navy italic. */
@@ -27,29 +27,11 @@ export default function SignInGate({ title, accent, text, next, children }: Prop
   useEffect(() => { setHere(window.location.pathname + window.location.search); }, [path]); // eslint-disable-line react-hooks/set-state-in-effect
   const back = encodeURIComponent(next ?? here);
   return (
-    <section className={`t-reveal ${s.gate}`} aria-labelledby="gate-h">
-      <Globe />
-      <h2 id="gate-h" className={s.title}>{title} <em>{accent}</em></h2>
-      <p className={s.text}>{text}</p>
-      <div className={`btnStack ${s.actions}`}>
-        {children ?? <>
-          <Link href={`/login?next=${back}`} className="button lg">Log In</Link>
-          <Link href={`/signup?next=${back}`} className="button secondary lg">Create an Account</Link>
-        </>}
-      </div>
-    </section>
-  );
-}
-
-// The home page's globe, drawn at emblem size with strokes that stay a readable weight.
-function Globe() {
-  const line = { vectorEffect: "non-scaling-stroke" } as const;
-  return (
-    <svg className={s.globe} viewBox="-100 -100 200 200" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
-      <circle r="96" style={line} />
-      <path d="M-83.14 44.5A83.14 31.14 0 0 0 83.14 44.5M-96 0A96 35.96 0 0 0 96 0M-83.14 -44.5A83.14 31.14 0 0 0 83.14 -44.5" style={line} />
-      <ellipse rx="48" ry="96" style={line} />
-      <path d="M0-96V96" style={line} />
-    </svg>
+    <Notice title={title} accent={accent} text={text}>
+      {children ?? <>
+        <Link href={`/login?next=${back}`} className="button lg">Log In</Link>
+        <Link href={`/signup?next=${back}`} className="button secondary lg">Create an Account</Link>
+      </>}
+    </Notice>
   );
 }

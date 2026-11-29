@@ -304,7 +304,7 @@ export default function Admin() {
           )}
           {tab === "Review" && <AdminClaims say={say} />}
           {tab === "Review" && (pending.length === 0 ? (
-            <Empty title="No listings to review yet" body="New listings land here for approval." />
+            <Empty title="Nothing to" accent="review yet" body="New listings land here for approval." />
           ) : (
             <div className={`t-stagger ${s.stack}`}>
               {pending.map((r, i) => <ReviewCard key={r.id} r={r} i={i} picked={sel.includes(r.id)} onPick={() => toggle(r.id)} onApprove={(verified) => setStatus(r, "published", "", verified)} onReject={(note) => setStatus(r, "rejected", note)} />)}
@@ -312,7 +312,7 @@ export default function Admin() {
           ))}
 
           {tab === "Conferences" && (others.length === 0 ? (
-            <Empty title="No conferences yet" body="Approved, rejected and taken-down listings show here." />
+            <Empty title="No conferences" accent="yet" body="Approved, rejected and taken-down listings show here." />
           ) : shownConfs.length === 0 ? noMatches : (
             <div className={s.tableWrap}>
               <table className={s.table}>
@@ -353,7 +353,7 @@ export default function Admin() {
           ))}
 
           {tab === "Reports" && ((reports ?? []).length === 0 ? (
-            <Empty title="No reports yet" body="When someone reports a problem with a listing, it lands here." />
+            <Empty title="No reports" accent="yet" body="When someone reports a problem with a listing, it lands here." />
           ) : shownReports.length === 0 ? (
             <Empty title={q ? "No matches" : reportFilter === "open" ? "No open reports" : "No reports here"} body={q ? "Try a different word, or clear the search." : reportFilter === "open" ? "Every report has been dealt with." : "No reports match."}>
               {(q || reportFilter !== "open") && <button className="button secondary" onClick={clearSearch}>Show Open Reports</button>}
@@ -426,7 +426,7 @@ export default function Admin() {
           ))}
 
           {tab === "Audit Log" && (log!.length === 0 ? (
-            <Empty title="No activity yet" body="Every new account, listing, committee, approval and access change is recorded here." />
+            <Empty title="No activity" accent="yet" body="Every new account, listing, committee, approval and access change is recorded here." />
           ) : shownLog.length === 0 ? noMatches : (
             <>
               <div className={`panel ${s.logBox}`}>
@@ -525,11 +525,11 @@ export default function Admin() {
   );
 }
 
-function Empty({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
+function Empty({ title, accent, body, children }: { title: string; accent?: string; body: string; children?: React.ReactNode }) {
   return (
     <div className={s.empty}>
       <Placard />
-      <p>{title}</p>
+      <p>{title}{accent && <> <em>{accent}</em></>}</p>
       <span>{body}</span>
       {children}
     </div>

@@ -483,6 +483,46 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     scr.add(glass);
   }
 
+  // The glint: a brighter streak of the same top-right light that slides across the glass as the device turns, and
+  // fades once it holds still. Drawn on a strip three screens wide with the streak in the middle; sliding the strip's
+  // offset moves the streak, and past either edge it is off the glass.
+  const unit = kind === "laptop" ? { w: 512, h: 320 } : { w: 256, h: 562 };
+  const streak = document.createElement("canvas");
+  streak.width = unit.w * 3;
+  streak.height = unit.h;
+  {
+    const c = streak.getContext("2d")!;
+    const cx = unit.w * 1.5, cy = unit.h / 2, L = Math.max(unit.w, unit.h) * 0.62;
+    const g = c.createLinearGradient(cx + L, cy - L, cx - L, cy + L); // across the streak, from the top right, as the sheen
+    g.addColorStop(0.36, "rgba(255,255,255,0)");
+    g.addColorStop(0.45, "rgba(255,255,255,0.1)");
+    g.addColorStop(0.5, "rgba(255,255,255,0.42)");
+    g.addColorStop(0.55, "rgba(255,255,255,0.1)");
+    g.addColorStop(0.62, "rgba(255,255,255,0)");
+    g.addColorStop(0.655, "rgba(255,255,255,0)");
+    g.addColorStop(0.67, "rgba(255,255,255,0.16)");
+    g.addColorStop(0.685, "rgba(255,255,255,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, streak.width, streak.height);
+  }
+  const glintTex = new THREE.CanvasTexture(streak);
+  glintTex.flipY = false;
+  glintTex.wrapS = glintTex.wrapT = THREE.ClampToEdgeWrapping;
+  glintTex.repeat.set(1 / 3, 1);
+  const glintMat = new THREE.MeshBasicMaterial({ map: glintTex, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  owned.push(glintMat);
+  {
+    // A little larger than the screen, so the streak also crosses the black bezel round it, where it shows best.
+    const glint = new THREE.Mesh(scr.geometry, glintMat);
+    glint.renderOrder = 2;
+    scr.geometry.computeBoundingBox();
+    const c = scr.geometry.boundingBox!.getCenter(new THREE.Vector3());
+    const f = kind === "laptop" ? 1.05 : 1.03;
+    glint.scale.set(f, 1, f);
+    glint.position.set(c.x * (1 - f), 0, c.z * (1 - f));
+    scr.add(glint);
+  }
+
   // A soft shadow under the laptop, or behind the phone, that turns with it.
   const shade = document.createElement("canvas");
   shade.width = shade.height = 128;
@@ -680,9 +720,33 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
       lastPose = key;
       pivot.scale.setScalar(k);
       pivot.position.set(bleed + cssPhone.offsetLeft + cssPhone.offsetWidth / 2, -(bleed + cssPhone.offsetTop + cssPhone.offsetHeight / 2), 0);
-      pivot.rotation.set((-6 * Math.PI) / 180, ((-34 + rise * 16) * Math.PI) / 180, (-2 * Math.PI) / 180, "YXZ");
+      pivot.rotation.set(((-16 + rise * 10) * Math.PI) / 180, ((-62 + rise * 44) * Math.PI) / 180, ((-7 + rise * 5) * Math.PI) / 180, "YXZ");
     }
     return true;
+  }
+
+  // The glint follows the turn: its place on the glass from the device's angle, its strength from how fast it is turning.
+  const euler = new THREE.Euler();
+  const lastQ = new THREE.Quaternion();
+  let glow = 0, seenQ = false, lastT = 0;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  function glintStep() {
+    const now = performance.now();
+    const dt = lastT ? Math.min(100, now - lastT) : 16;
+    lastT = now;
+    const turn = seenQ ? 2 * Math.acos(Math.min(1, Math.abs(lastQ.dot(pivot.quaternion)))) : 0;
+    lastQ.copy(pivot.quaternion);
+    seenQ = true;
+    const speed = turn / (dt / 1000); // radians a second
+    const target = still.matches ? 0 : Math.min(1, speed * 1.4);
+    const before = glow;
+    glow += (target - glow) * (1 - Math.exp(-dt / (target > glow ? 90 : 520))); // quick to catch, slow to fade
+    if (glow < 0.004 && target === 0) glow = 0;
+    euler.setFromQuaternion(pivot.quaternion, "YXZ");
+    const across = 0.5 + 2.6 * euler.y + 1.3 * euler.x + (kind === "laptop" ? 0.6 : 1.3); // where the streak sits, 0 to 1 across the glass
+    glintTex.offset.set(0.5 - across / 3, 0);
+    glintMat.opacity = glow * (dark ? 0.9 : 0.6);
+    return glow > 0 || before > 0;
   }
 
   // Render only when something changed, and only while on screen.
@@ -694,6 +758,7 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     if (!visible) return;
     sync();
     let changed = pose() || dirty;
+    if (glintStep()) changed = true;
     if (fading) {
       const t = Math.min(1, (performance.now() - fading.t0) / FADE_MS);
       draw(shown?.img ?? null, shown?.ring ?? false);
@@ -764,6 +829,7 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     tex.dispose();
     legendTex?.dispose();
     glassTex?.dispose();
+    glintTex.dispose();
     shadeTex.dispose();
     shadow.geometry.dispose();
     scr.geometry.dispose();
