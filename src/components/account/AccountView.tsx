@@ -271,7 +271,6 @@ export function AccountView() {
     <>
     <PageBand
       title="Your account"
-      lead={<><strong className={s.strong}>{name}</strong>{profile?.school ? ` · ${profile.school}` : ""}</>}
       figures={[
         { label: "Running", value: counts.listings === null ? "–" : String(counts.listings) },
         { label: "Following", value: counts.following === null ? "–" : String(counts.following) },
