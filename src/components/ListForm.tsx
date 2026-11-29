@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageBand, { type BandProps } from "./PageBand";
 import { FormSkeleton } from "./Skeleton";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { coverUrl, formatRange, todayInSydney, type Conference, type ConferenceSummary, type Role } from "@/lib/conferences";
+import { coverUrl, formatRange, todayInSydney, webUrl, type Conference, type ConferenceSummary, type Role } from "@/lib/conferences";
 import { useConferences } from "./ConferencesContext";
 import { supabase } from "@/lib/supabase";
 import { refreshSite } from "@/lib/refresh";
@@ -18,7 +18,6 @@ import { badGuide, CommitteesEditor, committeeRows, firstRepeat, KeyDatesEditor,
 import Section from "./listing/Section";
 import { loadForm } from "./listing/loadForm";
 import { impactOf, moveAllocations, norm, type Impact } from "./listing/committeeImpact";
-import { Work } from "./listing/Shell";
 import type { ListingCtx } from "./listing/types";
 import auth from "@/app/auth.module.css";
 import { Placard } from "./Drawings";
@@ -29,6 +28,7 @@ import CoverFrame from "./CoverFrame";
 import { useToast } from "./useToast";
 import lf from "./ListForm.module.css";
 import ListSteps from "./ListSteps";
+import ConferenceCard from "./conferences/ConferenceCard";
 
 type F = { name: string; label: string; type: "text" | "date" | "email" | "url" | "select" | "textarea" | "datetime-local"; wide?: boolean; required?: boolean; hint?: string; options?: string[] };
 
@@ -140,10 +140,32 @@ export const FORM_SECTIONS = [
   { id: "sec-schedule", label: "Schedule" }, { id: "sec-committees", label: "Committees" },
   { id: "sec-secretariat", label: "Secretariat" }, { id: "sec-photos", label: "Photos" },
 ];
-const LAST_STEP = FORM_SECTIONS.length - 1;
-// A new listing is filled in one card at a time. Which card each of check()'s problems is on; the rest are on Details.
-const STEP_OF: Record<string, number> = { committees: 4, guides: 4, cover: 6, thumb: 6, publish: 6, form: 6 };
-const stepOf = (k: string) => STEP_OF[k] ?? 0;
+// A new listing is filled in one small step at a time, starting with what its card in the lists shows.
+const WIZ: { id: string; label: string }[] = [
+  { id: "step-photo", label: "Photo" }, { id: "step-name", label: "Name" }, { id: "step-dates", label: "Dates" },
+  { id: "step-venue", label: "Venue" }, { id: "step-contact", label: "Contact" }, { id: "step-registration", label: "Registration" },
+  { id: "step-chairs", label: "Chairs" }, { id: "step-overview", label: "Overview" }, { id: "step-keydates", label: "Key dates" },
+  { id: "step-schedule", label: "Schedule" }, { id: "step-committees", label: "Committees" }, { id: "step-secretariat", label: "Secretariat" },
+  { id: "step-thumb", label: "Square photo" }, { id: "step-send", label: "Send" },
+];
+const LAST_STEP = WIZ.length - 1;
+// Which step each field, and each of check()'s problems, is on.
+const STEP_OF: Record<string, number> = {
+  cover: 0, name: 1, host: 1, start_date: 2, end_date: 2, venue: 3, level: 3, contact: 4, fee: 4,
+  delegation_url: 5, delegation_opens: 5, interest_url: 5, chair_url: 6, chair_opens: 6, overview: 7,
+  committees: 10, guides: 10, thumb: 12, publish: 13, form: 13,
+};
+const stepOf = (k: string) => STEP_OF[k] ?? LAST_STEP;
+
+// What the card beside the steps is drawn from, read out of the form as the person types.
+const PV_KEYS = ["name", "host", "start_date", "end_date", "venue", "level", "fee", "contact", "delegation_url", "delegation_opens", "chair_url", "chair_opens"] as const;
+type Pv = Record<(typeof PV_KEYS)[number], string>;
+const EMPTY_PV = Object.fromEntries(PV_KEYS.map((k) => [k, ""])) as Pv;
+const readPv = (form: HTMLFormElement): Pv => {
+  const d = new FormData(form);
+  return Object.fromEntries(PV_KEYS.map((k) => [k, String(d.get(k) ?? "").trim()])) as Pv;
+};
+const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 // The form a conference is listed with. On its own it is the page for a new listing; given a listing, it is that
 // listing's Edit tab, filled in with what it says now, and the workspace around it supplies the band and the tabs.
@@ -177,6 +199,12 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   // Which way the last move went, for the slide. None until the first move, so the first step doesn't slide in.
   const [dir, setDir] = useState<"next" | "prev" | undefined>(undefined);
   const stepsEl = useRef<HTMLDivElement>(null);
+  // The new-listing page opens on a start card; the steps begin when the person presses List Your Conference.
+  const [started, setStarted] = useState(false);
+  const [pv, setPv] = useState<Pv>(EMPTY_PV);
+  const card = useDeferredValue(pv);
+  // On a phone the preview folds away above the step until it is asked for.
+  const [peek, setPeek] = useState(false);
   const editRow = editing && typeof editing === "object" ? editing : null;
   // Changes not yet saved. Only what the person does sets it: loading the listing into the form uses the plain setters.
   // `edits` counts every change, so a save only clears the flag if nothing was changed while it was being sent.
@@ -358,7 +386,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const top = stepsEl.current;
     if (top && top.getBoundingClientRect().top < 96) top.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
-    const title = document.getElementById(`${FORM_SECTIONS[to].id}-h`);
+    const title = document.getElementById(`${WIZ[to].id}-h`);
     title?.setAttribute("tabindex", "-1");
     title?.focus({ preventScroll: true });
   };
@@ -517,7 +545,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
             <div className={`field ${f.wide ? s.wide : ""} ${err ? s.invalid : ""}`}>
               <label htmlFor={id} className={f.name === "overview" ? "sr-only" : undefined}>{f.label}{f.required ? <span className={s.req} aria-hidden="true"> *</span> : <span className="muted"> (optional)</span>}</label>
               {f.type === "select" ? (
-                <Select id={id} name={f.name} className="control" defaultValue={edit?.level ?? ""} onChange={() => { clear(); touch(); }}>
+                <Select id={id} name={f.name} className="control" defaultValue={edit?.level ?? ""} onChange={(e) => { clear(); touch(); if (wizard) setPv((p) => ({ ...p, level: e.target.value })); }}>
                   <option value="">Not sure yet</option>
                   {f.options!.map((o) => <option key={o}>{o}</option>)}
                 </Select>
@@ -565,6 +593,11 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
 
   // Any field typed in or changed. A photo picker is left to the photo, which counts only a photo it accepts.
   const changed = (e: React.FormEvent<HTMLFormElement>) => {
+    // The level comes from its own drop-down (above), which updates the form only after this has run.
+    if (wizard && formEl.current) {
+      const next = readPv(formEl.current);
+      setPv((cur) => (PV_KEYS.some((k) => k !== "level" && cur[k] !== next[k]) ? { ...next, level: cur.level } : cur));
+    }
     if (e.target instanceof HTMLInputElement && e.target.type === "file") return;
     touch();
   };
@@ -590,84 +623,99 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     </div>
   );
 
+  // The pieces of the form, laid out below either as steps (a new listing) or as one long form (editing one).
+  const keyDatesBody = (
+    <fieldset className="field">
+      <legend className="sr-only">Key dates</legend>
+      <KeyDatesEditor rows={keyDates} setRows={(a) => { touch(); setKeyDates(a); }} />
+    </fieldset>
+  );
+  const scheduleBody = (
+    <fieldset className="field">
+      <legend className="sr-only">Schedule</legend>
+      <small className="muted">Times are Sydney time.</small>
+      <ScheduleEditor rows={schedule} setRows={(a) => { touch(); setSchedule(a); }} first={firstDay} last={lastDay} />
+    </fieldset>
+  );
+  const committeesBody = (
+    <fieldset className="field">
+      <legend className="sr-only">Committees</legend>
+      {errors.committees && <small key="err" className={`t-reveal ${s.error}`}>{errors.committees}</small>}
+      {errors.guides && <small key="gerr" className={`t-reveal ${s.error}`}>{errors.guides}</small>}
+      <CommitteesEditor rows={committees} setRows={(a) => { touch(); setCommittees(a); setWarn(null); if (errors.guides || errors.committees) setErrors(({ guides: _, committees: __, ...rest }) => rest); }} upload={uploadGuide} />
+    </fieldset>
+  );
+  const secretariatBody = (
+    <fieldset className="field">
+      <legend className="sr-only">Secretariat</legend>
+      <SecretariatEditor rows={secretariat} setRows={(a) => { touch(); setSecretariat(a); }} upload={(file) => uploadPhoto(file, session!.user.id)} />
+    </fieldset>
+  );
+  const coverField = <PhotoField id="cover" label="Cover photo" frame="On its page" ratio={3} ph={coverPhoto} error={errors.cover} />;
+  const thumbField = (
+    <PhotoField id="thumb" label="Photo in the lists" frame="In the lists" ratio={1} ph={thumbPhoto} error={errors.thumb}
+      hint={coverPhoto.shown ? "Leave empty to use the cover photo." : undefined} />
+  );
+
+  // A new listing: the bar of steps, then each step's card, only the open one showing.
+  const fieldsOf = (i: number) => <div className={s.formGrid}>{FIELDS.filter((f) => STEP_OF[f.name] === i).map(field)}</div>;
+  const stepCard = (i: number, body: React.ReactNode) => (
+    <Fragment key={WIZ[i].id}>
+      {at(i, (
+        <Section id={WIZ[i].id} title={WIZ[i].label}>
+          {body}
+          {stepNav(i)}
+        </Section>
+      ))}
+    </Fragment>
+  );
+  const wizardSteps = (
+    <>
+      <div ref={stepsEl} className={lf.stepsTop}><ListSteps steps={WIZ} current={step} furthest={furthest} onGo={goTo} /></div>
+      {stepCard(0, coverField)}
+      {[1, 2, 3, 4, 5, 6, 7].map((i) => stepCard(i, fieldsOf(i)))}
+      {stepCard(8, keyDatesBody)}
+      {stepCard(9, scheduleBody)}
+      {stepCard(10, committeesBody)}
+      {stepCard(11, secretariatBody)}
+      {stepCard(12, thumbField)}
+      {/* Agreed to when it is first sent, so not asked again on every edit. */}
+      {stepCard(LAST_STEP, (
+        <div className={`field ${lf.send}`}>
+          <label className={`check ${errors.publish ? "invalid" : ""}`}>
+            <input type="checkbox" name="publish" aria-invalid={Boolean(errors.publish)} aria-describedby={errors.publish ? "publish-err" : undefined} onChange={() => errors.publish && setErrors(({ publish: _, ...rest }) => rest)} />
+            <span>I help run this conference or have its organisers&rsquo; permission, and I agree these details, including the contact email, will be public once approved. See the <Link href="/terms" target="_blank">Terms of use</Link>.</span>
+          </label>
+          {errors.publish && <p key="publish" id="publish-err" className={`t-reveal ${s.error}`}>{errors.publish}</p>}
+          {errors.form && <p key={errors.form} className={`t-reveal ${s.error}`}>{errors.form}</p>}
+        </div>
+      ))}
+    </>
+  );
+
+  // An existing listing: every card at once, as before.
+  const editSections = (
+    <>
+      <Section id="sec-details" title="Details">
+        <div className={s.formGrid}>{FIELDS.filter((f) => f.name !== "overview").map(field)}</div>
+      </Section>
+      <Section id="sec-overview" title="Overview">
+        {FIELDS.filter((f) => f.name === "overview").map(field)}
+      </Section>
+      <Section id="sec-keydates" title="Key dates">{keyDatesBody}</Section>
+      <Section id="sec-schedule" title="Schedule">{scheduleBody}</Section>
+      <Section id="sec-committees" title="Committees">{committeesBody}</Section>
+      <Section id="sec-secretariat" title="Secretariat">{secretariatBody}</Section>
+      <Section id="sec-photos" title="Photos">
+        {coverField}
+        {thumbField}
+      </Section>
+    </>
+  );
+
   const form = (
     <form key={`${edit?.id ?? "form"}-${rev}`} ref={formEl} className={s.listForm} onSubmit={submit} onInput={changed} onChange={changed} onKeyDown={wizard ? enterGoesOn : undefined} noValidate>
-      {wizard && <div ref={stepsEl} className={lf.stepsTop}><ListSteps steps={FORM_SECTIONS} current={step} furthest={furthest} onGo={goTo} /></div>}
-      {at(0, (
-        <Section id="sec-details" title="Details">
-          <div className={s.formGrid}>{FIELDS.filter((f) => f.name !== "overview").map(field)}</div>
-          {stepNav(0)}
-        </Section>
-      ))}
-      {at(1, (
-        <Section id="sec-overview" title="Overview">
-          {FIELDS.filter((f) => f.name === "overview").map(field)}
-          {stepNav(1)}
-        </Section>
-      ))}
-      {at(2, (
-        <Section id="sec-keydates" title="Key dates">
-          <fieldset className="field">
-            <legend className="sr-only">Key dates</legend>
-            <KeyDatesEditor rows={keyDates} setRows={(a) => { touch(); setKeyDates(a); }} />
-          </fieldset>
-          {stepNav(2)}
-        </Section>
-      ))}
-      {at(3, (
-        <Section id="sec-schedule" title="Schedule">
-          <fieldset className="field">
-            <legend className="sr-only">Schedule</legend>
-            <small className="muted">Times are Sydney time.</small>
-            <ScheduleEditor rows={schedule} setRows={(a) => { touch(); setSchedule(a); }} first={firstDay} last={lastDay} />
-          </fieldset>
-          {stepNav(3)}
-        </Section>
-      ))}
-      {at(4, (
-        <Section id="sec-committees" title="Committees">
-          <fieldset className="field">
-            <legend className="sr-only">Committees</legend>
-            {errors.committees && <small key="err" className={`t-reveal ${s.error}`}>{errors.committees}</small>}
-            {errors.guides && <small key="gerr" className={`t-reveal ${s.error}`}>{errors.guides}</small>}
-            <CommitteesEditor rows={committees} setRows={(a) => { touch(); setCommittees(a); setWarn(null); if (errors.guides || errors.committees) setErrors(({ guides: _, committees: __, ...rest }) => rest); }} upload={uploadGuide} />
-          </fieldset>
-          {stepNav(4)}
-        </Section>
-      ))}
-      {at(5, (
-        <Section id="sec-secretariat" title="Secretariat">
-          <fieldset className="field">
-            <legend className="sr-only">Secretariat</legend>
-            <SecretariatEditor rows={secretariat} setRows={(a) => { touch(); setSecretariat(a); }} upload={(file) => uploadPhoto(file, session!.user.id)} />
-          </fieldset>
-          {stepNav(5)}
-        </Section>
-      ))}
-      {at(6, (
-        <Section id="sec-photos" title="Photos">
-          <PhotoField id="cover" label="Cover photo" frame="On its page" ratio={3} ph={coverPhoto} error={errors.cover} />
-          <PhotoField id="thumb" label="Photo in the lists" frame="In the lists" ratio={1} ph={thumbPhoto} error={errors.thumb}
-            hint={coverPhoto.shown ? "Leave empty to use the cover photo." : undefined} />
-          {/* A new listing is agreed to and sent from the last step. Agreed when it was first sent, so not asked again on every edit. */}
-          {wizard && (
-            <div className={`field ${lf.send}`}>
-              <label className={`check ${errors.publish ? "invalid" : ""}`}>
-                <input type="checkbox" name="publish" aria-invalid={Boolean(errors.publish)} aria-describedby={errors.publish ? "publish-err" : undefined} onChange={() => errors.publish && setErrors(({ publish: _, ...rest }) => rest)} />
-                <span>I help run this conference or have its organisers&rsquo; permission, and I agree these details, including the contact email, will be public once approved. See the <Link href="/terms" target="_blank">Terms of use</Link>.</span>
-              </label>
-              {errors.publish && <p key="publish" id="publish-err" className={`t-reveal ${s.error}`}>{errors.publish}</p>}
-              {errors.form && <p key={errors.form} className={`t-reveal ${s.error}`}>{errors.form}</p>}
-            </div>
-          )}
-          {stepNav(6)}
-          {wizard && (
-            <small className={`muted ${lf.sendNote}`}>
-              <span className={s.req} aria-hidden="true">*</span> is required <span aria-hidden="true">&middot;</span> The Collex team will review it before it goes live
-            </small>
-          )}
-        </Section>
-      ))}
+      {wizard ? wizardSteps : editSections}
       {/* In a listing's Edit tab this card stays at the foot of the screen while the form scrolls, so saving is always in reach. */}
       {edit && (
         <div className={lf.bar}>
@@ -741,15 +789,74 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
         </ol>
         <div className="btnStack one">
           <Link href="/listings" className="button lg">See Its Status</Link>
-          <button className="button secondary lg" onClick={() => { setSent(false); setStep(0); setFurthest(0); setDir(undefined); setCommittees([]); setStray([]); setSecretariat(secretariatRows()); setRoles([]); setKeyDates(keyDateRows()); setSchedule([]); }}>List another</button>
+          <button className="button secondary lg" onClick={() => { setSent(false); setStarted(false); setPv(EMPTY_PV); setStep(0); setFurthest(0); setDir(undefined); setCommittees([]); setStray([]); setSecretariat(secretariatRows()); setRoles([]); setKeyDates(keyDateRows()); setSchedule([]); }}>List another</button>
         </div>
       </div>);
   }
+  // The card as it will show in the lists, from what has been typed so far; empty fields show what goes there.
+  const summary = {
+    id: "", slug: "preview", name: card.name || "Conference name", shortName: "", host: card.host || "Host school",
+    startDate: isDate(card.start_date) ? card.start_date : null,
+    endDate: isDate(card.end_date) && isDate(card.start_date) && card.end_date >= card.start_date ? card.end_date : null,
+    venue: card.venue, level: card.level || null, keyDates: [],
+    delegationUrl: isUrl(card.delegation_url) ? webUrl(card.delegation_url) : null,
+    chairUrl: isUrl(card.chair_url) ? webUrl(card.chair_url) : null,
+    delegationOpensAt: card.delegation_opens ? sydneyToIso(card.delegation_opens) : null,
+    chairOpensAt: card.chair_opens ? sydneyToIso(card.chair_opens) : null,
+    collexRegistration: false, collexApplications: false, isTemplate: false, verified: false,
+    cover: coverPhoto.shown, coverPos: coverPhoto.shown ? `${coverPhoto.at[0]}% ${coverPhoto.at[1]}%` : null,
+    thumb: thumbPhoto.shown, thumbPos: thumbPhoto.shown ? `${thumbPhoto.at[0]}% ${thumbPhoto.at[1]}%` : null,
+  } as ConferenceSummary;
+  const facts = ([["Venue", card.venue], ["Level", card.level], ["Fee", card.fee ? feeText(card.fee) : ""], ["Contact", card.contact]] as const).filter(([, v]) => v);
+  const preview = (
+    <aside className={lf.preview} data-open={peek || undefined} aria-label="Preview">
+      <button type="button" className={lf.peek} aria-expanded={peek} aria-controls="list-preview" onClick={() => setPeek((p) => !p)}>
+        Preview
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+      </button>
+      <p className={lf.previewHead} aria-hidden="true">Preview</p>
+      <div id="list-preview" className={lf.previewBody}>
+        {/* A picture of the card, not a link: nothing in it can be pressed or tabbed to. */}
+        <div className={lf.previewCard} inert><ConferenceCard c={summary} today={todayInSydney()} /></div>
+        {facts.length > 0 && (
+          <dl className={lf.facts}>
+            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+        )}
+      </div>
+    </aside>
+  );
+  const start = () => {
+    setStarted(true);
+    // The first step's title takes the focus once it is on the page.
+    requestAnimationFrame(() => {
+      const title = document.getElementById(`${WIZ[0].id}-h`);
+      title?.setAttribute("tabindex", "-1");
+      title?.focus({ preventScroll: true });
+    });
+  };
   return (
     <>
       <PageBand {...band} />
-      {/* The steps' own bar says where the person is, so there's no list of sections beside them. */}
-      <Work sections={[]}>{form}</Work>
+      <div className={lf.wiz}>
+        <div className={lf.wizMain}>
+          {started ? form : (
+            <div className="t-reveal"><Section id="list-start" title="List your conference">
+              <ol className={lf.phases}>
+                {[
+                  ["The card", "Photo, name, dates and venue"],
+                  ["The details", "Contact, fee and links"],
+                  ["The page", "Overview, schedule, committees and secretariat"],
+                  ["Send for review", "The Collex team checks it before it goes live"],
+                ].map(([k, v], i) => <li key={k}><span className={lf.phaseNum} aria-hidden="true">{i + 1}</span><span><strong>{k}</strong>{v}</span></li>)}
+              </ol>
+              <p className={lf.startNote}>Only the name, host school and contact email are needed. Everything else can wait.</p>
+              <button type="button" className="button lg block" onClick={start}>List Your Conference</button>
+            </Section></div>
+          )}
+        </div>
+        {preview}
+      </div>
       {toast.node}
     </>
   );
