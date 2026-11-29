@@ -1,5 +1,6 @@
 import h from "../Hub.module.css";
 import m from "../Manage.module.css";
+import lf from "../ListForm.module.css";
 
 export type Toggle = {
   on: boolean; busy?: boolean; flip: () => void;
@@ -7,13 +8,13 @@ export type Toggle = {
   whyNot?: string;
 };
 
-// One card of a listing's workspace: a serif title, an on/off switch when the section is something that can be turned
+// One card of a listing's workspace: a plain bold title, an on/off switch when the section is something that can be turned
 // on, and the section's content. Its id is what the list beside the page jumps to.
 export default function Section({ id, title, count, toggle, children }: {
   id: string; title: string; count?: number; toggle?: Toggle; children?: React.ReactNode;
 }) {
   const heading = (
-    <h2 id={`${id}-h`} className={m.cardTitle}>
+    <h2 id={`${id}-h`} className={`${m.cardTitle} ${lf.cardTitle}`}>
       {title}
       {count ? <span className={h.count}>{count}</span> : null}
       {toggle && <><span className={m.dot} data-on={toggle.on} aria-hidden="true" /><span className="sr-only" aria-live="polite">{toggle.on ? "On" : "Off"}</span></>}

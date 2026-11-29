@@ -52,12 +52,24 @@
 .month:active { transform: scale(0.95); }
 .month[aria-current="true"] { background: var(--ink); color: var(--on-ink); }
 
-/* The Month | Year switch, drawn like the picker beside it: the chosen one takes the soft fill. */
-.viewBtn { min-width: 0 !important; padding: 0 18px !important; font-size: 15px; gap: 9px !important; color: var(--muted); }
-.viewBtn[aria-selected="true"] { background: var(--surface); color: var(--ink); }
-.viewBtn:hover { color: var(--ink); }
-.viewIcon { display: inline-flex; }
-@media (max-width: 420px) { .viewBtn { padding: 0 12px !important; font-size: 14px; } }
+/* The Month | Year switch: two equal halves with a thumb that slides between them. */
+.viewSwitch { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 0; isolation: isolate; }
+.thumb {
+  position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
+  border-radius: 999px; background: var(--surface);
+  transition: transform var(--duration-fast) var(--ease-smooth-out);
+}
+.viewSwitch[data-mode="year"] .thumb { transform: translateX(100%); }
+.viewBtn { min-width: 0 !important; padding: 0 20px !important; font-size: 15px; font-weight: 600; gap: 9px !important; color: var(--muted); transition: color var(--duration-fast) var(--ease-smooth-out); }
+.viewBtn:hover, .viewBtn:active { background: transparent !important; }
+.viewBtn[aria-selected="true"], .viewBtn:hover { color: var(--ink); }
+@media (max-width: 420px) { .viewBtn { padding: 0 14px !important; font-size: 14px; } }
 
-/* The Month | Year switch and stepper sit just under the page band, with room before the grid. */
-.bar { margin-bottom: 22px; }
+/* Month and year bar: picker left, view switch hard right; stacked and centred when narrow. */
+.bar.bar { margin-bottom: 22px; justify-content: space-between; }
+@media (max-width: 640px) { .bar.bar { justify-content: center; } }
+
+/* Content fades and rises in when the view changes. */
+.modeIn { animation: modeIn var(--duration-fast) var(--ease-smooth-out) both; }
+@keyframes modeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .modeIn { animation: none; } .thumb, .viewBtn { transition: none; } }

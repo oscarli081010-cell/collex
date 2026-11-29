@@ -12,7 +12,7 @@ const SECTIONS = [
   { id: "what-we-collect-and-why", label: "What we collect and why" },
   { id: "who-can-see-what", label: "Who can see what" },
   { id: "emails-we-send", label: "Emails we send" },
-  { id: "where-it-is-kept-and-who-handles-it", label: "Where it is kept and who handles it" },
+  { id: "where-your-data-is-stored", label: "Where your data is stored" },
   { id: "how-long-we-keep-it", label: "How long we keep it" },
   { id: "your-choices", label: "Your choices" },
   { id: "students-under-18", label: "Students under 18" },
@@ -125,7 +125,7 @@ export default function Privacy() {
       </section>
 
       <section id="where-it-is-kept-and-who-handles-it">
-        <h2>Where it is kept and who handles it</h2>
+        <h2>Where your data is stored</h2>
         <ul>
           <li><strong>Supabase</strong> runs our database, sign-in and file storage. Your information and files are kept in its Sydney data centre. The small Supabase programs that send our emails may run outside Australia while they work.</li>
           <li><strong>Vercel</strong>, a United States company, hosts the website. It may handle your IP address and the pages you ask for outside Australia.</li>

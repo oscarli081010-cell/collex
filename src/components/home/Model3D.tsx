@@ -590,7 +590,7 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     if (kind === "laptop") {
       if (img) ctx.drawImage(img, 0, 0, size.w, size.h);
       if (ring) {
-        const x = 0.7028 * size.w, y = 0.5416 * size.h, w = 0.1306 * size.w, h = 0.0489 * size.h;
+        const x = 0.6667 * size.w, y = 0.6218 * size.h, w = 0.1306 * size.w, h = 0.0489 * size.h;
         const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#213a73";
         ctx.save();
         ctx.beginPath();

@@ -182,7 +182,7 @@
 /* The title with its status dot beside it (green when open). The status words are kept for screen readers only;
    a closed button's tooltip still says why. */
 .applyOption > div:has(> .applyTitle) { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.applyTitle { font-family: var(--serif); font-weight: 400; font-size: clamp(22px, 2vw, 26px); line-height: 1.1; margin: 0; }
+.applyTitle { font-weight: 600; font-size: clamp(18px, 1.6vw, 20px); line-height: 1.2; letter-spacing: -0.01em; margin: 0; }
 .applyStatus { position: relative; flex: none; width: 10px; height: 10px; overflow: hidden; color: transparent; white-space: nowrap; font-size: 1px; }
 .applyStatus::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--faint); }
 .applyStatus[data-open="true"]::before { background: var(--ok); }

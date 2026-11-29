@@ -12,10 +12,10 @@
 /* The globe as the gate's emblem, in the accent. */
 .globe { width: 64px; height: 64px; margin-bottom: 10px; color: var(--accent); }
 .title {
-  max-width: 22ch; font-family: var(--serif); font-weight: 400; line-height: 1.05; letter-spacing: -0.015em;
-  font-size: clamp(26px, 2.8vw, 34px); text-wrap: balance;
+  max-width: 24ch; font-family: inherit; font-weight: 600; font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance;
 }
-.title em { font-style: italic; color: var(--accent); }
+/* Accent words keep the navy, upright in the same bold sans. */
+.title em { font-style: normal; color: var(--accent); }
 .text { max-width: 46ch; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
 /* Doubled so it outranks the global .btnStack width whatever order the stylesheets load in. */
 .actions.actions { width: min(100%, 440px); margin-top: 16px; }

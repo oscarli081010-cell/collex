@@ -277,7 +277,7 @@
 .tourShot[data-on] { opacity: 1; transform: none; }
 /* The Follow button, ringed when the last step is on. */
 .ring {
-  position: absolute; z-index: 1; left: 70.28%; top: 54.16%; width: 13.06%; height: 4.89%; border-radius: 999px;
+  position: absolute; z-index: 1; left: 66.67%; top: 62.18%; width: 13.06%; height: 4.89%; border-radius: 999px;
   box-shadow: 0 0 0 2px var(--accent), 0 0 0 8px var(--accent-soft);
   opacity: 0; transform: scale(1.12); pointer-events: none;
   transition: opacity 400ms var(--ease-smooth-out), transform 700ms var(--ease-smooth-out);

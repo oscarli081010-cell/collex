@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MyAllocation, MyApplications } from "./HubExtras";
+import { MyAllocation } from "./HubExtras";
 import MyFeedback from "./MyFeedback";
 import SectionNav, { type Jump } from "./SectionNav";
 import { useRouter } from "next/navigation";
@@ -33,7 +33,6 @@ export default function ConferencesTab({ userId, onListings, onInvites }: { user
       <Saved />
       <ListingsLink userId={userId} version={version} onCount={onListings} />
       <MyAllocation userId={userId} />
-      <MyApplications userId={userId} />
       <MyFeedback />
     </>
   );
@@ -265,18 +264,19 @@ function WeeklyEmail({ userId }: { userId: string }) {
     setMsg("Saved");
   };
   const toggle = (
-    <button type="button" id="digest-switch" role="switch" aria-checked={Boolean(on)} className={h.switch}
+    <button type="button" id="digest-switch" role="switch" aria-checked={Boolean(on)} className={h.switch} aria-labelledby="digest-h"
       disabled={broken || on === null || busy} onClick={() => void change(!on)} />
   );
   return (
     <section id="account-weekly-email" className={`panel ${s.card}`} style={{ "--i": 3 } as React.CSSProperties} aria-labelledby="digest-h">
-      <h2 id="digest-h" className={s.cardTitle}>Weekly Email</h2>
-      <p className="muted">This week in Sydney MUN: new conferences and closing dates. Sent on Mondays.</p>
       <div className={h.setting}>
-        <label htmlFor="digest-switch">Send me the weekly email</label>
-        <span className={msg === "Saved" ? h.saved : h.err} role="status">{msg}</span>
-        {broken ? <span className="tip" data-tip="The weekly email can’t be changed right now">{toggle}</span> : toggle}
+        <h2 id="digest-h" className={s.cardTitle}>Weekly Email</h2>
+        <div className={h.settingEnd}>
+          <span className={msg === "Saved" ? h.saved : h.err} role="status">{msg}</span>
+          {broken ? <span className="tip" data-tip="The weekly email can’t be changed right now">{toggle}</span> : toggle}
+        </div>
       </div>
+      <p className="muted">This week in Sydney MUN: new conferences and closing dates. Sent on Mondays.</p>
     </section>
   );
 }
@@ -322,6 +322,7 @@ function DeleteAccount({ userId }: { userId: string }) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [more, setMore] = useState(false);
   const ready = typed.trim() === "DELETE";
   const remove = async () => {
     if (!supabase || !ready || busy) return;
@@ -351,17 +352,25 @@ function DeleteAccount({ userId }: { userId: string }) {
   return (
     <section id="account-delete" className={`panel ${s.card}`} style={{ "--i": 4 } as React.CSSProperties} aria-labelledby="delete-h">
       <h2 id="delete-h" className={s.cardTitle}>Delete My Account</h2>
-      {/* Same size and colour as the weekly email's text */}
-      <div className="muted">
-        <p>This deletes, straight away and for good:</p>
-        <ul style={{ listStyle: "disc", paddingLeft: 20, marginTop: 6 }}>
-          <li>Your account: your name, email, school and settings.</li>
-          <li>Your applications, registrations, follows and alerts.</li>
-          <li>Every photo and PDF you uploaded. That includes cover photos and background guides on conferences you run, which disappear from those pages, and files you shared in committees.</li>
-          <li>Every committee you own, with everything in it, for its other chairs and delegates too. To keep one, make sure someone else has its contents before you delete your account.</li>
-          <li>Your place on the teams of conferences you help run, and on committees you chair.</li>
-        </ul>
-        <p style={{ marginTop: 10 }}>Conferences you listed stay on the calendar, because they belong to the conference, and the record of changes is kept. To have a listing removed too, email {CONTACT}.</p>
+      <p className="muted">This permanently deletes your account and everything in it.</p>
+      <button type="button" className={h.more} aria-expanded={more} aria-controls="delete-more" onClick={() => setMore(!more)}>
+        More info
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5.2l4 4 4-4" /></svg>
+      </button>
+      <div id="delete-more" className={h.reveal} data-open={more} inert={!more}>
+        <div>
+          <div className={`muted ${h.detail}`}>
+            <p>This deletes, straight away and for good:</p>
+            <ul>
+              <li>Your account: your name, email, school and settings.</li>
+              <li>Your applications, registrations, follows and alerts.</li>
+              <li>Every photo and PDF you uploaded. That includes cover photos and background guides on conferences you run, which disappear from those pages, and files you shared in committees.</li>
+              <li>Every committee you own, with everything in it, for its other chairs and delegates too. To keep one, make sure someone else has its contents before you delete your account.</li>
+              <li>Your place on the teams of conferences you help run, and on committees you chair.</li>
+            </ul>
+            <p style={{ marginTop: 10 }}>Conferences you listed stay on the calendar, because they belong to the conference, and the record of changes is kept. To have a listing removed too, email {CONTACT}.</p>
+          </div>
+        </div>
       </div>
       <div className="field">
         <label htmlFor="delete-confirm">Type DELETE to confirm</label>

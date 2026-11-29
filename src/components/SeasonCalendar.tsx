@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { formatRange, MONTHS, NA, onDay as runningOn, todayInSydney } from "@/lib/conferences";
 import { useConferences } from "./ConferencesContext";
 import ConferenceRow from "./ConferenceRow";
+import ConferenceCard from "./conferences/ConferenceCard";
+import grid from "./conferences/conferences.module.css";
 import MonthPicker, { type YM } from "./MonthPicker";
 import YearPicker from "./YearPicker";
 import YearCalendar from "./YearCalendar";
@@ -65,16 +67,16 @@ export default function SeasonCalendar() {
         tight
       />
       <div className={`${s.calBar} ${picker.bar}`}>
-        <CalendarViewToggle mode={mode} onChange={setMode} />
         {mode === "month"
           ? <MonthPicker value={view} onChange={(v, d) => { setDir(d); setView(v); }} />
           : <YearPicker year={y} onChange={(ny, d) => { setDir(d); setView({ y: ny, m }); }} />}
+        <CalendarViewToggle mode={mode} onChange={setMode} />
       </div>
 
       {/* Says the month (or the year) aloud whenever it changes. */}
       <p className="sr-only" role="status" aria-live="polite">{mode === "year" ? y : `${MONTHS[m]} ${y}`}</p>
 
-      <div id="cal-panel-month" role="tabpanel" aria-labelledby="cal-tab-month" hidden={mode !== "month"} className={s.calGrid}>
+      <div key={`month-${mode}`} id="cal-panel-month" role="tabpanel" aria-labelledby="cal-tab-month" hidden={mode !== "month"} className={`${s.calGrid} ${picker.modeIn}`}>
         <div className={s.weekdays} aria-hidden="true">
           {WEEKDAYS.map((d) => <span key={d}>{d}</span>)}
         </div>
@@ -112,7 +114,7 @@ export default function SeasonCalendar() {
         </div>
       </div>
 
-      <div id="cal-panel-year" role="tabpanel" aria-labelledby="cal-tab-year" hidden={mode !== "year"}>
+      <div key={`year-${mode}`} id="cal-panel-year" role="tabpanel" aria-labelledby="cal-tab-year" hidden={mode !== "year"} className={picker.modeIn}>
         {mode === "year" && (
           <div key={y} className="t-slide" data-dir={dir}>
             <YearCalendar year={y} todayIso={todayIso} onDay={onDay} picked={picked} onPick={setPicked} onOpenMonth={(mm) => { setDir("next"); setView({ y, m: mm }); setMode("month"); }} />
@@ -145,9 +147,15 @@ export default function SeasonCalendar() {
             <Link href="/list" className="button secondary">List a Conference</Link>
           </div>
         ) : (
-          <div className={`t-stagger ${board.list}`}>
-            {listed.map((c, i) => <div key={c.slug} style={{ "--i": i } as React.CSSProperties}><ConferenceRow c={c} /></div>)}
-          </div>
+          mode === "year" ? (
+            <ul key="year-grid" className={`t-stagger ${grid.grid}`}>
+              {listed.map((c, i) => <li key={c.slug} style={{ "--i": Math.min(i, 12) } as React.CSSProperties}><ConferenceCard c={c} today={todayInSydney()} /></li>)}
+            </ul>
+          ) : (
+            <div key="month-list" className={`t-stagger ${board.list}`}>
+              {listed.map((c, i) => <div key={c.slug} style={{ "--i": i } as React.CSSProperties}><ConferenceRow c={c} /></div>)}
+            </div>
+          )
         )}
         <div className={`callout ${s.subscribe}`}>
           <span className="calloutIcon" aria-hidden="true">

@@ -33,6 +33,8 @@ import CoverFrame from "./CoverFrame";
 import { useToast } from "./useToast";
 import lf from "./ListForm.module.css";
 import ListSteps from "./ListSteps";
+import { Globe } from "./Notice";
+import n from "./Notice.module.css";
 import ConferenceCard from "./conferences/ConferenceCard";
 
 type F = { name: string; label: string; type: "text" | "date" | "email" | "url" | "select" | "textarea" | "datetime-local"; wide?: boolean; required?: boolean; hint?: string; options?: string[] };
@@ -830,21 +832,20 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     return page(band, <SignInGate title="Log in to" accent="list a conference" text="Listings are sent from a free Collex account, so you can edit yours and see where it stands." />);
   }
   if (sent) {
-    return page({
-      title: "Sent for", accent: "review",
-      media: <svg width="56" height="56" viewBox="0 0 40 40" aria-hidden="true" className={s.sentIcon}><circle cx="20" cy="20" r="19" fill="var(--accent-soft)" /><path d="M13 20.5l5 5 9-10" fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" pathLength={1} /></svg>,
-    },
-      <div key="sent" role="status" className={`t-reveal ${auth.sent}`}>
-        <ol className={`t-stagger ${s.next}`}>
-          {["The Collex team reviews it.", "Once approved, it gets its own page and joins the calendar.", "Its status shows on Your conferences the whole time."].map((line, i) => (
-            <li key={line} style={{ "--i": i } as React.CSSProperties}>{line}</li>
-          ))}
-        </ol>
-        <div className="btnStack one">
+    return (
+      <div className={`${auth.body} ${lf.sentWrap}`}>
+        <NoticePanel as="h1" title="Sent for review" role="status" actions={<>
           <Link href="/listings" className="button lg">See Its Status</Link>
           <button className="button secondary lg" onClick={() => { setSent(false); setStarted(false); setPv(EMPTY_PV); setThumbOpen(false); setStep(0); setFurthest(0); setDir(undefined); setCommittees([]); setStray([]); setSecretariat(secretariatRows()); setRoles([]); setKeyDates(keyDateRows()); setSchedule([]); }}>List another</button>
-        </div>
-      </div>);
+        </>}>
+          <ol className={`t-stagger ${s.next} ${lf.noticeList}`}>
+            {["The Collex team reviews it.", "Once approved, it gets its own page and joins the calendar.", "Its status shows on Your conferences the whole time."].map((line, i) => (
+              <li key={line} style={{ "--i": i } as React.CSSProperties}>{line}</li>
+            ))}
+          </ol>
+        </NoticePanel>
+      </div>
+    );
   }
   const start = () => {
     setStarted(true);
@@ -861,8 +862,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
       {started ? <div className={lf.wiz}>{form}</div> : (
         // The start card, alone in the middle of the page: what the steps cover, then the one button that begins them.
         <div className={lf.startWrap}>
-          <section className={`t-reveal ${lf.start}`} aria-labelledby="list-start-h">
-            <h2 id="list-start-h" className={lf.startTitle}>List your conference</h2>
+          <NoticePanel title="List your conference" actions={<button type="button" className="button lg block" onClick={start}>List Your Conference</button>}>
             <ol className={lf.parts}>
               {WIZ.map((w, i) => (
                 <li key={w.id}>
@@ -871,13 +871,24 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
                 </li>
               ))}
             </ol>
-            <p className={lf.startNote}>Only the name, host school and contact email are needed. Everything else can wait.</p>
-            <button type="button" className="button lg block" onClick={start}>List Your Conference</button>
-          </section>
+          </NoticePanel>
         </div>
       )}
       {toast.node}
     </>
+  );
+}
+
+// The shared Notice panel (globe, title, actions), with room between the title and the buttons for a short list. Takes the
+// look from Notice.module.css, so it follows whatever the sign-in gates and empty states do.
+function NoticePanel({ title, as: H = "h2", role, actions, children }: { title: string; as?: "h1" | "h2"; role?: string; actions: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className={`t-reveal ${n.gate}`} aria-label={title} role={role}>
+      <Globe />
+      <H className={n.title}>{title}</H>
+      {children}
+      <div className={`btnStack ${n.actions}`}>{actions}</div>
+    </section>
   );
 }
 

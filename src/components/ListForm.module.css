@@ -43,23 +43,11 @@
 .seg:disabled { cursor: default; }
 .seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
-/* The start card, alone in the middle of the page: the sign-in panel's look, lit from the top in the accent. */
+/* The start card is the Notice panel; it sits alone in the middle of the page. */
 .startWrap { display: grid; place-items: center; min-height: calc(100svh - 380px); padding-block: 16px; }
-.start {
-  width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 20px;
-  padding: clamp(28px, 5vw, 44px) clamp(20px, 4vw, 40px);
-  border: 1px solid var(--line); border-radius: 20px;
-  background: radial-gradient(60% 70% at 50% 0%, var(--accent-soft), transparent 72%), var(--panel);
-}
-/* The home globe as its emblem, in the accent, over the plain bold title. */
-.start::before {
-  content: ""; align-self: center; width: 48px; height: 48px; background: var(--accent);
-  mask: var(--globe-mark) center / contain no-repeat;
-}
-.startTitle { text-align: center; font-family: var(--sans); font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
 /* The steps it will go through, one line each, between hairlines. */
-.parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.parts li { display: flex; gap: 12px; align-items: center; padding: 11px 0; font-size: 14.5px; line-height: 1.4; }
+.parts { width: min(100%, 440px); text-align: left; list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.parts li { display: flex; gap: 12px; align-items: center; padding: 9px 0; font-size: 15px; line-height: 1.4; }
 .parts li + li { border-top: 1px solid var(--line); }
 .parts strong { font-weight: 500; color: var(--ink); }
 .partWhat { color: var(--muted); }
@@ -67,7 +55,6 @@
   flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.startNote { margin: 0; text-align: center; font-size: 13.5px; color: var(--muted); text-wrap: pretty; }
 
 /* The steps: the bar, then one card per step. */
 .wiz { padding-bottom: 64px; }
@@ -167,3 +154,9 @@
 @media (prefers-reduced-motion: reduce) {
   .more > summary svg { transition: none; }
 }
+
+/* The three lines on the Sent for review panel. */
+.sentWrap { padding-block: clamp(32px, 6vw, 72px); }
+.noticeList { width: min(100%, 440px); margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
+/* A listing's edit cards: plain bold titles, as on the conference cards. */
+.cardTitle.cardTitle { font-family: var(--sans); font-size: 19px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }

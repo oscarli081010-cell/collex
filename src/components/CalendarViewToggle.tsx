@@ -13,7 +13,8 @@ export default function CalendarViewToggle({ mode, onChange }: { mode: "month" |
     (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`#cal-tab-${next}`)?.focus();
   };
   return (
-    <div className={s.picker} role="tablist" aria-label="Calendar view" onKeyDown={onKey}>
+    <div className={`${s.picker} ${s.viewSwitch}`} data-mode={mode} role="tablist" aria-label="Calendar view" onKeyDown={onKey}>
+      <span className={s.thumb} aria-hidden="true" />
       {items.map((i) => (
         <button key={i.id} id={`cal-tab-${i.id}`} type="button" role="tab" aria-selected={mode === i.id} aria-controls={`cal-panel-${i.id}`} tabIndex={mode === i.id ? 0 : -1}
           className={`${s.trigger} ${s.viewBtn}`} onClick={() => onChange(i.id)}>
