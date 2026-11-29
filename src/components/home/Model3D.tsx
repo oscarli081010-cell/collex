@@ -16,7 +16,7 @@ import s from "./home.module.css";
 const MODELS = { laptop: "/models/macbook-neo-1.glb", phone: "/models/iphone-18-pro-max-1.glb" };
 const LAPTOP_LID_W = 0.2975; // metres, the model's lid width
 const PHONE_W = 0.0792;
-const BLEED = 0.12; // the canvas reaches this share of the device's width past each edge, so nothing clips as it turns
+const BLEED = 0.3; // the canvas reaches this share of the device's width past each edge, so nothing clips as it turns
 const LAPTOP_SHOT = { w: 1600, h: 1000 };
 const PHONE_SCREEN = { w: 780, h: 1712 }; // the phone's screen is 0.072 × 0.158 m
 const STATUS_H = 105; // the status bar, as in the CSS phone: 12.6cqw of a 93.4cqw-wide screen

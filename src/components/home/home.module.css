@@ -319,6 +319,15 @@
 .duo figcaption { margin-top: 14px; font-size: 13px; color: var(--stage-muted); }
 .duoScreen { grid-column: 3 / 13; grid-row: 1; align-self: start; }
 .duoScreen figcaption { text-align: right; }
+/* The projector's glint: a diagonal streak lit from the top right, like the 3D laptop's, across the glass and the bezel.
+   Hidden until the screen is fully lit; the scroll then carries it across once (see displayGlint below). */
+.duoScreen .screen { position: relative; overflow: hidden; isolation: isolate; }
+.duoScreen .screen::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; opacity: 0;
+  /* A white core with faint navy edges, in a normal blend, so it reads on the light screen as well as the dark one. */
+  background: linear-gradient(118deg, transparent 0 39%, rgba(33, 58, 115, 0.07) 43%, rgba(255, 255, 255, 0.38) 47.5%,
+    rgba(255, 255, 255, 0.1) 50.5%, rgba(33, 58, 115, 0.06) 52.5%, transparent 54%, rgba(255, 255, 255, 0.2) 56%, transparent 57.5% 100%) 100% 0 / 300% 100% no-repeat;
+}
 .duoLaptop { position: relative; z-index: 1; grid-column: 1 / 7; grid-row: 1; }
 .duo .duoLaptop { margin: 0 0 -40% -5%; }
 .duoLaptop figcaption { margin-top: -8%; }
@@ -381,6 +390,11 @@
 @keyframes chGlow { 40% { color: color-mix(in oklab, var(--accent) 72%, var(--bg)); text-shadow: 0 0.06em 0.3em var(--accent-soft); } }
 @keyframes cueNudge { 50% { transform: translateY(4px); } }
 @keyframes cueOut { to { opacity: 0; } }
+@keyframes displayGlint {
+  0% { opacity: 0; background-position: 100% 0; }
+  18%, 80% { opacity: 1; }
+  100% { opacity: 0; background-position: 0% 0; }
+}
 @keyframes duoTurn { from { transform: rotateX(-40deg) rotateY(46deg); } to { transform: rotateX(-18deg) rotateY(18deg); } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -415,6 +429,8 @@
     .duoScreen { animation: screenIn linear both; animation-timeline: --duo; animation-range: cover 0% cover 45%; }
     .duoLaptop { animation: laptopIn linear both; animation-timeline: --duo; animation-range: cover 0% cover 52%; }
     .duoBody { animation: duoTurn linear both; animation-timeline: --duo; animation-range: cover 0% cover 55%; }
+    /* Once the projector is fully lit (screenIn ends at 45%), a glint sweeps across it. */
+    .duoScreen .screen::after { animation: displayGlint linear both; animation-timeline: --duo; animation-range: cover 45% cover 64%; }
     /* The tour laptop opens as the steps come up and closes as they go: two angles added together, each on its own
        stretch of the scroll, so neither holds the other back. */
     .tourLid {
