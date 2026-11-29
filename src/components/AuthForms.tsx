@@ -371,13 +371,16 @@ export function LoginForm() {
   );
 }
 
-type AccountTab = "profile" | "conferences";
+type AccountTab = "profile" | "conferences" | "settings";
 const ACCOUNT_TABS: { id: AccountTab; label: string; icon: React.ReactNode }[] = [
   { id: "profile", label: "Profile", icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5" /><path d="M2.8 13.5c.6-2.3 2.6-3.6 5.2-3.6s4.6 1.3 5.2 3.6" /></svg> },
   { id: "conferences", label: "Conferences", icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="2" /><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" /></svg> },
+  { id: "settings", label: "Settings", icon: <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6" /><circle cx="10" cy="4.5" r="1.5" /><circle cx="6" cy="11.5" r="1.5" /></svg> },
 ];
+// The open tab lives in the address (#conferences, #settings); Profile has none.
+const tabOf = (hash: string): AccountTab => (hash === "#conferences" ? "conferences" : hash === "#settings" ? "settings" : "profile");
 
-// Profile / Conferences on the same sliding control as Appearance. A badge on Conferences means an invite is waiting.
+// Profile / Conferences / Settings on the same sliding control as Appearance. A badge on Conferences means an invite is waiting.
 export function AccountTabs({ tab, setTab, invites = 0 }: { tab: AccountTab; setTab: (t: AccountTab) => void; invites?: number }) {
   const tabs = ACCOUNT_TABS.map((a) => (a.id === "conferences" ? { ...a, badge: invites, badgeNote: `${invites} ${invites === 1 ? "invite" : "invites"} waiting` } : a));
   return <PanelTabs tabs={tabs} tab={tab} setTab={setTab} label="Account" idPrefix="account" />;
@@ -442,21 +445,21 @@ export function AccountView() {
   // The open tab lives in the address (#conferences), so a refresh or a link from elsewhere lands on the right one.
   const [tab, setTab] = useState<AccountTab>("profile");
   useEffect(() => {
-    const read = () => setTab(location.hash === "#conferences" ? "conferences" : "profile");
-    if (location.hash === "#conferences") setTab("conferences");
+    const read = () => setTab(tabOf(location.hash));
+    read();
     window.addEventListener("hashchange", read);
     return () => { window.removeEventListener("hashchange", read); };
   }, []);
   const choose = useCallback((t: AccountTab) => {
     setTab(t);
-    history.replaceState(history.state, "", location.pathname + (t === "conferences" ? "#conferences" : ""));
+    history.replaceState(history.state, "", location.pathname + (t === "profile" ? "" : `#${t}`));
   }, []);
 
-  // Arriving from a password-reset email: the password form is on Profile, so go there.
+  // Arriving from a password-reset email: the password form is under Settings, so go there.
   useEffect(() => {
     if (!recovering) return;
-    setTab("profile");
-    pwRef.current?.querySelector("input")?.focus();
+    setTab("settings");
+    requestAnimationFrame(() => pwRef.current?.querySelector("input")?.focus());
   }, [recovering]);
   const uid = session?.user.id;
   useEffect(() => {
@@ -551,15 +554,10 @@ export function AccountView() {
 
       <AccountTabs tab={tab} setTab={choose} invites={invites} />
 
-      {/* Both stay mounted, so the counts above are right and a half-typed form survives a trip to the other tab.
+      {/* All three stay mounted, so the counts above are right and a half-typed form survives a trip to another tab.
           Each panel's entrance replays whenever it is shown again. */}
       <div id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile" hidden={tab !== "profile"} className={`t-stagger ${s.panelStack}`}>
-        <section id="account-appearance" className={`panel ${s.card}`} style={{ "--i": 0 } as React.CSSProperties}>
-          <h2 className={s.cardTitle}>Appearance</h2>
-          <ThemePicker userId={session.user.id} initial={profile?.theme ?? "light"} onSaved={(ok) => { if (!ok) say("Couldn't save that. It still applies on this device."); }} />
-        </section>
-
-        <form id="account-profile" noValidate className={`panel ${s.card}`} onSubmit={saveProfile} style={{ "--i": 1 } as React.CSSProperties}>
+        <form id="account-profile" noValidate className={`panel ${s.card}`} onSubmit={saveProfile} style={{ "--i": 0 } as React.CSSProperties}>
           <h2 className={s.cardTitle}>Profile</h2>
           <Field label="Full name" error={fieldErr.name}><input name="name" className="control" maxLength={120} autoComplete="name" defaultValue={profile?.full_name ?? ""} key={profile?.full_name} onChange={() => fieldErr.name && setFieldErr({})} /></Field>
           <div className="field"><span>School or University</span><SchoolPicker defaultValue={profile?.school ?? ""} /></div>
@@ -567,8 +565,19 @@ export function AccountView() {
             <span key={String(busy === "profile")} className="t-swap">{busy === "profile" ? "Saving…" : "Save Profile"}</span>
           </button>
         </form>
+      </div>
 
-        <form id="account-password" ref={pwRef} noValidate className={`panel ${s.card} ${recovering ? s.highlight : ""}`} onSubmit={savePassword} style={{ "--i": 2 } as React.CSSProperties}>
+      <div id="account-panel-conferences" role="tabpanel" aria-labelledby="account-tab-conferences" hidden={tab !== "conferences"} className={`t-stagger ${s.panelStack}`}>
+        <ConferencesTab userId={session.user.id} onListings={onListings} onInvites={setInvites} />
+      </div>
+
+      <div id="account-panel-settings" role="tabpanel" aria-labelledby="account-tab-settings" hidden={tab !== "settings"} className={`t-stagger ${s.panelStack}`}>
+        <section id="account-appearance" className={`panel ${s.card}`} style={{ "--i": 0 } as React.CSSProperties}>
+          <h2 className={s.cardTitle}>Appearance</h2>
+          <ThemePicker userId={session.user.id} initial={profile?.theme ?? "light"} onSaved={(ok) => { if (!ok) say("Couldn't save that. It still applies on this device."); }} />
+        </section>
+
+        <form id="account-password" ref={pwRef} noValidate className={`panel ${s.card} ${recovering ? s.highlight : ""}`} onSubmit={savePassword} style={{ "--i": 1 } as React.CSSProperties}>
           <h2 className={s.cardTitle}>Password</h2>
           <Field label="New password" error={fieldErr.password} hint="At least 8 characters"><Password name="password" label="New password" autoComplete="new-password" onChange={() => fieldErr.password && setFieldErr({})} /></Field>
           <button className="button block" disabled={busy === "password"}>
@@ -576,10 +585,6 @@ export function AccountView() {
           </button>
         </form>
         <AccountSettings userId={session.user.id} />
-      </div>
-
-      <div id="account-panel-conferences" role="tabpanel" aria-labelledby="account-tab-conferences" hidden={tab !== "conferences"} className={`t-stagger ${s.panelStack}`}>
-        <ConferencesTab userId={session.user.id} onListings={onListings} onInvites={setInvites} />
       </div>
       {node}
     </div>

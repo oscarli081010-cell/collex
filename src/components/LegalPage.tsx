@@ -24,7 +24,7 @@ export default function LegalPage({ path, title, accent, sections, children }: {
           sections={sections}
           links={PAGES.map((p) => ({ ...p, current: p.href === path }))}
           linksLabel="Legal"
-          foot={<p className={s.contact}>Questions? <a href={`mailto:${CONTACT}`} className="link">{CONTACT}</a></p>}
+          foot={<p className={s.contact}><a href={`mailto:${CONTACT}`} className="link">{CONTACT}</a></p>}
         />
         <article className={s.body}>
           <p className={s.updated}>Last updated {UPDATED}</p>
