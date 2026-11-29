@@ -14,6 +14,7 @@ import { supabase } from "@/lib/supabase";
 import { refreshSite } from "@/lib/refresh";
 import { useAuth } from "./AuthProvider";
 import PageBand from "./PageBand";
+import SignInGate from "./SignInGate";
 import { useToast } from "./useToast";
 import auth from "@/app/auth.module.css";
 import s from "@/app/admin.module.css";
@@ -130,11 +131,12 @@ export default function Admin() {
   if (!ready) return <div style={{ marginTop: "clamp(48px, 6vw, 80px)" }}><RowsSkeleton rows={5} height={72} /></div>;
   if (!session || !profile?.is_admin) {
     return (
-      <div className={`t-reveal ${auth.form}`} style={{ marginTop: "clamp(48px, 6vw, 80px)" }}>
-        <h1 className={auth.title}>Admins only</h1>
-        <p className="muted">{session ? "Your account doesn't have admin access." : "Log in with an admin account to continue."}</p>
-        {!session && <Link href="/login" className="button lg">Log In</Link>}
-      </div>
+      <>
+        <PageBand title="Admin" />
+        {session
+          ? <SignInGate title="Admins" accent="only" text="Your account doesn’t have admin access."><Link href="/" className="button secondary lg">Back to Home</Link></SignInGate>
+          : <SignInGate title="Log in to" accent="open Admin" text="Admin is for the Collex team, from an admin account." />}
+      </>
     );
   }
 

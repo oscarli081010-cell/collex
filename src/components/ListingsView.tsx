@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import PageBand from "./PageBand";
+import SignInGate from "./SignInGate";
 import { ListingsPanel } from "./listing/Listings";
 import { useMyListings } from "./listing/useMyListings";
 import { FormSkeleton } from "./Skeleton";
@@ -15,13 +16,10 @@ export default function ListingsView() {
   if (!ready) return <FormSkeleton fields={3} width={640} />;
   if (!session) {
     return (
-      <PageBand title="Your" accent="conferences"
-        aside={(
-          <div className="btnStack">
-            <Link href="/login" className="button lg">Log In</Link>
-            <Link href="/signup" className="button secondary lg">Create an Account</Link>
-          </div>
-        )} />
+      <>
+        <PageBand title="Your" accent="conferences" />
+        <SignInGate title="Log in to see" accent="your conferences" text="The conferences you run or help run are kept on your Collex account." />
+      </>
     );
   }
 

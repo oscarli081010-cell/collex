@@ -9,6 +9,7 @@ import { APP_KIND, allocationText, type AppRow } from "./ConferenceHub";
 import { Placard } from "./Drawings";
 import { ICONS } from "./IconButton";
 import PageBand from "./PageBand";
+import SignInGate from "./SignInGate";
 import board from "./board.module.css";
 import h from "./Hub.module.css";
 import s from "./CheckIn.module.css";
@@ -101,9 +102,10 @@ export default function CheckIn() {
   if (!ready) return null;
   if (!session) {
     return (
-      <PageBand title="Check-in" aside={
-        <div className="btnStack one"><Link href={`/login?next=${encodeURIComponent(`/checkin?t=${token}`)}`} className="button lg">Log In</Link></div>
-      } />
+      <>
+        <PageBand title="Check-in" />
+        <SignInGate title="Log in to" accent="check delegates in" text="Check-in is done by the conference’s organisers, from their Collex accounts." next={`/checkin?t=${token}`} />
+      </>
     );
   }
 

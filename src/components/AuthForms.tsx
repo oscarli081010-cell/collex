@@ -10,6 +10,7 @@ import { applyTheme, THEMES, type Theme } from "@/lib/theme";
 import { useAuth } from "./AuthProvider";
 import CodeInput from "./CodeInput";
 import PageBand, { type BandProps } from "./PageBand";
+import SignInGate from "./SignInGate";
 import SchoolPicker from "./SchoolPicker";
 import { FormSkeleton } from "./Skeleton";
 import ConferencesTab from "./AccountSections";
@@ -472,15 +473,9 @@ export function AccountView() {
   if (!ready) return <FormSkeleton fields={3} width={640} />;
   if (!session || !supabase) {
     return (
-      <Banded band={{
-        title: "Your", accent: "account",
-        aside: (
-          <div className="btnStack">
-            <Link href="/login" className="button lg">Log In</Link>
-            <Link href="/signup" className="button secondary lg">Create an Account</Link>
-          </div>
-        ),
-      }}>{null}</Banded>
+      <Banded band={{ title: "Your", accent: "account" }}>
+        <SignInGate title="Log in to" accent="your account" text="Follow conferences, list your own and keep your committees, all on one free account." />
+      </Banded>
     );
   }
 

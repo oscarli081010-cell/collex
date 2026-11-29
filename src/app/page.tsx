@@ -176,17 +176,8 @@ export default async function Home() {
         <p className={s.orgMore} data-rise><Link href="/list" className="link">List a Conference →</Link></p>
       </section>
 
-      <section className={`container ${s.section} ${s.end}`} aria-labelledby="end-h">
-        <div className={`callout ${s.endBand}`} data-rise>
-          <h2 id="end-h" className={`serif ${s.endTitle}`}>Find your next <em>conference.</em></h2>
-          <div className="calloutActions">
-            <Link href="/conferences" className="button">Search Conferences</Link>
-            {/* Signed in (the layout marks the page before it paints), the second button goes to the account instead. */}
-            <Link href="/signup" className={`button secondary ${s.guestOnly}`}>Create an Account</Link>
-            <Link href="/account" className={`button secondary ${s.memberOnly}`}>Your Account</Link>
-          </div>
-          <p className={s.endNote}>Free for every conference and every delegate.</p>
-        </div>
+      {/* The site footer closes the page with the headline again and a way into the conferences. */}
+      <section className={`container ${s.end}`} aria-label="Credits">
         {/* The 3D devices are Ranguel's models, shared under CC BY 4.0, which asks for this line. */}
         <p className={s.credit}>
           3D models: <a href="https://sketchfab.com/3d-models/macbook-neo-f3dd26684f114b1baffd1b0800876627" className="link" rel="noopener noreferrer" target="_blank">MacBook Neo</a> and <a href="https://sketchfab.com/3d-models/iphone-18-pro-max-00c7189b1cb84cc79dc4d919400f3f03" className="link" rel="noopener noreferrer" target="_blank">iPhone 18 Pro Max</a> by Ranguel, <a href="https://creativecommons.org/licenses/by/4.0/" className="link" rel="noopener noreferrer license" target="_blank">CC BY 4.0</a>, modified.

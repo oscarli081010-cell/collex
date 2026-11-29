@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import PageBand from "./PageBand";
+import SignInGate from "./SignInGate";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
@@ -156,16 +158,23 @@ export default function Chambers() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (cloudId && (status === "signin" || status === "denied")) {
+  if (cloudId && status === "signin") {
+    return (
+      <main id="top" className="container">
+        <PageBand title="Committees" />
+        <SignInGate title="Log in to" accent="open this committee" text="Shared committees are for the chairs who were added to them. Log in with the account they added." />
+      </main>
+    );
+  }
+  if (cloudId && status === "denied") {
     return (
       <main id="top" className={`container ${s.setup}`}>
         {/* The standard empty box: the drawing, a serif title, a muted line and the way on. */}
         <div className={`${board.empty} ${s.gate}`}>
           <Gavel />
-          <h1 className={board.emptyTitle}>{status === "signin" ? "Log in to open this committee" : "This committee isn’t shared with you"}</h1>
-          <p className="muted">{status === "signin" ? "Shared committees are for the chairs who were added to them. Log in with the account they added." : "Ask the person who runs it to add the email on your Collex account."}</p>
-          {status === "signin" && <Link href="/login" className="button">Log In</Link>}
-          <Link href="/chambers?tab=yours" className={`button ${status === "signin" ? "secondary" : ""}`}>Your Committees</Link>
+          <h1 className={board.emptyTitle}>This committee isn’t shared with you</h1>
+          <p className="muted">Ask the person who runs it to add the email on your Collex account.</p>
+          <Link href="/chambers?tab=yours" className="button">Your Committees</Link>
         </div>
       </main>
     );

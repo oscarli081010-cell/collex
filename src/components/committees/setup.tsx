@@ -8,6 +8,7 @@ import type { Chamber } from "@/lib/chamber";
 import { supabase } from "@/lib/supabase";
 import { ICONS } from "../IconButton";
 import PageBand from "../PageBand";
+import SignInGate from "../SignInGate";
 import { GROUPS } from "@/lib/groups";
 import PanelTabs from "../PanelTabs";
 import s from "../Chambers.module.css";
@@ -135,14 +136,7 @@ function Yours({ signedIn, mine, seats, local }: { signedIn: boolean; mine: Mine
         </section>
       )}
       {!signedIn ? (
-        <section className={`panel ${s.setupCard}`}>
-          <div className={`${board.empty} ${s.emptyCard}`}>
-            <Gavel />
-            <p className={board.emptyTitle}>Log in to see your committees</p>
-            <p className="muted">Committees you share, and ones other chairs share with you, are kept on your Collex account.</p>
-            <Link href="/login?next=%2Fchambers%3Ftab%3Dyours" className="button">Log In</Link>
-          </div>
-        </section>
+        <SignInGate title="Log in to see" accent="your committees" text="Committees you share, and ones other chairs share with you, are kept on your Collex account." next="/chambers?tab=yours" />
       ) : mine === null ? (
         <section className={`panel ${s.setupCard}`}><p className="muted">Loading…</p></section>
       ) : (<>
@@ -212,17 +206,7 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
         <PanelTabs idPrefix="cs" label="Committees" tab={tab} setTab={setTab}
           tabs={[{ id: "start", label: "Start a Committee", icon: ICONS.manage }, { id: "join", label: "Join a Committee", icon: ICONS.share }, { id: "yours", label: "Your Committees", icon: STACK }]} />
         {tab === "join" ? <Join signedIn={signedIn} initial={joinQ ?? ""} /> : tab === "yours" ? <Yours signedIn={signedIn} mine={mine} seats={seats} local={local} /> : !signedIn ? (
-          <section className={`panel ${s.setupCard}`}>
-            <div className={`${board.empty} ${s.emptyCard}`}>
-              <Gavel />
-              <p className={board.emptyTitle}>Log in to start a committee</p>
-              <p className="muted">Committees are run from a free Collex account, so yours is kept and can be shared with your co-chairs.</p>
-              <div className="btnStack">
-                <Link href="/login?next=%2Fchambers" className="button">Log In</Link>
-                <Link href="/signup" className="button secondary">Create an Account</Link>
-              </div>
-            </div>
-          </section>
+          <SignInGate title="Log in to" accent="start a committee" text="Committees are run from a free Collex account, so yours is kept and can be shared with your co-chairs." next="/chambers" />
         ) : <>
         <form className={`panel ${s.setupCard}`} onSubmit={(e) => { e.preventDefault(); if (!ok || speak === null) return; const ids = names.map(uid); onCreate(proc === "trinity" ? ch.createTrinity(name, resolution, speak, names, ids, res.map((title, i) => ({ title, week: 1 as const, seen: i === 0 }))) : proc === "standard" ? ch.createStandard(name, resolution, speak, names, ids) : proc === "custom" ? ch.createStandard(name, resolution, speak, names, ids, [], { pass }) : ch.create(name, resolution, speak, names, ids), devices); if (signedIn && supabase) void supabase.rpc("note_chamber_started", { label: name, procedure: PROC_LABEL[proc] }); }}>
           <div className={s.two}>

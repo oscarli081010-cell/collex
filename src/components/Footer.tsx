@@ -1,59 +1,84 @@
 import Link from "next/link";
-import { Logo } from "@/lib/brand";
+import { Mark, Wordmark } from "@/lib/brand";
 import styles from "./Footer.module.css";
 
 export const CONTACT = "hello@collex.au";
 
+const COLUMNS: { head: string; links: { href: string; label: string; mail?: boolean; out?: boolean }[] }[] = [
+  { head: "Conferences", links: [
+    { href: "/calendar", label: "Calendar" },
+    { href: "/conferences", label: "Conferences" },
+    { href: "/past", label: "Past conferences" },
+    { href: "/guides", label: "Guides" },
+  ] },
+  { head: "New to MUN?", links: [
+    { href: "/start", label: "Start here" },
+    { href: "/teachers", label: "For teachers" },
+    { href: "/practice", label: "Practice" },
+  ] },
+  { head: "Organisers", links: [
+    { href: "/list", label: "List a conference" },
+    { href: "/chambers", label: "Committees" },
+    { href: "/conferences/demo_listing", label: "Demo page" },
+    { href: `mailto:${CONTACT}?subject=Correction%20to%20a%20listing`, label: "Correct a listing", mail: true },
+  ] },
+  { head: "Collex", links: [
+    { href: "/about", label: "About" },
+    { href: `mailto:${CONTACT}`, label: CONTACT, mail: true },
+    { href: "https://www.instagram.com/collex.au/", label: "Instagram", out: true },
+  ] },
+];
+
+// The foot of every page: the home page's dark navy band, with its line and a way into the conferences, then Collex
+// itself and the links, all centred.
 export default function Footer() {
   return (
     <footer className={styles.footer}>
       <div className={`container ${styles.inner}`}>
-        <div className={styles.brand}>
-          <Link href="/" className="wordmark" aria-label="Collex home"><Logo /></Link>
-          <p className="muted">A calendar for the Sydney Model UN circuit. Independent, and not affiliated with the United Nations.</p>
+        <div className={styles.close}>
+          <p className={`serif ${styles.line}`}>Sydney Model UN, <em>in one place.</em></p>
+          <Link href="/conferences" className={`button lg ${styles.cta}`}>Browse Conferences</Link>
         </div>
+
+        <Link href="/" className={styles.brand} aria-label="Collex home">
+          <span className={styles.mark}><Mark size={56} /></span>
+          <span className={styles.brandText}>
+            <Wordmark height={34} />
+            <span className={styles.tagline}>The Sydney Model UN calendar</span>
+          </span>
+        </Link>
+
         <nav className={styles.cols} aria-label="Footer">
-          <ul>
-            <li className={styles.head}>Conferences</li>
-            <li><Link href="/">Home</Link></li>
-            <li><Link href="/calendar">Calendar</Link></li>
-            <li><Link href="/conferences">Conferences</Link></li>
-            <li><Link href="/guides">Guides</Link></li>
-            <li><Link href="/past">Past conferences</Link></li>
-            <li><Link href="/about">About</Link></li>
-          </ul>
-          <ul>
-            <li className={styles.head}>For Organisers</li>
-            <li><Link href="/list">List a conference</Link></li>
-            <li><Link href="/conferences/demo_listing">Demo page</Link></li>
-            <li><a href={`mailto:${CONTACT}?subject=Correction%20to%20a%20listing`}>Correct a listing</a></li>
-          </ul>
-          <ul>
-            <li className={styles.head}>New to MUN?</li>
-            <li><Link href="/start">Start here</Link></li>
-            <li><Link href="/teachers">For teachers</Link></li>
-            <li><Link href="/practice">Practice</Link></li>
-          </ul>
-          <ul>
-            <li className={styles.head}>Contact</li>
-            <li><a href={`mailto:${CONTACT}`}>{CONTACT}</a></li>
-            <li className="muted">Sydney, NSW, Australia</li>
-            <li><Link href="/about">Run by Oscar Li, from Sydney</Link></li>
-          </ul>
-          <ul>
-            <li className={styles.head}>Legal</li>
-            <li><Link href="/privacy">Privacy</Link></li>
-            <li><Link href="/terms">Terms</Link></li>
-            <li><Link href="/cookies">Cookies</Link></li>
-          </ul>
+          {COLUMNS.map((c) => (
+            <div key={c.head}>
+              <p className={styles.head}>{c.head}</p>
+              <ul>
+                {c.links.map((l) => (
+                  <li key={l.label}>
+                    {l.mail ? <a href={l.href}>{l.label}</a>
+                      : l.out ? <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+                      : <Link href={l.href}>{l.label}</Link>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
-      </div>
-      <div className={`container ${styles.legal}`}>
-        <span>© {new Date().getFullYear()} Collex</span>
-        <span>
-          Photo: <a href="https://commons.wikimedia.org/wiki/File:United_Nations_General_Assembly_Hall_(3).jpg" className="link">&ldquo;United Nations General Assembly Hall (3)&rdquo;</a> by Basil D Soufi,
-          via Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/" className="link">CC BY-SA 3.0</a>, resized and cropped
-        </span>
+
+        <div className={styles.legal}>
+          <p>© {new Date().getFullYear()} Collex, Sydney. Not affiliated with the United Nations.</p>
+          <p className={styles.legalLinks}>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/cookies">Cookies</Link>
+          </p>
+        </div>
+
+        <p className={styles.made}>Created by Oscar Li</p>
+        <p className={styles.credit}>
+          Photo: <a href="https://commons.wikimedia.org/wiki/File:United_Nations_General_Assembly_Hall_(3).jpg">&ldquo;United Nations General Assembly Hall (3)&rdquo;</a> by Basil D Soufi,
+          via Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, resized and cropped
+        </p>
       </div>
     </footer>
   );

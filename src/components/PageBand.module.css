@@ -3,18 +3,40 @@
      below the sticky bars (20+). */
   position: relative; isolation: isolate; z-index: 3;
   /* Compact: a title strip, not a hero. The page's own content starts high on the screen. */
-  margin: clamp(20px, 2.6vw, 32px) 0 clamp(20px, 2.4vw, 28px);
-  padding: clamp(20px, 2.4vw, 28px) clamp(20px, 2.8vw, 32px);
-  border: 1px solid var(--line); border-radius: 16px; background: var(--panel);
+  margin: clamp(28px, 3.4vw, 44px) 0 clamp(24px, 2.8vw, 32px);
+  padding-bottom: clamp(20px, 2.4vw, 28px);
   display: flex; flex-direction: column; justify-content: center;
-  box-shadow: 0 1px 2px rgba(var(--shadow-rgb), 0.04), 0 12px 32px -24px rgba(var(--shadow-rgb), 0.14);
 }
 .tight { margin-bottom: 12px; }
-/* A soft wash of the accent in one corner so the panel isn't a flat white box. */
+/* Behind the right-hand side: a soft navy glow, and over it a slice through the middle of the home page's globe, its
+   lines fading out towards the title. Both stay inside the band, cut off at the hairline, and fade out before the
+   band's top and right edges so neither shows as a box. */
+.band::before, .band::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
 .band::before {
-  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(60% 90% at 85% 15%, var(--accent-soft), transparent 70%); opacity: 0.9;
+  background: radial-gradient(34% 80% at 86% 70%, var(--accent-soft), transparent 75%);
+  mask: linear-gradient(to bottom, transparent, #000 60%), linear-gradient(to left, transparent, #000 18%);
+  mask-composite: intersect;
 }
+.band::after {
+  background: var(--accent); opacity: 0.16;
+  /* Three masks, all of which must allow a pixel: the globe, a fade towards the title, and a fade at the top edge. */
+  mask:
+    var(--globe) calc(100% + clamp(40px, 6vw, 120px)) 55% / auto 320% no-repeat,
+    linear-gradient(to left, transparent, #000 12%, #000 18%, transparent 62%),
+    linear-gradient(to bottom, transparent, #000 55%);
+  mask-composite: intersect;
+  animation: bandGlobe 1400ms var(--ease-smooth-out) 120ms backwards;
+}
+/* The hairline, with a short navy lead at its start, drawn in from the left. */
+.rule {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), var(--line) 70%, transparent);
+  transform-origin: 0 50%; animation: bandRule 900ms var(--ease-smooth-out) 80ms backwards;
+}
+.rule::before { content: ""; position: absolute; left: 0; bottom: 0; width: 56px; height: 2px; border-radius: 2px; background: var(--accent); }
+@keyframes bandRule { from { transform: scaleX(0); } }
+@keyframes bandGlobe { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rule, .band::after { animation: none; } }
 
 .top { display: flex; justify-content: space-between; align-items: center; gap: 16px 40px; flex-wrap: wrap; }
 .topCentre { align-items: center; }
@@ -49,6 +71,7 @@
 .foot { margin-top: clamp(16px, 2vw, 20px); }
 
 @media (max-width: 720px) {
+  .band::after { mask-position: calc(100% + 40px) 55%, 0 0, 0 0; mask-size: auto 260%, auto, auto; }
   .side { width: 100%; align-items: stretch; }
   .note { max-width: none; text-align: left; }
   /* With figures, the note stays beside them rather than stacking above, so the band keeps the calendar's height. */

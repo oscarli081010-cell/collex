@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageBand, { type BandProps } from "./PageBand";
+import SignInGate from "./SignInGate";
 import { FormSkeleton } from "./Skeleton";
 import { Fragment, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -766,15 +767,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   // The whole loading state waits a beat before showing, so a session that arrives quickly replaces it unseen.
   if (!ready) return <div className="skelWrap">{page(band, <FormSkeleton fields={6} width={600} grid />)}</div>;
   if (!session) {
-    return page({
-      ...band,
-      aside: (
-        <div className="btnStack">
-          <Link href="/login" className="button lg">Log In</Link>
-          <Link href="/signup" className="button secondary lg">Create an Account</Link>
-        </div>
-      ),
-    }, null);
+    return page(band, <SignInGate title="Log in to" accent="list a conference" text="Listings are sent from a free Collex account, so you can edit yours and see where it stands." />);
   }
   if (sent) {
     return page({

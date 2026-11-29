@@ -9,6 +9,7 @@ import { committeeOf, conferencesById, guideFor, nextDate } from "./allocation";
 import { Placard } from "./Drawings";
 import Flag from "./Flag";
 import PageBand from "./PageBand";
+import SignInGate from "./SignInGate";
 import { RowsSkeleton } from "./Skeleton";
 import board from "./board.module.css";
 import h from "./Hub.module.css";
@@ -91,18 +92,23 @@ export default function PrepPage() {
 
   if (!ready || id === null || (session && state === null)) return <div style={{ marginTop: 32 }}><RowsSkeleton rows={3} height={120} /></div>;
 
-  if (!session || state === "none" || state === null) {
-    const next = `/prepare${id ? `?app=${encodeURIComponent(id)}` : ""}`;
+  if (!session) {
+    return (
+      <>
+        <PageBand title="Prepare" accent="for your committee" />
+        <SignInGate title="Log in to" accent="prepare" text="Your preparation page uses your allocation, so it needs your account." next={`/prepare${id ? `?app=${encodeURIComponent(id)}` : ""}`} />
+      </>
+    );
+  }
+  if (state === "none" || state === null) {
     return (
       <>
         <PageBand title="Prepare" accent="for your committee" />
         <div className={board.empty}>
           <Placard />
-          <p className={board.emptyTitle}>{session ? "No allocation here" : "Log in to prepare"}</p>
-          <p className="muted">{session ? "This page opens from an accepted place under My allocation on your account." : "Your preparation page uses your allocation, so it needs your account."}</p>
-          {session
-            ? <Link href="/account#conferences" className="button secondary">See My Allocation</Link>
-            : <Link href={`/login?next=${encodeURIComponent(next)}`} className="button">Log In</Link>}
+          <p className={board.emptyTitle}>No allocation here</p>
+          <p className="muted">This page opens from an accepted place under My allocation on your account.</p>
+          <Link href="/account#conferences" className="button secondary">See My Allocation</Link>
         </div>
       </>
     );

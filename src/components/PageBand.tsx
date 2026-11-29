@@ -12,9 +12,10 @@ export type BandProps = {
   tight?: boolean;
 };
 
-// The headline panel at the top of most pages: a title (never a line of subtext under it), live figures
-// or an action on the right, and whatever control the page needs underneath (season strip, search).
-// Every band is the calendar's size and type at least: the same title size, and never shorter than its panel.
+// The masthead at the top of most pages, in the home page's manner: the serif title with its navy italic word on the
+// page itself (no box, and never a line of subtext under it), live figures or an action on the right, whatever control
+// the page needs underneath (season strip, search), a slice of the home globe fading in behind the right-hand side, and
+// a hairline with a short navy lead that draws in from the left to part the title from the page.
 export default function PageBand({ title, accent, media, figures = [], aside, children, centre, tight }: BandProps) {
   return (
     <header className={`t-reveal ${s.band} ${tight ? s.tight : ""}`}>
@@ -42,6 +43,7 @@ export default function PageBand({ title, accent, media, figures = [], aside, ch
         )}
       </div>
       {children && <div className={s.foot}>{children}</div>}
+      <span className={s.rule} aria-hidden="true" />
     </header>
   );
 }

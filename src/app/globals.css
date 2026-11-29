@@ -36,11 +36,24 @@
   --radius: 10px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* The home page's dark navy band, also the site footer: deep navy with a lighter glow at the top. */
+  --stage: #0f1830;
+  --stage-2: #1b2a57;
+  --stage-ink: #f3f2ee;
+  --stage-muted: rgba(243, 242, 238, 0.66);
+  --stage-line: rgba(255, 255, 255, 0.1);
+  --stage-tile: rgba(255, 255, 255, 0.045);
+  --stage-accent: #a9bdf0;
+  /* The globe of latitude and longitude lines behind the home headline, used as a mask (paint it with a background). */
+  --globe: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none" stroke="%23000" stroke-width="0.4"%3E%3Ccircle r="96"/%3E%3Cpath d="M-48 77.08A48 17.98 0 0 0 48 77.08"/%3E%3Cpath d="M-83.14 44.5A83.14 31.14 0 0 0 83.14 44.5"/%3E%3Cpath d="M-96 0A96 35.96 0 0 0 96 0"/%3E%3Cpath d="M-83.14 -44.5A83.14 31.14 0 0 0 83.14 -44.5"/%3E%3Cpath d="M-48 -77.08A48 17.98 0 0 0 48 -77.08"/%3E%3Cellipse rx="48" ry="96"/%3E%3Cellipse rx="83.14" ry="96"/%3E%3Cpath d="M0-96V96"/%3E%3C/svg%3E');
+
   color-scheme: light;
 }
 
 /* Dark theme: chosen in account settings, or following the device when set to System. */
 :root[data-theme="dark"] {
+  --stage: #0c1226;
+  --stage-2: #18244b;
   --bg: #121316;
   --bar: #121316;
   --panel: #1a1b1f;
@@ -72,6 +85,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
+    --stage: #0c1226;
+    --stage-2: #18244b;
     --bg: #121316;
     --bar: #121316;
     --panel: #1a1b1f;

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import PageBand from "./PageBand";
+import SignInGate from "./SignInGate";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import * as ch from "@/lib/chamber";
@@ -57,7 +59,12 @@ export default function ChamberRoom() {
   if (!ready) return <main id="top" className="container" />;
   if (!session) {
     const next = cid ? `/chambers/room?c=${cid}` : `/chambers/room?join=${join}`;
-    return <Shell title="Log in to take your seat" text="Delegates join a committee from their free Collex account."><Link href={`/login?next=${encodeURIComponent(next)}`} className="button">Log In</Link><Link href="/signup" className="button secondary">Create an Account</Link></Shell>;
+    return (
+      <main id="top" className="container">
+        <PageBand title="Committees" />
+        <SignInGate title="Log in to" accent="take your seat" text="Delegates join a committee from their free Collex account." next={next} />
+      </main>
+    );
   }
   if (!cid) return <><TakeSeat code={join} say={say} done={(id) => router.replace(`/chambers/room?c=${id}`)} />{node}</>;
   return <><Seat cid={cid} userId={session.user.id} say={say} />{node}</>;

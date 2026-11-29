@@ -9,6 +9,7 @@ import { forgetListing } from "@/lib/listingData";
 import { refreshSite } from "@/lib/refresh";
 import { useAuth } from "../AuthProvider";
 import { BandNote, type BandProps, type Figure } from "../PageBand";
+import SignInGate from "../SignInGate";
 import { ActivitySkeleton } from "../Skeleton";
 import auth from "@/app/auth.module.css";
 import { useToast } from "../useToast";
@@ -32,10 +33,8 @@ export default function Workspace({ tab, id }: { tab: TabDef; id: string | null 
   // The whole loading state waits a beat before showing, so a listing that arrives quickly replaces it unseen.
   if (!ready || (id && session && data === undefined)) return <div className="skelWrap">{gate({ title: title.title, accent: title.accent }, <ActivitySkeleton />)}</div>;
   if (!session) {
-    return gate({
-      title: title.title, accent: title.accent,
-      aside: <div className="btnStack one"><Link href="/login" className="button lg">Log In</Link></div>,
-    });
+    return gate({ title: title.title, accent: title.accent },
+      <SignInGate title="Log in to" accent="run your conference" text="A conference is run from the Collex accounts of the people who list and help run it." />);
   }
   if (!id || !data || data === "missing") {
     return gate({
