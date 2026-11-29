@@ -11,16 +11,20 @@ import g from "./conferences.module.css";
 
 const mon = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3);
 const day = (iso: string) => String(Number(iso.slice(8, 10)));
+// "1st", "2nd", "3rd", "4th" … "11th", "12th", "13th", "21st": the ending on the last day of the date block.
+const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 
-// The card's date block: the day (or days) large, the month and year under it. "12–14" over "Mar 2027".
-function dateBlock(c: ConferenceSummary): { days: string; month: string } {
+// The card's date block: the day (or days) large, the month and year under it. "12–14th" over "Mar 2027".
+function dateBlock(c: ConferenceSummary): { days: string; suffix?: string; month: string } {
   const a = c.startDate, b = c.endDate && c.endDate !== c.startDate ? c.endDate : null;
   if (!a) return { days: "TBA", month: "Date" };
-  if (!b) return { days: day(a), month: `${mon(a)} ${a.slice(0, 4)}` };
+  const suffix = ordinal(Number((b ?? a).slice(8, 10)));
+  if (!b) return { days: day(a), suffix, month: `${mon(a)} ${a.slice(0, 4)}` };
   const sameMonth = a.slice(0, 7) === b.slice(0, 7);
   const sameYear = a.slice(0, 4) === b.slice(0, 4);
   return {
     days: `${day(a)}–${day(b)}`,
+    suffix,
     month: sameMonth ? `${mon(a)} ${a.slice(0, 4)}` : sameYear ? `${mon(a)}–${mon(b)} ${a.slice(0, 4)}` : `${mon(a)} ${a.slice(2, 4)}–${mon(b)} ${b.slice(2, 4)}`,
   };
 }
@@ -63,7 +67,7 @@ function useStatus(c: ConferenceSummary, today: string): Status | null {
 // The whole card opens the conference's page.
 export default function ConferenceCard({ c, today }: { c: ConferenceSummary; today: string }) {
   const page = `/conferences/${c.slug}`;
-  const { days, month } = dateBlock(c);
+  const { days, suffix, month } = dateBlock(c);
   const status = useStatus(c, today);
   const name = cardName(c);
   const src = c.cover ?? c.thumb;
@@ -83,7 +87,7 @@ export default function ConferenceCard({ c, today }: { c: ConferenceSummary; tod
       <div className={g.top}>
         {c.thumb && !c.cover ? media : <ViewTransition name={`cover-${c.slug}`} share="morph" default="none">{media}</ViewTransition>}
         <span className={g.date} aria-hidden="true">
-          <span className={`serif ${g.days}`}>{days}</span>
+          <span className={`serif ${g.days}`}>{days}{suffix}</span>
           <span className={g.month}>{month}</span>
         </span>
       </div>
