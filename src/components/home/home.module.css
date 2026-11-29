@@ -374,6 +374,7 @@
 @keyframes heroTurn { from { transform: rotateX(-38deg) rotateY(-42deg) translateY(6%); } to { transform: rotateX(-15deg) rotateY(-12deg); } }
 @keyframes lidOpen { from { transform: rotateX(-26deg); } to { transform: rotateX(8deg); } }
 @keyframes phoneUp { from { transform: translateY(34%); } to { transform: none; } }
+@keyframes wordGlint { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @keyframes wordLit { from { opacity: 0.12; transform: translateY(0.14em); } to { opacity: 1; transform: none; } }
 @keyframes strike { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes chipDim { from { opacity: 1; } to { opacity: 0.45; } }
@@ -420,6 +421,15 @@
     .statement { height: 190svh; padding: 0; }
     .statementHold { position: sticky; top: var(--topbar-h, 72px); height: calc(100svh - var(--topbar-h, 72px)); display: grid; place-items: center; } /* centred in what the bar leaves showing */
     .w { animation: wordLit linear both; animation-timeline: --st; }
+    /* "every conference," : a light runs through the letters once they are lit. The text is painted by its background, so
+       the padding (taken back by the margin) leaves room for the italic's overhang and the descenders. */
+    .w.glint {
+      animation: wordLit linear both, wordGlint linear both; animation-timeline: --st, --st;
+      color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
+      background-image: linear-gradient(105deg, var(--accent) 0 36%, color-mix(in oklab, var(--accent) 28%, #fff) 50%, var(--accent) 64% 100%);
+      background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat;
+      padding: 0.08em 0.14em 0.24em; margin: -0.08em -0.14em -0.24em;
+    }
     .strike { animation: strike linear both; animation-timeline: --st; animation-range: contain 78% contain 88%; }
     .chipIcon, .chipText { animation: chipDim linear both; animation-timeline: --st; animation-range: contain 78% contain 90%; }
     /* Headings, rows and tiles rise in as they enter. */

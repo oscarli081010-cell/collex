@@ -17,6 +17,18 @@ const range = (i: number) => {
   return { animationRange: `contain ${a.toFixed(1)}% contain ${(a + 9).toFixed(1)}%` };
 };
 
+// The accented words also catch a glint once both are lit: a light runs through "every", then on through
+// "conference," (each word's share of the sweep matches its length, so it reads as one pass).
+const EM = FIRST.flatMap((p, i) => (typeof p === "object" && "em" in p ? [{ i, len: p.em.length }] : []));
+const LIT = START + (EM[EM.length - 1].i / COUNT) * SPAN + 9; // where the last accented word is fully lit (see range)
+const SWEEP = 12;
+const glintRange = (i: number) => {
+  const total = EM.reduce((n, e) => n + e.len, 0);
+  let a = LIT;
+  for (const e of EM) { const b = a + (e.len / total) * SWEEP; if (e.i === i) return { animationRange: `${range(i).animationRange}, contain ${a.toFixed(1)}% contain ${b.toFixed(1)}%` }; a = b; }
+  return range(i);
+};
+
 const ICONS = {
   web: <svg width="1em" height="1em" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.3" /><path d="M2 8h12M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14C6.2 12.3 5.4 10.3 5.4 8S6.2 3.7 8 2z" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>,
   chat: <svg width="1em" height="1em" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10a1 1 0 011 1v6a1 1 0 01-1 1H7l-3 2.5v-2.5H3a1 1 0 01-1-1v-6a1 1 0 011-1z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /></svg>,
@@ -27,7 +39,7 @@ function Words({ parts, from }: { parts: Part[]; from: number }) {
     const i = from + j;
     const space = j < parts.length - 1 ? " " : null;
     if (typeof p === "string") return <span key={i}><span className={s.w} style={range(i)}>{p}</span>{space}</span>;
-    if ("em" in p) return <span key={i}><em className={s.w} style={range(i)}>{p.em}</em>{space}</span>;
+    if ("em" in p) return <span key={i}><em className={`${s.w} ${s.glint}`} style={glintRange(i)}>{p.em}</em>{space}</span>;
     return (
       <span key={i}>
         <span className={s.w} style={range(i)}>
