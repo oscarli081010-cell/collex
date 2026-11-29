@@ -87,7 +87,7 @@ export default function ConferenceCard({ c, today }: { c: ConferenceSummary; tod
       <div className={g.top}>
         {c.thumb && !c.cover ? media : <ViewTransition name={`cover-${c.slug}`} share="morph" default="none">{media}</ViewTransition>}
         <span className={g.date} aria-hidden="true">
-          <span className={g.days}>{days}{suffix}</span>
+          <span className={`serif ${g.days}`}>{days}{suffix}</span>
           <span className={g.month}>{month}</span>
         </span>
       </div>
