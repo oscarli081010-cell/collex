@@ -252,7 +252,7 @@ export function DelegateRecord({ id }: { id: string }) {
   }
   return (
     <main id="top" className="container" style={{ paddingBottom: 72 }}>
-      <PageBand title={rec.name || "A delegate"} lead={rec.school || undefined}
+      <PageBand title={rec.name || "A delegate"}
         figures={[{ label: "Conferences", value: String(rec.conferences.length) }]} />
       {!rec.public && <p className={h.note} style={{ margin: "16px 0" }}>Only you can see this. Make it public from your account to share it.</p>}
       <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 20 }}>

@@ -15,7 +15,7 @@ export default function ListingsView() {
   if (!ready) return <FormSkeleton fields={3} width={640} />;
   if (!session) {
     return (
-      <PageBand title="Your" accent="conferences" lead="Log in to see the conferences you run."
+      <PageBand title="Your" accent="conferences"
         aside={(
           <div className="btnStack">
             <Link href="/login" className="button lg">Log In</Link>

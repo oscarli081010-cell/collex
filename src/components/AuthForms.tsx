@@ -14,7 +14,6 @@ import SchoolPicker from "./SchoolPicker";
 import { FormSkeleton } from "./Skeleton";
 import ConferencesTab from "./AccountSections";
 import { ICONS } from "./IconButton";
-import { META_ICONS } from "./MetaIcons";
 import PanelTabs from "./PanelTabs";
 import { usePill } from "./usePill";
 import { useToast } from "./useToast";
@@ -168,9 +167,9 @@ function Sent({ email, kind, onBack }: { email: string; kind: "signup" | "reset"
   return (
     <Banded band={{
       title: "Check your", accent: "email",
-      lead: <>We sent a link to <strong className={s.strong}>{email}</strong>. <span className={s.oneLine}>{kind === "signup" ? "Open it, or type the 6-digit code from the email here." : "Open it to set a new password."}</span></>,
     }}>
     <div className={`t-reveal ${s.sent}`} role="status">
+      <p className={s.sentTo}>We sent a link to <strong className={s.strong}>{email}</strong>. <span className={s.oneLine}>{kind === "signup" ? "Open it, or type the 6-digit code from the email here." : "Open it to set a new password."}</span></p>
       {kind === "signup" && (
         <div className={s.code}>
           <CodeInput onComplete={verify} errors={wrong} disabled={checking} />
@@ -266,7 +265,7 @@ export function SignupForm() {
   if (sent) return <Sent email={sent} kind="signup" onBack={() => setSent(null)} />;
 
   return (
-    <Banded band={{ title: "Create your", accent: "account", lead: "Follow conferences for email updates, and list your own." }}>
+    <Banded band={{ title: "Create your", accent: "account" }}>
     <form key="form" className={`t-reveal ${s.form}`} onSubmit={submit} noValidate>
       <NotReady />
       <GoogleSignIn onError={(form) => setErrors({ form })}>
@@ -331,8 +330,8 @@ export function LoginForm() {
 
   return (
     <Banded band={mode === "login"
-      ? { title: "Log", accent: "in", lead: "Follow conferences, list your own and keep track of your conferences." }
-      : { title: "Reset your", accent: "password", lead: "We’ll email you a link to set a new one." }}>
+      ? { title: "Log", accent: "in" }
+      : { title: "Reset your", accent: "password" }}>
     <form key={mode} className={`t-reveal ${s.form}`} onSubmit={submit} noValidate>
       <NotReady />
       {mode === "login" && (
@@ -471,7 +470,7 @@ export function AccountView() {
   if (!session || !supabase) {
     return (
       <Banded band={{
-        title: "Your", accent: "account", lead: "Log in to see your account.",
+        title: "Your", accent: "account",
         aside: (
           <div className="btnStack">
             <Link href="/login" className="button lg">Log In</Link>
@@ -536,12 +535,6 @@ export function AccountView() {
         await refresh();
         say(url ? "Photo updated" : "Photo removed");
       }} onError={say} />,
-      lead: (
-        <ul className={s.identity}>
-          <li>{META_ICONS.mail}<span>{session.user.email}</span></li>
-          {profile?.school && <li>{META_ICONS.host}<span>{profile.school}</span></li>}
-        </ul>
-      ),
       figures: [
         { label: "Running", value: counts.listings === null ? "–" : String(counts.listings) },
         { label: "Following", value: counts.following === null ? "–" : String(counts.following) },

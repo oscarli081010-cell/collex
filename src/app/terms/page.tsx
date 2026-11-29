@@ -29,7 +29,7 @@ const SECTIONS = [
 
 export default function Terms() {
   return (
-    <LegalPage path="/terms" title="Terms of" accent="use" sections={SECTIONS} lead="The rules for using Collex. By using the site or creating an account, you agree to them.">
+    <LegalPage path="/terms" title="Terms of" accent="use" sections={SECTIONS}>
       <section id="what-collex-is">
         <h2>What Collex is</h2>
         <p>Collex (collex.au) is a free calendar of Model United Nations conferences in Sydney, with tools for running them. It is run by Oscar Li, from Sydney, New South Wales, Australia. In these terms, &ldquo;we&rdquo; means Collex. Conference organisers list their conferences, and we review each listing before it is published.</p>

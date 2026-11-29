@@ -21,7 +21,7 @@ import act from "./Activity.module.css";
 import Select from "./Select";
 import { AdminClaims } from "./HubExtras";
 import AdminChambers, { type AdminChamber } from "./AdminChambers";
-import { AdminVisitors, AdminErrors, type ClientError } from "./AdminPulse";
+import { AdminVisitors, AdminErrors, ClearErrors, type ClientError } from "./AdminPulse";
 import AdminHealth from "./AdminHealth";
 import AdminNotices from "./AdminNotices";
 
@@ -285,6 +285,7 @@ export default function Admin() {
               {searching && <span key={`${tab}${q}${statusFilter}${reportFilter}`} className={`t-swap muted ${s.searchCount}`} aria-live="polite">
                 { `${tab === "Conferences" ? shownConfs.length : tab === "Reports" ? shownReports.length : tab === "Committees" ? (chambers ?? []).filter((x) => `${x.name} ${x.owner_email} ${x.owner_name}`.toLowerCase().includes(q)).length : tab === "Users" ? shownUsers.length : tab === "Errors" ? (errors ?? []).filter((x) => `${x.message} ${x.path}`.toLowerCase().includes(q)).length : shownLog.length} shown`}
               </span>}
+              {tab === "Errors" && <ClearErrors say={say} reload={load} />}
             </div>
           )}
           {tab === "Review" && <AdminClaims say={say} />}
@@ -379,7 +380,7 @@ export default function Admin() {
 
           {tab === "Health" && <AdminHealth />}
 
-          {tab === "Errors" && <AdminErrors errors={errors ?? []} error={errorsFailed} say={say} reload={load} query={find.Errors} />}
+          {tab === "Errors" && <AdminErrors errors={errors ?? []} error={errorsFailed} query={find.Errors} />}
 
           {tab === "Users" && (shownUsers.length === 0 ? noMatches : (
             <div className={s.tableWrap}>

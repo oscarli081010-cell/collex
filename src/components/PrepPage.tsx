@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatRange, NA, todayInSydney, type Conference } from "@/lib/conferences";
+import { NA, todayInSydney, type Conference } from "@/lib/conferences";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "./AuthProvider";
 import { committeeOf, conferencesById, guideFor, nextDate } from "./allocation";
@@ -128,7 +128,6 @@ export default function PrepPage() {
         title={country}
         accent={committee}
         media={app.country ? <Flag name={app.country} size={48} /> : undefined}
-        lead={c ? <><Link href={`/conferences/${c.slug}`} className="link">{c.name}</Link> · {formatRange(c)}</> : undefined}
         figures={next ? [{ label: "Next", value: next.split(" · ")[1] ?? "", note: next.split(" · ")[0] }] : undefined}
       />
       <div className={p.wrap}>

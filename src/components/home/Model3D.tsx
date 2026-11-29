@@ -21,6 +21,7 @@ const LAPTOP_SHOT = { w: 1600, h: 1000 };
 const PHONE_SCREEN = { w: 780, h: 1712 }; // the phone's screen is 0.072 × 0.158 m
 const STATUS_H = 105; // the status bar, as in the CSS phone: 12.6cqw of a 93.4cqw-wide screen
 const FADE_MS = 450;
+const EYE = { x: 0.5, y: 0.3, d: 1.2 }; // the laptop's shading eye: across and down the canvas, and how far in front, in canvas widths
 
 type Kind = "laptop" | "phone";
 type Three = typeof T;
@@ -66,10 +67,11 @@ function isDark() {
 // Colours by material name, light and dark, to match the CSS devices (silver by day, space grey at night).
 type Paint = { color: number; metal?: number; rough?: number };
 const LAPTOP_PAINT: Record<string, [Paint, Paint]> = {
-  Anodized_aluminum: [{ color: 0xd3d4d8, metal: 0.85, rough: 0.36 }, { color: 0x55575d, metal: 0.85, rough: 0.4 }],
-  Touchpad_glass: [{ color: 0xc8c9cd, metal: 0.6, rough: 0.22 }, { color: 0x4b4d53, metal: 0.6, rough: 0.25 }],
-  Touchpad_tint: [{ color: 0xc8c9cd, metal: 0.6, rough: 0.22 }, { color: 0x4b4d53, metal: 0.6, rough: 0.25 }],
-  Keycap: [{ color: 0x1b1c1f, metal: 0, rough: 0.6 }, { color: 0x121316, metal: 0, rough: 0.6 }],
+  Anodized_aluminum: [{ color: 0xd2d3d7, metal: 1, rough: 0.3 }, { color: 0x5b5d63, metal: 1, rough: 0.32 }],
+  Touchpad_glass: [{ color: 0xc9cace, metal: 1, rough: 0.2 }, { color: 0x4e5056, metal: 1, rough: 0.22 }],
+  Touchpad_tint: [{ color: 0xc9cace, metal: 1, rough: 0.2 }, { color: 0x4e5056, metal: 1, rough: 0.22 }],
+  Keycap: [{ color: 0x1d1e21, metal: 0, rough: 0.42 }, { color: 0x141518, metal: 0, rough: 0.42 }],
+  Display_frame: [{ color: 0x050506, metal: 0, rough: 0.07 }, { color: 0x050506, metal: 0, rough: 0.07 }],
   Speaker_mesh: [{ color: 0x2a2b2f, metal: 0.2, rough: 0.7 }, { color: 0x1e1f22, metal: 0.2, rough: 0.7 }],
   Rubber_feet: [{ color: 0x232427, metal: 0, rough: 0.9 }, { color: 0x1a1b1d, metal: 0, rough: 0.9 }],
   Metal_screw: [{ color: 0x8a8b90, metal: 0.9, rough: 0.4 }, { color: 0x4a4b50, metal: 0.9, rough: 0.4 }],
@@ -84,6 +86,175 @@ const PHONE_PAINT: Record<string, [Paint, Paint]> = {
   Metal_tint: [{ color: 0xe2e3e6, metal: 0, rough: 0.55 }, { color: 0x2c2d31, metal: 0, rough: 0.55 }],
   Metal_Screw: [{ color: 0xcfd0d4, metal: 1, rough: 0.3 }, { color: 0x45464c, metal: 1, rough: 0.3 }],
 };
+
+
+/* The laptop's shading. The camera is orthographic, so every point of a flat face is seen from the same direction and
+   reflects the same spot of the room: the lid and deck came out one flat grey. The phone escapes it on its curved
+   rails; the laptop is mostly flat. So its materials shade as if seen from an eye a little way in front of the canvas
+   (uEye, in view space, set on resize): the reflection then sweeps across each face as it would in a photo. Only the
+   shading changes; the drawing stays orthographic, so the model still lines up with the CSS laptop. */
+const ORTHO_VIEW = "vec3 geometryViewDir = ( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition );";
+function seenFromEye(THREE: Three, mat: T.Material, eye: { value: T.Vector3 }, well?: T.Box3) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uEye = eye;
+    const lights = THREE.ShaderChunk.lights_fragment_begin.replace(ORTHO_VIEW, "vec3 geometryViewDir = normalize( uEye + vViewPosition );");
+    sh.fragmentShader = "uniform vec3 uEye;\n" + sh.fragmentShader.replace("#include <lights_fragment_begin>", lights);
+    if (!well) return;
+    // The keyboard well: the deck between the keys is in the keys' shadow, not lit like the open deck.
+    sh.uniforms.uWellMin = { value: well.min };
+    sh.uniforms.uWellMax = { value: well.max };
+    sh.vertexShader = "varying vec3 vLocal;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocal = position;");
+    sh.fragmentShader = "uniform vec3 uWellMin;\nuniform vec3 uWellMax;\nvarying vec3 vLocal;\n" + sh.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      "{ vec3 q = max( uWellMin - vLocal, vLocal - uWellMax ); outgoingLight *= ( max( q.x, max( q.y, q.z ) ) < 0.0 ) ? 0.3 : 1.0; }\n#include <opaque_fragment>",
+    );
+  };
+  mat.customProgramCacheKey = () => (well ? "collex-eye-well" : "collex-eye");
+}
+
+/* Key legends, drawn once on a canvas laid over the keycaps from above. The keys are found in the model itself: each
+   keycap is a few separate pieces of one mesh, so its pieces are gathered and the caps sorted into rows, back to front. */
+type Rect = { x0: number; x1: number; z0: number; z1: number };
+const ROWS: string[][] = [
+  ["esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "touchid"],
+  ["~`", "!1", "@2", "#3", "$4", "%5", "^6", "&7", "*8", "(9", ")0", "_–", "+=", "delete"],
+  ["tab", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "{[", "}]", "|\\"],
+  ["caps lock", "A", "S", "D", "F", "G", "H", "J", "K", "L", ":;", "\"'", "return"],
+  ["shift", "Z", "X", "C", "V", "B", "N", "M", "<,", ">.", "?/", "shift "],
+  ["fn", "control", "option", "command", "", "command ", "option ", "left", "updown", "right"],
+];
+const legendCache = new WeakMap<T.BufferGeometry, HTMLCanvasElement>();
+
+function keycapLegends(THREE: Three, g: T.BufferGeometry): HTMLCanvasElement | null {
+  const cached = legendCache.get(g);
+  if (cached) return cached;
+  const pos = g.attributes.position;
+  const index = g.index;
+  if (!index) return null;
+  // Gather the mesh's separate pieces.
+  const parent = new Int32Array(pos.count).map((_, i) => i);
+  const root = (i: number) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  for (let i = 0; i < index.count; i += 3) {
+    const a = root(index.getX(i));
+    parent[root(index.getX(i + 1))] = a;
+    parent[root(index.getX(i + 2))] = a;
+  }
+  const pieces = new Map<number, Rect>();
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), r = root(i);
+    const p = pieces.get(r);
+    if (p) { p.x0 = Math.min(p.x0, x); p.x1 = Math.max(p.x1, x); p.z0 = Math.min(p.z0, z); p.z1 = Math.max(p.z1, z); }
+    else pieces.set(r, { x0: x, x1: x, z0: z, z1: z });
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z);
+  }
+  // A key is the pieces sharing a centre; its outline is the largest of them.
+  const keys = new Map<string, Rect>();
+  for (const p of pieces.values()) {
+    const id = `${Math.round((p.x0 + p.x1) * 100)}|${Math.round((p.z0 + p.z1) * 100)}`;
+    const k = keys.get(id);
+    if (k) { k.x0 = Math.min(k.x0, p.x0); k.x1 = Math.max(k.x1, p.x1); k.z0 = Math.min(k.z0, p.z0); k.z1 = Math.max(k.z1, p.z1); }
+    else keys.set(id, { ...p });
+  }
+  const sorted = [...keys.values()].sort((a, b) => a.z0 + a.z1 - b.z0 - b.z1);
+  const rows: Rect[][] = [];
+  const pitch = (z1 - z0) / 6;
+  for (const k of sorted) {
+    const row = rows[rows.length - 1];
+    if (row && Math.abs((k.z0 + k.z1) / 2 - (row[0].z0 + row[0].z1) / 2) < pitch * 0.45) row.push(k);
+    else rows.push([k]);
+  }
+
+  // UVs: straight down onto the keyboard, the back-left corner at the canvas's top left.
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = (pos.getX(i) - x0) / (x1 - x0);
+    uv[i * 2 + 1] = (pos.getZ(i) - z0) / (z1 - z0);
+  }
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+
+  const W = innerWidth < 768 ? 1280 : 2048; // a key is about 1/17 of it; enough for the size it is drawn at
+  const H = Math.round((W * (z1 - z0)) / (x1 - x0));
+  const sx = W / (x1 - x0), sz = H / (z1 - z0);
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = ctx.strokeStyle = "#fff";
+  ctx.lineCap = ctx.lineJoin = "round";
+  const font = `-apple-system, BlinkMacSystemFont, "Helvetica Neue", ${getComputedStyle(document.body).fontFamily}`;
+  const unit = sx * ((x1 - x0) / 16.7); // about one key's width, in canvas pixels
+  const tri = (cx: number, cy: number, r: number, dir: "up" | "down" | "left" | "right") => {
+    ctx.beginPath();
+    if (dir === "up") { ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy + r * 0.7); ctx.lineTo(cx - r, cy + r * 0.7); }
+    if (dir === "down") { ctx.moveTo(cx, cy + r); ctx.lineTo(cx + r, cy - r * 0.7); ctx.lineTo(cx - r, cy - r * 0.7); }
+    if (dir === "left") { ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r * 0.7, cy - r); ctx.lineTo(cx + r * 0.7, cy + r); }
+    if (dir === "right") { ctx.moveTo(cx + r, cy); ctx.lineTo(cx - r * 0.7, cy - r); ctx.lineTo(cx - r * 0.7, cy + r); }
+    ctx.closePath();
+    ctx.fill();
+  };
+  rows.forEach((row, ri) => {
+    const labels = ROWS[ri];
+    if (!labels || labels.length !== row.length) return; // a model with another layout keeps blank keys
+    row.sort((a, b) => a.x0 - b.x0);
+    row.forEach((k, ki) => {
+      const label = labels[ki];
+      const L = (k.x0 - x0) * sx, R = (k.x1 - x0) * sx, T0 = (k.z0 - z0) * sz, B = (k.z1 - z0) * sz;
+      const w = R - L, h = B - T0, cx = (L + R) / 2, cy = (T0 + B) / 2, pad = unit * 0.13;
+      ctx.textBaseline = "alphabetic";
+      if (label === "left" || label === "right") return tri(cx, cy, h * 0.16, label);
+      if (label === "updown") { tri(cx, T0 + h * 0.27, h * 0.08, "up"); tri(cx, B - h * 0.27, h * 0.08, "down"); return; }
+      if (label === "touchid") {
+        ctx.lineWidth = unit * 0.025;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(w, h) * 0.36, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        return;
+      }
+      if (label.length === 1) { // a letter, in the middle
+        ctx.font = `400 ${unit * 0.3}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, cx, cy + unit * 0.01);
+        return;
+      }
+      if (label.length === 2 && ri > 0 && label !== "fn") { // a shifted symbol over its plain one
+        ctx.font = `400 ${unit * 0.22}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label[0], cx, cy - h * 0.2);
+        ctx.fillText(label[1], cx, cy + h * 0.2);
+        return;
+      }
+      if (ri === 0 && label !== "esc") { // F1 to F12, small and centred low
+        ctx.font = `400 ${unit * 0.17}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.fillText(label, cx, B - pad * 1.3);
+        return;
+      }
+      if (label === "") return; // the space bar
+      // Modifiers: a small word in a lower corner, left on the left of the board and right on the right.
+      const right = label.endsWith(" ") || label === "delete" || label === "return";
+      ctx.font = `400 ${unit * 0.17}px ${font}`;
+      ctx.textAlign = right ? "right" : "left";
+      const word = label.trim();
+      ctx.fillText(word, right ? R - pad : L + pad, B - pad * 1.3);
+      if (word === "fn") { // the globe, upper right
+        const r = unit * 0.09, gx = R - pad - r, gy = T0 + pad + r;
+        ctx.lineWidth = unit * 0.018;
+        ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(gx, gy, r * 0.45, r, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(gx - r, gy); ctx.lineTo(gx + r, gy); ctx.stroke();
+      }
+    });
+  });
+  legendCache.set(g, c);
+  return c;
+}
 
 export type ModelScreen = { shot: string; ring?: boolean };
 
@@ -106,7 +277,7 @@ export default function Model3D({ kind, screen, label }: { kind: Kind; screen: M
       near.disconnect();
       loadMods()
         .then((m) => Promise.all([m, loadModel(m, kind)]))
-        .then(([m, gltf]) => { if (!dead) cleanup = start(m, gltf, canvas, device, kind, want); })
+        .then(([m, gltf]) => document.fonts.ready.then(() => { if (!dead) cleanup = start(m, gltf, canvas, device, kind, want); }))
         .catch(() => { /* the CSS device stays */ });
     }, { rootMargin: "100% 0px" });
     near.observe(device);
@@ -141,6 +312,10 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
   const paints = kind === "laptop" ? LAPTOP_PAINT : PHONE_PAINT;
   const painted: [T.MeshStandardMaterial, [Paint, Paint]][] = [];
   let screenMesh: T.Mesh | null = null;
+  const eye = { value: new THREE.Vector3() };
+  let legendTex: T.CanvasTexture | null = null;
+  let keyMesh: T.Mesh | null = null;
+  const aluMeshes: T.Mesh[] = [];
   model.traverse((o) => {
     const mesh = o as T.Mesh;
     if (!mesh.isMesh) return;
@@ -148,6 +323,23 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     mesh.material = mat;
     owned.push(mat);
     if (mat.name === "Screen") screenMesh = mesh;
+    if (kind === "laptop" && mat.name === "Anodized_aluminum") aluMeshes.push(mesh);
+    else if (kind === "laptop") seenFromEye(THREE, mat, eye);
+    if (kind === "laptop" && mat.name === "Keycap") {
+      keyMesh = mesh;
+      const legends = keycapLegends(THREE, mesh.geometry);
+      if (legends) {
+        legendTex = new THREE.CanvasTexture(legends);
+        legendTex.flipY = false;
+        legendTex.colorSpace = THREE.SRGBColorSpace;
+        legendTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        mat.emissiveMap = legendTex;
+        mat.emissive.setHex(0xffffff);
+        mat.emissiveIntensity = 0.72;
+        mat.envMap = env; // its own map, so its own intensity applies (scene.environment would override it)
+        mat.envMapIntensity = 0.4; // black caps with a soft sheen, not grey ones
+      }
+    }
     const p = paints[mat.name];
     if (p) {
       mat.transparent = false;
@@ -155,6 +347,25 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
       painted.push([mat, p]);
     }
   });
+  // The aluminium, with the keyboard's box carried into each mesh's own space for the well's shade. The box is the
+  // keys' footprint and runs from their tops down past the deck between them, so the open deck stays as it is.
+  if (aluMeshes.length) {
+    model.updateMatrixWorld(true);
+    let keys: T.Box3 | null = null;
+    if (keyMesh) {
+      const km = keyMesh as T.Mesh;
+      km.geometry.computeBoundingBox();
+      const b = km.geometry.boundingBox!.clone();
+      const h = b.max.y - b.min.y;
+      b.min.y -= h * 3;
+      keys = b.applyMatrix4(km.matrixWorld);
+    }
+    const inv = new THREE.Matrix4();
+    for (const mesh of aluMeshes) {
+      const well = keys ? keys.clone().applyMatrix4(inv.copy(mesh.matrixWorld).invert()) : undefined;
+      seenFromEye(THREE, mesh.material as T.Material, eye, well);
+    }
+  }
   if (!screenMesh) { renderer.dispose(); return () => {}; }
   const scr = screenMesh as T.Mesh;
 
@@ -184,6 +395,32 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     }
     scr.geometry = scr.geometry.clone();
     scr.geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  }
+  // The laptop's glass: a soft sheen across it from the top right, the side the room's light comes from, as a window or a softbox reflects in a real screen.
+  // Added light only, and faint, so the picture never darkens and stays easy to read.
+  let glassMat: T.MeshBasicMaterial | null = null;
+  let glassTex: T.CanvasTexture | null = null;
+  if (kind === "laptop") {
+    const sheen = document.createElement("canvas");
+    sheen.width = 512;
+    sheen.height = 320;
+    const gc = sheen.getContext("2d")!;
+    const band = gc.createLinearGradient(512, 0, 0, 320 * 1.6);
+    band.addColorStop(0, "rgba(255,255,255,0.16)");
+    band.addColorStop(0.26, "rgba(255,255,255,0.06)");
+    band.addColorStop(0.42, "rgba(255,255,255,0)");
+    band.addColorStop(0.55, "rgba(255,255,255,0)");
+    band.addColorStop(0.62, "rgba(255,255,255,0.035)");
+    band.addColorStop(0.7, "rgba(255,255,255,0)");
+    gc.fillStyle = band;
+    gc.fillRect(0, 0, 512, 320);
+    glassTex = new THREE.CanvasTexture(sheen);
+    glassTex.flipY = false;
+    glassMat = new THREE.MeshBasicMaterial({ map: glassTex, side: THREE.DoubleSide, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    owned.push(glassMat);
+    const glass = new THREE.Mesh(scr.geometry, glassMat);
+    glass.renderOrder = 1;
+    scr.add(glass);
   }
 
   // A soft shadow under the laptop, or behind the phone, that turns with it.
@@ -312,6 +549,7 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
       mat.needsUpdate = true;
     }
     shadeMat.opacity = dark ? 0.7 : 0.45;
+    if (glassMat) glassMat.opacity = dark ? 0.75 : 0.5;
   }
   applyPaint();
 
@@ -327,6 +565,7 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     renderer.setSize(cw, ch, false);
     camera.left = 0; camera.right = cw; camera.top = 0; camera.bottom = -ch;
     camera.updateProjectionMatrix();
+    eye.value.set(cw * EYE.x, -ch * EYE.y, -camera.position.z + cw * EYE.d);
     dirty = true;
   }
   resize();
@@ -446,6 +685,8 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     delete device.dataset.model;
     for (const mat of owned) mat.dispose();
     tex.dispose();
+    legendTex?.dispose();
+    glassTex?.dispose();
     shadeTex.dispose();
     shadow.geometry.dispose();
     scr.geometry.dispose();

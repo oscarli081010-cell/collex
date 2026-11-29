@@ -1,10 +1,11 @@
-.wrap { padding-block: 0 72px; display: flex; flex-direction: column; gap: 32px; }
+.wrap { padding-block: 0 64px; display: flex; flex-direction: column; gap: 28px; }
 .group { font-size: 17px; font-weight: 500; margin-bottom: 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.card { padding: 22px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; transition: border-color 150ms, translate 150ms; }
+.card { padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; transition: border-color 150ms, translate 150ms; }
 .card:hover { border-color: var(--line-strong); translate: 0 -2px; }
-.title em { font-style: italic; color: var(--accent); }
-.title { font-size: 24px; line-height: 1.15; text-wrap: balance; }
+.title em { font-style: normal; color: inherit; }
+/* Card titles are plain bold Inter, like the rest of the site's card headings; the serif stays in the band. */
+.title { font-family: var(--sans); font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .lead { font-size: 14.5px; line-height: 1.5; color: var(--muted); }
 .meta { font-size: 13px; color: var(--faint); margin-top: auto; padding-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { translate: none; } }

@@ -205,6 +205,8 @@ a.listingName:hover { color: var(--accent); }
 .or { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .spam { font-size: 13px; line-height: 1.5; color: var(--muted); }
+/* The line saying where the email went: under the band, at the top of the column. */
+.sentTo { font-size: 15px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
 
 /* Server-written intro on pages whose form is drawn by script (/list): shown until the form's own headline is on the page. */
 .preIntro { padding-block: clamp(40px, 6vw, 72px) 8px; display: flex; flex-direction: column; gap: 14px; max-width: 60ch; }

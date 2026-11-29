@@ -5,18 +5,17 @@
 .bar { cursor: default; }
 .page { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
-.toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-bottom: 12px; }
-.intro { margin: 0 auto 0 0; font-size: 14px; color: var(--muted); max-width: 60ch; }
-.toolbar button { width: auto; }
-@media (max-width: 640px) { .toolbar { flex-direction: column; align-items: stretch; } .toolbar button { width: 100%; } }
+/* Clear the Errors, at the right end of the admin search bar; the search takes the rest of the row. */
+.clear { width: auto; flex: none; margin-left: auto; }
+@media (max-width: 640px) { .clear { width: 100%; } }
 .msg { overflow-wrap: anywhere; font-weight: 500; }
 .details { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
 .details summary { cursor: pointer; }
 .stack { margin: 8px 0 0; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; color: var(--ink); }
 .when { white-space: nowrap; color: var(--muted); font-size: 13px; }
-.toolbar :global(.button).danger { color: var(--danger); }
-.toolbar :global(.button).danger:hover { background: var(--danger-soft); border-color: var(--danger); }
-.toolbar :global(.button).danger[data-armed] { background: var(--danger); border-color: var(--danger); color: #fff; }
+:global(.button).danger.clear { color: var(--danger); }
+:global(.button).danger.clear:hover { background: var(--danger-soft); border-color: var(--danger); }
+:global(.button).danger.clear[data-armed] { background: var(--danger); border-color: var(--danger); color: #fff; }
 
 /* The visit figures and the chart, in a white card. */
 .box { padding: 22px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 20px; }

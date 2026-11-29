@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import PageBand, { type BandProps } from "./PageBand";
 import { FormSkeleton } from "./Skeleton";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { coverUrl, formatRange, todayInSydney, type Conference, type ConferenceSummary, type Role } from "@/lib/conferences";
 import { useConferences } from "./ConferencesContext";
 import { supabase } from "@/lib/supabase";
@@ -20,7 +21,6 @@ import { impactOf, moveAllocations, norm, type Impact } from "./listing/committe
 import { Work } from "./listing/Shell";
 import type { ListingCtx } from "./listing/types";
 import auth from "@/app/auth.module.css";
-import card from "./Manage.module.css";
 import { Placard } from "./Drawings";
 import board from "./board.module.css";
 import s from "@/app/inner.module.css";
@@ -28,6 +28,7 @@ import Select from "./Select";
 import CoverFrame from "./CoverFrame";
 import { useToast } from "./useToast";
 import lf from "./ListForm.module.css";
+import ListSteps from "./ListSteps";
 
 type F = { name: string; label: string; type: "text" | "date" | "email" | "url" | "select" | "textarea" | "datetime-local"; wide?: boolean; required?: boolean; hint?: string; options?: string[] };
 
@@ -139,6 +140,10 @@ export const FORM_SECTIONS = [
   { id: "sec-schedule", label: "Schedule" }, { id: "sec-committees", label: "Committees" },
   { id: "sec-secretariat", label: "Secretariat" }, { id: "sec-photos", label: "Photos" },
 ];
+const LAST_STEP = FORM_SECTIONS.length - 1;
+// A new listing is filled in one card at a time. Which card each of check()'s problems is on; the rest are on Details.
+const STEP_OF: Record<string, number> = { committees: 4, guides: 4, cover: 6, thumb: 6, publish: 6, form: 6 };
+const stepOf = (k: string) => STEP_OF[k] ?? 0;
 
 // The form a conference is listed with. On its own it is the page for a new listing; given a listing, it is that
 // listing's Edit tab, filled in with what it says now, and the workspace around it supplies the band and the tabs.
@@ -164,6 +169,14 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   const saving = useRef(false);
   const formEl = useRef<HTMLFormElement>(null);
   const editId = listing?.id ?? null;
+  // A new listing is a set of steps, one card at a time; an existing one is edited as one long form.
+  const wizard = !listing;
+  const [step, setStep] = useState(0);
+  // The furthest step reached, so the bar at the top can open any step up to it.
+  const [furthest, setFurthest] = useState(0);
+  // Which way the last move went, for the slide. None until the first move, so the first step doesn't slide in.
+  const [dir, setDir] = useState<"next" | "prev" | undefined>(undefined);
+  const stepsEl = useRef<HTMLDivElement>(null);
   const editRow = editing && typeof editing === "object" ? editing : null;
   // Changes not yet saved. Only what the person does sets it: loading the listing into the form uses the plain setters.
   // `edits` counts every change, so a save only clears the flag if nothing was changed while it was being sent.
@@ -313,8 +326,55 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     return { text: "You can’t edit this listing any more. Ask the person who listed it.", conflict: false };
   };
 
+  // Puts the person on a problem check() found: its field is focused and scrolled to.
+  const focusError = (first: string, form: HTMLFormElement) => {
+    const el = (first === "committees" ? document.getElementById(`committee-${firstRepeated}-first`)
+      : first === "guides" ? document.getElementById(firstBadGuide >= 0 ? `committee-${firstBadGuide}-guide` : "committee-0-first")
+      : first === "cover" || first === "thumb" ? document.getElementById(`f-${first}`) : form.elements.namedItem(first)) as HTMLElement | null;
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+  // Shows another step at once (so its fields can be focused straight after).
+  const showStep = (to: number) => flushSync(() => { setDir(to > step ? "next" : "prev"); setStep(to); setFurthest((f) => Math.max(f, to)); });
+  // Moves to another step. Going forward checks the steps being left first, and stops on the first problem; going back
+  // never does. The new step's card comes into view from its top and its title takes the focus.
+  const goTo = (to: number) => {
+    const form = formEl.current;
+    if (!form || to === step || to < 0 || to > LAST_STEP) return;
+    if (to > step) {
+      const data = new FormData(form);
+      const found = check((k) => String(data.get(k) ?? "").trim());
+      const left = (k: string) => stepOf(k) >= step && stepOf(k) < to;
+      const bad = Object.keys(found).filter(left).sort((a, b) => stepOf(a) - stepOf(b));
+      // Only the steps being left are checked again: what's said about the others stays as it was.
+      setErrors((cur) => ({ ...Object.fromEntries(Object.entries(cur).filter(([k]) => !left(k))), ...Object.fromEntries(bad.map((k) => [k, found[k]])) }));
+      if (bad.length) {
+        if (stepOf(bad[0]) !== step) showStep(stepOf(bad[0]));
+        focusError(bad[0], form);
+        return;
+      }
+    }
+    showStep(to);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const top = stepsEl.current;
+    if (top && top.getBoundingClientRect().top < 96) top.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    const title = document.getElementById(`${FORM_SECTIONS[to].id}-h`);
+    title?.setAttribute("tabindex", "-1");
+    title?.focus({ preventScroll: true });
+  };
+  // Enter in a field before the last step goes on to the next step rather than sending.
+  const enterGoesOn = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    if (step >= LAST_STEP || e.key !== "Enter" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || ["checkbox", "radio", "file", "button", "submit", "reset"].includes(t.type)) return;
+    e.preventDefault();
+    goTo(step + 1);
+  };
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Before the last step, sending only goes on to the next one.
+    if (wizard && step < LAST_STEP) return goTo(step + 1);
     if (!supabase || !session) return;
     // One save at a time: a second press while the first is still checking or sending would be turned away as a clash.
     if (saving.current) return;
@@ -328,14 +388,12 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     const v = (k: string) => String(data.get(k) ?? "").trim();
     const found = check(v);
     setErrors(found);
-    const first = Object.keys(found)[0];
+    // In the steps, the earliest step's problem comes first, and that step is opened so it can be seen.
+    const first = wizard ? Object.keys(found).sort((a, b) => stepOf(a) - stepOf(b))[0] : Object.keys(found)[0];
     if (first) {
       confirmed.current = "";
-      const el = (first === "committees" ? document.getElementById(`committee-${firstRepeated}-first`)
-        : first === "guides" ? document.getElementById(firstBadGuide >= 0 ? `committee-${firstBadGuide}-guide` : "committee-0-first")
-        : first === "cover" || first === "thumb" ? document.getElementById(`f-${first}`) : form.elements.namedItem(first)) as HTMLElement | null;
-      el?.focus({ preventScroll: true });
-      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (wizard && stepOf(first) !== step) showStep(stepOf(first));
+      focusError(first, form);
       return;
     }
     // Renaming or removing a committee people are already placed in or chose: say so first, and let the person decide.
@@ -511,86 +569,134 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     touch();
   };
 
+  // In the steps, each card is shown on its own: the others stay in the page, hidden, so nothing typed in them is lost.
+  // Showing one again replays its slide (an animation restarts when its element is shown).
+  const at = (i: number, card: React.ReactNode) => wizard
+    ? <div hidden={i !== step} className={`t-slide ${lf.step}`} data-dir={dir}>{card}</div>
+    : card;
+  // Back and Next at the foot of each step's card; on the last step, Next is the button that sends it.
+  const stepNav = (i: number) => wizard && (
+    <div className={lf.stepNav}>
+      {i === 0
+        ? <span className="tip" data-tip="This is the first step."><button type="button" className="button secondary lg" disabled>Back</button></span>
+        : <button type="button" className="button secondary lg" onClick={() => goTo(i - 1)}>Back</button>}
+      {i < LAST_STEP
+        ? <button type="button" className="button lg" onClick={() => goTo(i + 1)}>Next</button>
+        : (
+          <button type="submit" className="button lg" disabled={busy}>
+            <span key={String(busy)} className="t-swap">{busy ? "Sending…" : "Send for Review"}</span>
+          </button>
+        )}
+    </div>
+  );
+
   const form = (
-    <form key={`${edit?.id ?? "form"}-${rev}`} ref={formEl} className={s.listForm} onSubmit={submit} onInput={changed} onChange={changed} noValidate>
-      <Section id="sec-details" title="Details">
-        <div className={s.formGrid}>{FIELDS.filter((f) => f.name !== "overview").map(field)}</div>
-      </Section>
-      <Section id="sec-overview" title="Overview">
-        {FIELDS.filter((f) => f.name === "overview").map(field)}
-      </Section>
-      <Section id="sec-keydates" title="Key dates">
-        <fieldset className="field">
-          <legend className="sr-only">Key dates</legend>
-          <KeyDatesEditor rows={keyDates} setRows={(a) => { touch(); setKeyDates(a); }} />
-        </fieldset>
-      </Section>
-      <Section id="sec-schedule" title="Schedule">
-        <fieldset className="field">
-          <legend className="sr-only">Schedule</legend>
-          <small className="muted">Times are Sydney time.</small>
-          <ScheduleEditor rows={schedule} setRows={(a) => { touch(); setSchedule(a); }} first={firstDay} last={lastDay} />
-        </fieldset>
-      </Section>
-      <Section id="sec-committees" title="Committees">
-        <fieldset className="field">
-          <legend className="sr-only">Committees</legend>
-          {errors.committees && <small key="err" className={`t-reveal ${s.error}`}>{errors.committees}</small>}
-          {errors.guides && <small key="gerr" className={`t-reveal ${s.error}`}>{errors.guides}</small>}
-          <CommitteesEditor rows={committees} setRows={(a) => { touch(); setCommittees(a); setWarn(null); if (errors.guides || errors.committees) setErrors(({ guides: _, committees: __, ...rest }) => rest); }} upload={uploadGuide} />
-        </fieldset>
-      </Section>
-      <Section id="sec-secretariat" title="Secretariat">
-        <fieldset className="field">
-          <legend className="sr-only">Secretariat</legend>
-          <SecretariatEditor rows={secretariat} setRows={(a) => { touch(); setSecretariat(a); }} upload={(file) => uploadPhoto(file, session!.user.id)} />
-        </fieldset>
-      </Section>
-      <Section id="sec-photos" title="Photos">
-        <PhotoField id="cover" label="Cover photo" frame="On its page" ratio={3} ph={coverPhoto} error={errors.cover} />
-        <PhotoField id="thumb" label="Photo in the lists" frame="In the lists" ratio={1} ph={thumbPhoto} error={errors.thumb}
-          hint={coverPhoto.shown ? "Leave empty to use the cover photo." : undefined} />
-      </Section>
-      {/* In a listing's Edit tab this card stays at the foot of the screen while the form scrolls, so saving is always in reach. */}
-      <div className={edit ? lf.bar : `panel ${card.card}`}>
-        <div className={`field ${edit ? lf.barInner : ""}`}>
-          {/* Agreed when the listing was first sent, so not asked again on every edit. */}
-          {!edit && (
-            <label className={`check ${errors.publish ? "invalid" : ""}`} style={{ marginBottom: 8 }}>
-              <input type="checkbox" name="publish" aria-invalid={Boolean(errors.publish)} aria-describedby={errors.publish ? "publish-err" : undefined} onChange={() => errors.publish && setErrors(({ publish: _, ...rest }) => rest)} />
-              <span>I help run this conference or have its organisers&rsquo; permission, and I agree these details, including the contact email, will be public once approved. See the <Link href="/terms" target="_blank">Terms of use</Link>.</span>
-            </label>
-          )}
-          {!edit && errors.publish && <p key="publish" id="publish-err" className={`t-reveal ${s.error}`}>{errors.publish}</p>}
-          {warn && (
-            <div className={`${s.error} t-reveal`} role="alert" style={{ marginBottom: 8 }}>
-              <p>
-                {warn.renames.length > 0 && <>Renaming {warn.renames.map((r) => `${r.from} to ${r.to}`).join(", ")}. </>}
-                {warn.removed.length > 0 && <>Removing {warn.removed.join(", ")}. </>}
-                {warn.moves.length + warn.orphaned > 0 && <>{warn.moves.length + warn.orphaned} {warn.moves.length + warn.orphaned === 1 ? "person is" : "people are"} already placed in {warn.moves.length ? "a renamed or removed committee" : "a removed committee"}. </>}
-                {warn.choices > 0 && <>{warn.choices} {warn.choices === 1 ? "applicant chose" : "applicants chose"} a committee that changes, and their choice stays as they wrote it. </>}
-                {warn.moves.length > 0 && <>Also Update Allocations moves the people in a renamed committee to its new name. Anyone already sent their allocation gets it once more, with the new name, the next time you send allocations.</>}
-              </p>
-              <div className="actions">
-                {warn.moves.length > 0 && <button type="button" className="button" onClick={() => { confirmed.current = "alloc"; formEl.current?.requestSubmit(); }}>Also Update Allocations</button>}
-                <button type="button" className="button" onClick={() => { confirmed.current = "plain"; formEl.current?.requestSubmit(); }}>Save Anyway</button>
-                <button type="button" className="button" onClick={() => setWarn(null)}>Cancel</button>
-              </div>
+    <form key={`${edit?.id ?? "form"}-${rev}`} ref={formEl} className={s.listForm} onSubmit={submit} onInput={changed} onChange={changed} onKeyDown={wizard ? enterGoesOn : undefined} noValidate>
+      {wizard && <div ref={stepsEl} className={lf.stepsTop}><ListSteps steps={FORM_SECTIONS} current={step} furthest={furthest} onGo={goTo} /></div>}
+      {at(0, (
+        <Section id="sec-details" title="Details">
+          <div className={s.formGrid}>{FIELDS.filter((f) => f.name !== "overview").map(field)}</div>
+          {stepNav(0)}
+        </Section>
+      ))}
+      {at(1, (
+        <Section id="sec-overview" title="Overview">
+          {FIELDS.filter((f) => f.name === "overview").map(field)}
+          {stepNav(1)}
+        </Section>
+      ))}
+      {at(2, (
+        <Section id="sec-keydates" title="Key dates">
+          <fieldset className="field">
+            <legend className="sr-only">Key dates</legend>
+            <KeyDatesEditor rows={keyDates} setRows={(a) => { touch(); setKeyDates(a); }} />
+          </fieldset>
+          {stepNav(2)}
+        </Section>
+      ))}
+      {at(3, (
+        <Section id="sec-schedule" title="Schedule">
+          <fieldset className="field">
+            <legend className="sr-only">Schedule</legend>
+            <small className="muted">Times are Sydney time.</small>
+            <ScheduleEditor rows={schedule} setRows={(a) => { touch(); setSchedule(a); }} first={firstDay} last={lastDay} />
+          </fieldset>
+          {stepNav(3)}
+        </Section>
+      ))}
+      {at(4, (
+        <Section id="sec-committees" title="Committees">
+          <fieldset className="field">
+            <legend className="sr-only">Committees</legend>
+            {errors.committees && <small key="err" className={`t-reveal ${s.error}`}>{errors.committees}</small>}
+            {errors.guides && <small key="gerr" className={`t-reveal ${s.error}`}>{errors.guides}</small>}
+            <CommitteesEditor rows={committees} setRows={(a) => { touch(); setCommittees(a); setWarn(null); if (errors.guides || errors.committees) setErrors(({ guides: _, committees: __, ...rest }) => rest); }} upload={uploadGuide} />
+          </fieldset>
+          {stepNav(4)}
+        </Section>
+      ))}
+      {at(5, (
+        <Section id="sec-secretariat" title="Secretariat">
+          <fieldset className="field">
+            <legend className="sr-only">Secretariat</legend>
+            <SecretariatEditor rows={secretariat} setRows={(a) => { touch(); setSecretariat(a); }} upload={(file) => uploadPhoto(file, session!.user.id)} />
+          </fieldset>
+          {stepNav(5)}
+        </Section>
+      ))}
+      {at(6, (
+        <Section id="sec-photos" title="Photos">
+          <PhotoField id="cover" label="Cover photo" frame="On its page" ratio={3} ph={coverPhoto} error={errors.cover} />
+          <PhotoField id="thumb" label="Photo in the lists" frame="In the lists" ratio={1} ph={thumbPhoto} error={errors.thumb}
+            hint={coverPhoto.shown ? "Leave empty to use the cover photo." : undefined} />
+          {/* A new listing is agreed to and sent from the last step. Agreed when it was first sent, so not asked again on every edit. */}
+          {wizard && (
+            <div className={`field ${lf.send}`}>
+              <label className={`check ${errors.publish ? "invalid" : ""}`}>
+                <input type="checkbox" name="publish" aria-invalid={Boolean(errors.publish)} aria-describedby={errors.publish ? "publish-err" : undefined} onChange={() => errors.publish && setErrors(({ publish: _, ...rest }) => rest)} />
+                <span>I help run this conference or have its organisers&rsquo; permission, and I agree these details, including the contact email, will be public once approved. See the <Link href="/terms" target="_blank">Terms of use</Link>.</span>
+              </label>
+              {errors.publish && <p key="publish" id="publish-err" className={`t-reveal ${s.error}`}>{errors.publish}</p>}
+              {errors.form && <p key={errors.form} className={`t-reveal ${s.error}`}>{errors.form}</p>}
             </div>
           )}
-          {errors.form && <p key={errors.form} className={`t-reveal ${s.error} ${edit ? lf.barError : ""}`}>{errors.form}</p>}
-          {conflict && <button type="button" className="button block" onClick={() => void reloadForm()}>Reload Listing</button>}
-          {edit && <span className={lf.status} role="status">{dirty ? "Unsaved changes" : ""}</span>}
-          <button type="submit" className={`button lg ${edit ? lf.save : auth.submit}`} disabled={busy}>
-            <span key={String(busy)} className="t-swap">{edit ? (busy ? "Saving…" : again ? "Send for Review Again" : "Update") : busy ? "Sending…" : "Send for Review"}</span>
-          </button>
-          {!edit && (
-            <small className="muted" style={{ textAlign: "center" }}>
+          {stepNav(6)}
+          {wizard && (
+            <small className={`muted ${lf.sendNote}`}>
               <span className={s.req} aria-hidden="true">*</span> is required <span aria-hidden="true">&middot;</span> The Collex team will review it before it goes live
             </small>
           )}
+        </Section>
+      ))}
+      {/* In a listing's Edit tab this card stays at the foot of the screen while the form scrolls, so saving is always in reach. */}
+      {edit && (
+        <div className={lf.bar}>
+          <div className={`field ${lf.barInner}`}>
+            {warn && (
+              <div className={`${s.error} t-reveal`} role="alert" style={{ marginBottom: 8 }}>
+                <p>
+                  {warn.renames.length > 0 && <>Renaming {warn.renames.map((r) => `${r.from} to ${r.to}`).join(", ")}. </>}
+                  {warn.removed.length > 0 && <>Removing {warn.removed.join(", ")}. </>}
+                  {warn.moves.length + warn.orphaned > 0 && <>{warn.moves.length + warn.orphaned} {warn.moves.length + warn.orphaned === 1 ? "person is" : "people are"} already placed in {warn.moves.length ? "a renamed or removed committee" : "a removed committee"}. </>}
+                  {warn.choices > 0 && <>{warn.choices} {warn.choices === 1 ? "applicant chose" : "applicants chose"} a committee that changes, and their choice stays as they wrote it. </>}
+                  {warn.moves.length > 0 && <>Also Update Allocations moves the people in a renamed committee to its new name. Anyone already sent their allocation gets it once more, with the new name, the next time you send allocations.</>}
+                </p>
+                <div className="actions">
+                  {warn.moves.length > 0 && <button type="button" className="button" onClick={() => { confirmed.current = "alloc"; formEl.current?.requestSubmit(); }}>Also Update Allocations</button>}
+                  <button type="button" className="button" onClick={() => { confirmed.current = "plain"; formEl.current?.requestSubmit(); }}>Save Anyway</button>
+                  <button type="button" className="button" onClick={() => setWarn(null)}>Cancel</button>
+                </div>
+              </div>
+            )}
+            {errors.form && <p key={errors.form} className={`t-reveal ${s.error} ${lf.barError}`}>{errors.form}</p>}
+            {conflict && <button type="button" className="button block" onClick={() => void reloadForm()}>Reload Listing</button>}
+            <span className={lf.status} role="status">{dirty ? "Unsaved changes" : ""}</span>
+            <button type="submit" className={`button lg ${lf.save}`} disabled={busy}>
+              <span key={String(busy)} className="t-swap">{busy ? "Saving…" : again ? "Send for Review Again" : "Update"}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </form>
   );
 
@@ -613,7 +719,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   if (!ready) return <div className="skelWrap">{page(band, <FormSkeleton fields={6} width={600} grid />)}</div>;
   if (!session) {
     return page({
-      ...band, lead: "Log in first. Your listing stays tied to your account, so you can track it.",
+      ...band,
       aside: (
         <div className="btnStack">
           <Link href="/login" className="button lg">Log In</Link>
@@ -635,14 +741,15 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
         </ol>
         <div className="btnStack one">
           <Link href="/listings" className="button lg">See Its Status</Link>
-          <button className="button secondary lg" onClick={() => { setSent(false); setCommittees([]); setStray([]); setSecretariat(secretariatRows()); setRoles([]); setKeyDates(keyDateRows()); setSchedule([]); }}>List another</button>
+          <button className="button secondary lg" onClick={() => { setSent(false); setStep(0); setFurthest(0); setDir(undefined); setCommittees([]); setStray([]); setSecretariat(secretariatRows()); setRoles([]); setKeyDates(keyDateRows()); setSchedule([]); }}>List another</button>
         </div>
       </div>);
   }
   return (
     <>
       <PageBand {...band} />
-      <Work sections={FORM_SECTIONS}>{form}</Work>
+      {/* The steps' own bar says where the person is, so there's no list of sections beside them. */}
+      <Work sections={[]}>{form}</Work>
       {toast.node}
     </>
   );

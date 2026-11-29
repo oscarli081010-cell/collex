@@ -23,7 +23,7 @@ export default function GuidesPage() {
             <div className={s.grid}>
               {GUIDES.filter((x) => x.for === g).map((x) => (
                 <Link key={x.slug} href={`/guides/${x.slug}`} className={`panel ${s.card}`}>
-                  <span className={`serif ${s.title}`}>{x.title} <em>{x.accent}</em></span>
+                  <span className={s.title}>{x.title} <em>{x.accent}</em></span>
                   <span className={s.lead}>{x.lead}</span>
                   <span className={s.meta}>{x.minutes} min read</span>
                 </Link>

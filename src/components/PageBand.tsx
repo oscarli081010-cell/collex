@@ -4,7 +4,7 @@ import s from "./PageBand.module.css";
 export type Figure = { label: string; value: string; note?: string; /** The label goes above the value, in bold (a heading for it, not a caption under a number). */ lead?: boolean };
 
 export type BandProps = {
-  title: string; accent?: React.ReactNode; lead?: React.ReactNode; media?: React.ReactNode;
+  title: string; accent?: React.ReactNode; media?: React.ReactNode;
   figures?: Figure[]; aside?: React.ReactNode; children?: React.ReactNode;
   /** Centre the title against a taller right-hand side (figures with a button under them), instead of lining their bottoms up. */
   centre?: boolean;
@@ -12,10 +12,10 @@ export type BandProps = {
   tight?: boolean;
 };
 
-// The headline panel at the top of most pages: a big title, an optional line under it, live figures
+// The headline panel at the top of most pages: a title (never a line of subtext under it), live figures
 // or an action on the right, and whatever control the page needs underneath (season strip, search).
 // Every band is the calendar's size and type at least: the same title size, and never shorter than its panel.
-export default function PageBand({ title, accent, lead, media, figures = [], aside, children, centre, tight }: BandProps) {
+export default function PageBand({ title, accent, media, figures = [], aside, children, centre, tight }: BandProps) {
   return (
     <header className={`t-reveal ${s.band} ${tight ? s.tight : ""}`}>
       <div className={`${s.top} ${centre ? s.topCentre : ""}`}>
@@ -23,7 +23,6 @@ export default function PageBand({ title, accent, lead, media, figures = [], asi
           {media}
           <div className={s.headText}>
             <h1 className={s.title}>{title}{accent && <> <em>{accent}</em></>}</h1>
-            {lead && <div className={s.lead}>{lead}</div>}
           </div>
         </div>
         {(figures.length > 0 || aside) && (

@@ -16,7 +16,7 @@ const SECTIONS = [
 
 export default function Cookies() {
   return (
-    <LegalPage path="/cookies" title="Cookies" accent="policy" sections={SECTIONS} lead="Collex sets no cookies. It keeps a few items in your browser's own storage for features you use, and one tab marker that lets us count visits without tracking you.">
+    <LegalPage path="/cookies" title="Cookies" accent="policy" sections={SECTIONS}>
       <section id="what-we-keep-in-your-browser">
         <h2>What we keep in your browser</h2>
         <p>Instead of cookies, Collex uses your browser&rsquo;s own storage. These items stay on your device. They are never used for advertising or to follow you around.</p>

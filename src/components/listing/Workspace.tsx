@@ -33,13 +33,13 @@ export default function Workspace({ tab, id }: { tab: TabDef; id: string | null 
   if (!ready || (id && session && data === undefined)) return <div className="skelWrap">{gate({ title: title.title, accent: title.accent }, <ActivitySkeleton />)}</div>;
   if (!session) {
     return gate({
-      title: title.title, accent: title.accent, lead: "Log in to run your listing.",
+      title: title.title, accent: title.accent,
       aside: <div className="btnStack one"><Link href="/login" className="button lg">Log In</Link></div>,
     });
   }
   if (!id || !data || data === "missing") {
     return gate({
-      title: "Can’t open", accent: "that", lead: "Only the people who run a listing can open it. Pick one from your conferences.",
+      title: "Can’t open", accent: "that",
       aside: <div className="btnStack one"><Link href="/listings" className="button lg">Your Conferences</Link></div>,
     });
   }

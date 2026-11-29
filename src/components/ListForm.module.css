@@ -24,3 +24,42 @@
   .barError, .barInner > [role="alert"] { flex: 1 0 100%; }
   .save.save { width: auto; min-width: 180px; }
 }
+
+/* A new listing, one step at a time. At the top, where the person is up to: "Step 2 of 7 · Overview" over a bar of
+   segments, one per step, named under each on a wide screen. Clear of the header when the page scrolls back to it. */
+.stepsTop { scroll-margin-top: 96px; }
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.stepsText { margin: 0; font-size: 14px; color: var(--ink); font-weight: 500; }
+.stepsCount { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.stepsBar { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.seg {
+  width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; margin: 0;
+  border: 0; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer;
+}
+.seg::before {
+  content: ""; height: 4px; border-radius: 999px; background: var(--line-strong);
+  transition: background-color var(--duration-fast) var(--ease-smooth-out);
+}
+.seg[data-past]::before, .seg[data-state="current"]::before { background: var(--ink); }
+.seg:disabled { cursor: default; }
+.seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.segLabel { font-size: 12.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--duration-quick); }
+.seg[data-state="current"] .segLabel { color: var(--ink); font-weight: 500; }
+.seg[data-state="reached"]:hover .segLabel { color: var(--ink); }
+/* On a phone the segments are too narrow to name: the line above names the step, and each is still named to a screen reader. */
+@media (max-width: 639px) {
+  .seg { padding: 10px 0; }
+  .segLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* Back and Next at the foot of a step's card, the same width: side by side across a phone, at either end on a wide screen. */
+.stepNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.stepNav > * { width: 100%; min-width: 0; }
+.stepNav :global(.button) { width: 100%; }
+.stepNav :global(.tip) { display: flex; }
+@media (min-width: 640px) { .stepNav { grid-template-columns: repeat(2, 200px); justify-content: space-between; } }
+/* The last step: agreeing to the terms, then sending. */
+.send.send { gap: 8px; margin-top: 6px; }
+.sendNote.sendNote { font-size: 12.5px; }
+/* A step's title takes the focus when the step opens, so a screen reader starts there; it isn't a control, so no ring. */
+.step h2[tabindex="-1"]:focus, .step h2[tabindex="-1"]:focus-visible { outline: none; }

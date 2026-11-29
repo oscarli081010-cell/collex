@@ -122,6 +122,21 @@ export function AdminVisitors() {
   );
 }
 
+/** The two-click clear for the Errors tab. It sits in the admin search bar, to the right of the search. */
+export function ClearErrors({ say, reload }: { say: (t: string) => void; reload: () => void }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3000); return () => clearTimeout(t); }, [armed]);
+  const clear = async () => {
+    if (!armed) return setArmed(true);
+    setArmed(false);
+    const { error: e } = await supabase!.rpc("admin_clear_errors");
+    if (e) return say("That didn't clear. Try again.");
+    say("Errors cleared");
+    reload();
+  };
+  return <button type="button" className={`button secondary ${p.danger} ${p.clear}`} data-armed={armed || undefined} onClick={clear}>{armed ? "Click Again to Clear" : "Clear the Errors"}</button>;
+}
+
 /** Faults the site's pages reported, newest first, with the stack folded away and a two-click clear. */
 // What an error means, in plain words, for the kinds that come up. Anything else shows its own message.
 const KINDS: [RegExp, string][] = [
@@ -133,29 +148,13 @@ const KINDS: [RegExp, string][] = [
 ];
 const meaning = (message: string) => KINDS.find(([re]) => re.test(message))?.[1];
 
-export function AdminErrors({ errors, error, say, reload, query }: { errors: ClientError[]; error: boolean; say: (t: string) => void; reload: () => void; query: string }) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3000); return () => clearTimeout(t); }, [armed]);
-
+export function AdminErrors({ errors, error, query }: { errors: ClientError[]; error: boolean; query: string }) {
   if (error) return <Unset what="Error Reports" />;
   if (errors.length === 0) return <div className={b.empty}><Placard /><p className={b.emptyTitle}>No errors reported</p></div>;
   const q = query.trim().toLowerCase();
   const shown = errors.filter((e) => !q || `${e.message} ${e.path}`.toLowerCase().includes(q));
-
-  const clear = async () => {
-    if (!armed) return setArmed(true);
-    setArmed(false);
-    const { error: e } = await supabase!.rpc("admin_clear_errors");
-    if (e) return say("That didn't clear. Try again.");
-    say("Errors cleared");
-    reload();
-  };
   return (
     <>
-      <div className={p.toolbar}>
-        <p className={p.intro}>Problems visitors’ browsers ran into on Collex, grouped by kind. Most need nothing doing. Clear them once you’ve read them.</p>
-        <button type="button" className={`button secondary ${p.danger}`} data-armed={armed || undefined} onClick={clear}>{armed ? "Click Again to Clear" : "Clear the Errors"}</button>
-      </div>
       {shown.length === 0 ? (
         <div className={b.empty}><Placard /><p className={b.emptyTitle}>No matches</p></div>
       ) : (

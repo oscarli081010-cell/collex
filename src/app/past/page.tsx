@@ -27,7 +27,6 @@ export default async function PastPage() {
       <PageBand
         title="Past"
         accent="conferences"
-        lead="Conferences that have already run. Their pages stay up, so committees and guides are easy to look back on."
         figures={past.length ? [{ label: "Archived", value: String(past.length) }, { label: "Years", value: String(years.size) }] : undefined}
       />
       {past.length === 0 ? (

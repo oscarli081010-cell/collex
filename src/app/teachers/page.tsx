@@ -25,7 +25,7 @@ export default function Teachers() {
   const mail = <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
   return (
     <main id="top" className="container">
-      <PageBand title="For teachers" accent="and parents" lead="Who runs Collex, what it collects about students, and what a conference day involves." />
+      <PageBand title="For teachers" accent="and parents" />
       <div className={`${s.page} ${s.afterBand}`}>
         <nav className={s.side} aria-label="For teachers and parents">
           <ul>

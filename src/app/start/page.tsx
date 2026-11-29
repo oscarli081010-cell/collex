@@ -19,7 +19,7 @@ const STEPS = [
 export default function Start() {
   return (
     <main id="top" className="container">
-      <PageBand title="Start" accent="here" lead="New to Model UN. What it is, what the day looks like, and how to choose your first conference." />
+      <PageBand title="Start" accent="here" />
       <div className={`${s.page} ${s.afterBand}`}>
         <nav className={s.side} aria-label="Start here">
           <ul>

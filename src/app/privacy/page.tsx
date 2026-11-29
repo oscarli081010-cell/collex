@@ -23,7 +23,7 @@ const SECTIONS = [
 
 export default function Privacy() {
   return (
-    <LegalPage path="/privacy" title="Privacy" accent="policy" sections={SECTIONS} lead="What Collex collects, why, who can see it, and how to change or delete it. We follow the Australian Privacy Principles in the Privacy Act 1988 (Cth).">
+    <LegalPage path="/privacy" title="Privacy" accent="policy" sections={SECTIONS}>
       <section id="who-runs-collex">
         <h2>Who runs Collex</h2>
         <p>Collex (collex.au) is a free calendar of Model United Nations conferences in Sydney, with tools for running them. It is run by Oscar Li, from Sydney, New South Wales, Australia. In this policy, &ldquo;we&rdquo; means Collex.</p>
