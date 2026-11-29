@@ -16,4 +16,5 @@
 }
 .title em { font-style: italic; color: var(--accent); }
 .text { max-width: 46ch; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
-.actions { width: min(100%, 440px); margin-top: 16px; }
+/* Doubled so it outranks the global .btnStack width whatever order the stylesheets load in. */
+.actions.actions { width: min(100%, 440px); margin-top: 16px; }
