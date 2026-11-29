@@ -1,0 +1,10 @@
+/* Feedback from your chairs, on the account page: one ruled row per committee, private to the delegate. */
+.intro { font-size: var(--text-sm); color: var(--muted); }
+.item { flex-direction: column; align-items: stretch; gap: 8px; }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.where { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.where strong { font-size: var(--text-md); font-weight: 500; overflow-wrap: anywhere; }
+.where small { font-size: var(--text-sm); color: var(--muted); }
+.mark { font-size: var(--text-xl); font-weight: 600; line-height: var(--lh-snug); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mark small { font-size: var(--text-sm); font-weight: 400; color: var(--muted); }
+.note { font-size: var(--text-md); line-height: var(--lh-body); white-space: pre-wrap; overflow-wrap: anywhere; }
