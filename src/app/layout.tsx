@@ -14,6 +14,7 @@ export const revalidate = 60;
 
 import "./globals.css";
 import "./motion.css";
+import "./scoped-ui.css";
 
 // Before the first paint: if this browser holds a login, say so, so the top bar doesn't flash "Log In" while it checks.
 const authHint = `try{for(var i=0;i<localStorage.length;i++){if(/^sb-.+-auth-token$/.test(localStorage.key(i)||"")){document.documentElement.dataset.auth="in";break}}}catch(e){}`;

@@ -1,0 +1,25 @@
+/* The scan page: a centred result screen, sized for a phone held at the door. A large symbol, the name, the facts. */
+.wrap { width: min(100%, var(--max-gate)); margin: 0 auto; padding-block: 80px 96px; display: flex; flex-direction: column; gap: 16px; }
+.head { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 16px; text-align: center; }
+.lead { color: var(--muted); font-size: var(--text-base); }
+.card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+.tick {
+  width: 96px; height: 96px; border-radius: var(--r-full); display: grid; place-items: center; margin-bottom: 20px;
+  background: var(--ok-soft); color: var(--ok);
+  animation: tickIn var(--duration-fast) var(--ease-smooth-out) both;
+}
+@keyframes tickIn { from { transform: scale(0.6); opacity: 0; } }
+.tick[data-tone="warn"] { background: var(--warn-soft); color: var(--warn); }
+.tick[data-tone="off"] { background: var(--surface); color: var(--muted); }
+.tick svg { width: 48px; height: 48px; }
+.name { composes: title from global; overflow-wrap: anywhere; text-wrap: balance; margin-bottom: 8px; }
+.card > p { font-size: var(--text-base); line-height: var(--lh-snug); }
+.time { margin-top: 16px; font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.card :global(.button) { margin-top: 24px; }
+.card :global(.banner) { align-self: stretch; text-align: left; margin-top: 8px; }
+@media (max-width: 720px) { .wrap { padding-block: 40px 64px; } .name { font-size: var(--text-3xl); } }
+@media (prefers-reduced-motion: reduce) { .tick { animation: none; } }
+
+/* A check-in code opened under its row on the account page. */
+.code { flex-basis: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 8px 0 4px; }
+.code > svg { margin-bottom: 8px; }

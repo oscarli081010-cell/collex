@@ -1,0 +1,26 @@
+/* The list grows out of its field on the spring and shrinks back into it along the same path. Transitions, not a
+   keyframe, so a reopen half way through closing simply turns round. It opens downward from the field's bottom edge,
+   or upward from its top edge when it flips above. */
+.menu.menu {
+  animation: none;
+  transform-origin: top center;
+  transform: translateY(-4px) scale(0.96);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    opacity var(--duration-quick) var(--ease-smooth-out),
+    visibility 0s linear var(--duration-fast);
+}
+.menu.menu[data-up] { transform-origin: bottom center; transform: translateY(4px) scale(0.96); }
+.menu.menu[data-open] {
+  transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    opacity var(--duration-quick) var(--ease-smooth-out),
+    visibility 0s linear 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu.menu, .menu.menu[data-up] { transform: none; }
+}

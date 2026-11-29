@@ -1,0 +1,45 @@
+/* The school field: a .control you can type in, with Collex's menu under it (the same look and motion as Select.tsx). */
+.wrap { position: relative; }
+.input { padding-right: 32px; }
+.chevron {
+  position: absolute; right: 12px; top: 50%; margin-top: -6px; color: var(--faint); pointer-events: none;
+  transition: transform var(--duration-fast) var(--ease-smooth-out);
+}
+.chevron[data-open="true"] { transform: rotate(180deg); }
+
+/* Grows out of the field on the spring and shrinks back the same way; interruptible because it is a transition. */
+.list {
+  composes: selectMenu from global;
+  position: absolute; z-index: var(--z-menu); left: 0; right: 0; top: calc(100% + 6px); max-height: 300px;
+  animation: none;
+  transform-origin: top center; transform: translateY(-4px) scale(0.96); opacity: 0; visibility: hidden; pointer-events: none;
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    opacity var(--duration-quick) var(--ease-smooth-out),
+    visibility 0s linear var(--duration-fast);
+}
+/* The shared .selectMenu is position: fixed and wins a tie with .list, which put the suggestions below the window
+   in the redesign's production build; held to the field here. */
+.wrap .list { position: absolute; }
+.list[data-open] {
+  transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+  transition:
+    transform var(--duration-fast) var(--ease-smooth-out),
+    opacity var(--duration-quick) var(--ease-smooth-out),
+    visibility 0s linear 0s;
+}
+/* Group names sit in the list (not pinned), so nothing opaque floats over the translucent menu. */
+.group { padding: 10px 10px 4px; font-size: var(--text-xs); font-weight: 500; color: var(--muted); }
+.option + .group { margin-top: 4px; }
+/* The row the keyboard or pointer is on (aria-selected here marks that, not the chosen value). */
+.option {
+  composes: selectOpt from global;
+  align-items: baseline;
+}
+.option[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: 400; }
+.option small { flex: none; font-size: var(--text-xs); color: var(--muted); }
+.note { padding: 12px 10px; font-size: var(--text-sm); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .list { transform: none; }
+  .chevron { transition: none; }
+}
