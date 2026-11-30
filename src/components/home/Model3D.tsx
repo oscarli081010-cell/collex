@@ -21,9 +21,10 @@ const LAPTOP_SHOT = { w: 1600, h: 1000 };
 const PHONE_SCREEN = { w: 780, h: 1712 }; // the phone's screen is 0.072 × 0.158 m
 const STATUS_H = 105; // the status bar, as in the CSS phone: 12.6cqw of a 93.4cqw-wide screen
 const FADE_MS = 900; // a new screenshot rising into place on the laptop (the phone keeps a plain cross-fade)
-// The eye: across and down the canvas (as the CSS stage's perspective-origin), and how far in front of it, in device
-// widths. Near enough that what's closer is drawn bigger, as in a photo; far enough not to warp.
-const EYE = { x: 0.5, y: 0.3, d: 2.4 };
+// The eye: square in front of the device's middle, this many device widths away. Far enough that the near edge is only a
+// little bigger than the far one, as in a photo taken from across a room, so the model keeps to the CSS device's size.
+const EYE = { x: 0.5, y: 0.5, d: 4 };
+const FIT = 0.94; // the model a touch smaller than the CSS device, so its nearer corners stay within the device's place
 
 type Kind = "laptop" | "phone";
 type Three = typeof T;
@@ -702,7 +703,7 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
       mat4.premultiply(S).multiply(S);
       mat4.decompose(pos, q, sca);
       pivot.quaternion.copy(q);
-      pivot.scale.setScalar(k);
+      pivot.scale.setScalar(k * FIT);
       const cx = bleed + cssBody.offsetLeft + bw / 2 + bm.m41;
       const cy = bleed + cssBody.offsetTop + bh / 2 + bm.m42;
       pivot.position.set(cx, -cy, 0);

@@ -212,8 +212,9 @@
 .search:focus-within .searchGo { background: var(--accent); }
 .search:focus-within .searchGo svg { transform: translateX(2px); }
 
-.stage { margin-top: clamp(48px, 5vw, 72px); view-timeline: --stage block; scroll-margin-top: 88px; }
-.stageInner { position: relative; width: min(100%, 1100px); margin: 0 auto; }
+/* The laptop and phone: a little up under the search, with clear room before the statement's first line. */
+.stage { margin-top: clamp(24px, 3vw, 40px); margin-bottom: clamp(72px, 10vw, 160px); view-timeline: --stage block; scroll-margin-top: 88px; }
+.stageInner { position: relative; width: min(100%, 1000px); margin: 0 auto; }
 .stagePhone { position: absolute; right: 2%; bottom: 4%; width: 19%; }
 
 /* ---------- Statement ---------- */
