@@ -23,11 +23,10 @@
 }
 .event {
   font-size: 12px; font-weight: 500; line-height: 1.25; border-radius: 6px;
-  background: var(--accent-soft); color: var(--accent); padding: 4px 7px;
-  border-left: 2px solid var(--accent);
+  background: var(--accent); color: var(--on-accent); padding: 4px 7px;
   transition: background-color var(--duration-quick), color var(--duration-quick);
 }
-.event:hover { background: var(--accent); color: var(--on-accent); }
+.event:hover { background: color-mix(in oklab, var(--accent) 84%, var(--on-accent)); }
 .day:hover, .day:focus-within { z-index: 2; }
 .evWrap { position: relative; display: flex; flex-direction: column; }
 .preview {
@@ -187,7 +186,7 @@
 .applyStatus::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--faint); }
 .applyStatus[data-open="true"]::before { background: var(--ok); }
 .applyBtn { height: 44px !important; padding: 0 24px !important; font-size: 15px !important; border-radius: 10px !important; flex: none; width: 100%; }
-.applyBtn[data-closed], .applyBtn[data-closed]:hover { background: var(--surface); color: var(--muted); border-color: var(--line); cursor: not-allowed; transform: none; }
+.applyBtn[data-closed], .applyBtn[data-closed]:hover { background: var(--disabled); color: var(--muted); border-color: var(--line); cursor: not-allowed; transform: none; }
 /* The middle card, Express interest, carries a wash of the accent so it reads as the easy first step. */
 .applyOption[data-kind="interest"] { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
 

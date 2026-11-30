@@ -2,10 +2,11 @@
   --bg: #f4f2ed;
   --bar: var(--accent); /* the top bar: Collex navy, with everything on it in white */
   --panel: #ffffff;
-  --surface: #ece9e2; /* a step darker than the page, so tab tracks and fills keep their edge */
+  --surface: #e4e9f3; /* the washed blue a step deeper than the page, so tab tracks and fills keep their edge */
+  --disabled: #ece9e2; /* grey: only for controls that cannot be pressed */
   --line: #e6e2d9;
   --line-strong: #d3cdc0;
-  --surface-2: #e4dfd5;
+  --surface-2: #d9e0ee;
   --ink: #15161a;
   --muted: #5f626a;
   --faint: #63666e;
@@ -59,8 +60,9 @@
   --bg: #121316;
   --bar: #121316;
   --panel: #1a1b1f;
-  --surface: #23252b;
-  --surface-2: #2d3037;
+  --surface: #1f2536;
+  --disabled: #23252b;
+  --surface-2: #283046;
   --line: #2c2e35;
   --line-strong: #3d4048;
   --ink: #ecebe7;
@@ -92,8 +94,9 @@
     --bg: #121316;
     --bar: #121316;
     --panel: #1a1b1f;
-    --surface: #23252b;
-    --surface-2: #2d3037;
+    --surface: #1f2536;
+    --disabled: #23252b;
+    --surface-2: #283046;
     --line: #2c2e35;
     --line-strong: #3d4048;
     --ink: #ecebe7;
@@ -181,7 +184,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btnStack { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 10px; width: 100%; min-width: min(100%, 300px); }
 .btnStack.one { grid-template-columns: 1fr; }
 .btnStack .button { width: 100%; }
-.button[disabled] { background: var(--surface); color: var(--faint); border-color: var(--line); cursor: not-allowed; transform: none; }
+.button[disabled] { background: var(--disabled); color: var(--faint); border-color: var(--line); cursor: not-allowed; transform: none; }
 
 /* Badge */
 .badge {

@@ -13,8 +13,9 @@
   --bg: #f4f2ed;
   --bar: var(--accent);
   --panel: #ffffff;
-  --surface: #ece9e2;
-  --surface-2: #e4dfd5;
+  --surface: #e4e9f3;
+  --disabled: #ece9e2;
+  --surface-2: #d9e0ee;
   --line: #e6e2d9;
   --line-strong: #d3cdc0;
   --ink: #15161a;
@@ -131,8 +132,9 @@
   --bg: #121316;
   --bar: #16171b;
   --panel: #1a1b1f;
-  --surface: #23252b;
-  --surface-2: #2d3037;
+  --surface: #1f2536;
+  --disabled: #23252b;
+  --surface-2: #283046;
   --line: #2c2e35;
   --line-strong: #3d4048;
   --ink: #ecebe7;
@@ -169,8 +171,9 @@
     --bg: #121316;
     --bar: #16171b;
     --panel: #1a1b1f;
-    --surface: #23252b;
-    --surface-2: #2d3037;
+    --surface: #1f2536;
+    --disabled: #23252b;
+    --surface-2: #283046;
     --line: #2c2e35;
     --line-strong: #3d4048;
     --ink: #ecebe7;
@@ -312,7 +315,7 @@ p, li, dd, small, figcaption { text-wrap: pretty; }
 .button.sm { height: var(--h-sm); padding: 0 14px; font-size: var(--text-sm); gap: 6px; }
 .button.lg { height: var(--h-lg); padding: 0 24px; font-size: var(--text-base); }
 .button.block { width: 100%; }
-.button[disabled], .button[aria-disabled="true"] { background: var(--surface); color: var(--faint); border-color: var(--line); cursor: not-allowed; transform: none; }
+.button[disabled], .button[aria-disabled="true"] { background: var(--disabled); color: var(--faint); border-color: var(--line); cursor: not-allowed; transform: none; }
 .button.ghost[disabled] { background: transparent; border-color: transparent; }
 @media (pointer: coarse) {
   .button { min-height: 44px; }
@@ -371,7 +374,7 @@ p, li, dd, small, figcaption { text-wrap: pretty; }
 .control::placeholder, input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 .control:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
 .control[aria-invalid="true"] { border-color: var(--danger); }
-.control:disabled { background: var(--surface); color: var(--faint); cursor: not-allowed; }
+.control:disabled { background: var(--disabled); color: var(--faint); cursor: not-allowed; }
 textarea.control { height: auto; min-height: 96px; padding: 10px 12px; line-height: var(--lh-snug); resize: vertical; }
 @media (pointer: coarse) {
   .control { min-height: 44px; font-size: var(--text-touch); }
