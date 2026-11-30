@@ -21,7 +21,9 @@ const LAPTOP_SHOT = { w: 1600, h: 1000 };
 const PHONE_SCREEN = { w: 780, h: 1712 }; // the phone's screen is 0.072 × 0.158 m
 const STATUS_H = 105; // the status bar, as in the CSS phone: 12.6cqw of a 93.4cqw-wide screen
 const FADE_MS = 900; // a new screenshot rising into place on the laptop (the phone keeps a plain cross-fade)
-const EYE = { x: 0.5, y: 0.3, d: 1.2 }; // the laptop's shading eye: across and down the canvas, and how far in front, in canvas widths
+// The eye: across and down the canvas (as the CSS stage's perspective-origin), and how far in front of it, in device
+// widths. Near enough that what's closer is drawn bigger, as in a photo; far enough not to warp.
+const EYE = { x: 0.5, y: 0.3, d: 2.4 };
 
 type Kind = "laptop" | "phone";
 type Three = typeof T;
@@ -88,11 +90,9 @@ const PHONE_PAINT: Record<string, [Paint, Paint]> = {
 };
 
 
-/* The laptop's shading. The camera is orthographic, so every point of a flat face is seen from the same direction and
-   reflects the same spot of the room: the lid and deck came out one flat grey. The phone escapes it on its curved
-   rails; the laptop is mostly flat. So its materials shade as if seen from an eye a little way in front of the canvas
-   (uEye, in view space, set on resize): the reflection then sweeps across each face as it would in a photo. Only the
-   shading changes; the drawing stays orthographic, so the model still lines up with the CSS laptop. */
+/* The laptop's shading: each point is lit as seen from an eye offset by uEye (in view space, set on resize). The camera
+   is a perspective one now, so uEye is zero and this is the plain view direction; it stays as the one hook the keyboard
+   well below shades through. */
 const ORTHO_VIEW = "vec3 geometryViewDir = ( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition );";
 function seenFromEye(THREE: Three, mat: T.Material, eye: { value: T.Vector3 }, well?: T.Box3) {
   mat.onBeforeCompile = (sh) => {
@@ -363,8 +363,9 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
   const env = pmrem.fromScene(new m.RoomEnvironment(), 0.04).texture;
   pmrem.dispose();
   scene.environment = env;
-  const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 20000);
-  camera.position.set(0, 0, 10000);
+  // A perspective camera whose frustum is cut so the plane z = 0 maps one unit to one CSS pixel, the model lining up with
+  // the CSS device there, while what's nearer the eye is drawn bigger and what's further smaller.
+  const camera = new THREE.PerspectiveCamera();
 
   // One copy of the model per device, with its own materials (clone() would share them between the hero and the tour).
   const model = gltf.scene.clone(true);
@@ -669,9 +670,11 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     Object.assign(canvas.style, { left: `${-bleed}px`, top: `${-bleed}px`, width: `${cw}px`, height: `${ch}px` });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(cw, ch, false);
-    camera.left = 0; camera.right = cw; camera.top = 0; camera.bottom = -ch;
-    camera.updateProjectionMatrix();
-    eye.value.set(cw * EYE.x, -ch * EYE.y, -camera.position.z + cw * EYE.d);
+    const ex = cw * EYE.x, ey = ch * EYE.y, d = W * EYE.d, near = d * 0.05, far = d * 4, f = near / d;
+    camera.position.set(ex, -ey, d);
+    camera.projectionMatrix.makePerspective(-ex * f, (cw - ex) * f, ey * f, (ey - ch) * f, near, far);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    eye.value.set(0, 0, 0); // the camera now sees each point from its own direction, so the shading needs no stand-in eye
     dirty = true;
   }
   resize();
