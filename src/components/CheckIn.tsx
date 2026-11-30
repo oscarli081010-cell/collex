@@ -104,7 +104,7 @@ export default function CheckIn() {
     return (
       <>
         <PageBand title="Check-in" />
-        <SignInGate title="Log in to" accent="check delegates in" text="Check-in is done by the conference’s organisers, from their Collex accounts." next={`/checkin?t=${token}`} />
+        <SignInGate title="Log in to" accent="check delegates in" next={`/checkin?t=${token}`} />
       </>
     );
   }
@@ -148,26 +148,26 @@ export default function CheckIn() {
       <div className={s.wrap}>
         <div className={`${board.empty} ${s.flat}`} aria-live="polite">
           <Placard />
-          <h1 className={board.emptyTitle}>That didn&rsquo;t go through</h1>
-          <p className="muted">Check your connection, then try again.</p>
+          <h1 className={board.emptyTitle}>That didn&rsquo;t <em>go through</em></h1>
           <button type="button" className="button" onClick={() => setTries((n) => n + 1)}>Try Again</button>
         </div>
       </div>
     );
   }
 
-  const [title, line] = view.k === "found" ? [view.r.name, "This application hasn’t been accepted, so there’s nothing to check in."]
-    : view.k === "organisersOnly" ? ["This is a check-in code.", "Show it to the secretariat at the door."]
-    : view.k === "viewer" ? ["You can’t check people in.", "You’re a view-only organiser, so you can’t check people in."]
+  // One line says it all: the title, with its accent, and a way home when the code means nothing.
+  const title = view.k === "found" ? <>{view.r.name} hasn&rsquo;t been <em>accepted</em></>
+    : view.k === "organisersOnly" ? <>Show this code at <em>the door</em></>
+    : view.k === "viewer" ? <>You can&rsquo;t <em>check people in</em></>
     // The code is real but its conference can't be read by this account: it runs another conference, or can only view this one.
-    : view.k === "elsewhere" ? ["You can’t check this person in.", `Only organisers who can edit ${view.name ? view.name : "this conference"} can check people in. If you can only view it, ask its owner for edit access.`]
-    : ["That code isn’t recognised.", null];
+    : view.k === "elsewhere" ? <>You can&rsquo;t check <em>this person</em> in</>
+    : null;
   return (
     <div className={s.wrap}>
       <div className={`${board.empty} ${s.flat}`} aria-live="polite">
         <Placard />
-        <h1 className={board.emptyTitle}>{title}</h1>
-        {line ? <p className="muted">{line}</p> : <p className="muted"><Link href="/" className="link">Go to the home page</Link></p>}
+        <h1 className={board.emptyTitle}>{title ?? <>That code isn&rsquo;t <em>recognised</em></>}</h1>
+        {!title && <Link href="/" className="button secondary">Go to the Home Page</Link>}
       </div>
     </div>
   );

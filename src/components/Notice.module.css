@@ -14,8 +14,7 @@
 .title {
   max-width: 24ch; font-family: inherit; font-weight: 600; font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance;
 }
-/* Accent words keep the navy, upright in the same bold sans. */
-.title em { font-style: normal; color: var(--accent); }
-.text { max-width: 46ch; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+/* Accent words in the navy, italic in the same bold sans. */
+.title em { font-style: italic; color: var(--accent); }
 /* Doubled so it outranks the global .btnStack width whatever order the stylesheets load in. */
 .actions.actions { width: min(100%, 440px); margin-top: 16px; }

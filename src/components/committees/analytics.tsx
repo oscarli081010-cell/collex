@@ -88,8 +88,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
           {feed.length === 0 ? (
             <div className={`${board.empty} ${s.emptyCard}`}>
               <Bars />
-              <p className={board.emptyTitle}>{kind ? "None of these yet" : "No activity yet"}</p>
-              <p className="muted">{kind ? `Nothing has been recorded as ${ch.statLabel(c, kind)} so far. Choose Everything to see the rest.` : "Speeches, Points of Information and amendments appear here as the committee runs."}</p>
+              <p className={board.emptyTitle}>{kind ? <>None of <em>these</em> yet</> : <>No <em>activity</em> yet</>}</p>
             </div>
           ) : (
             <ol className={s.entries}>

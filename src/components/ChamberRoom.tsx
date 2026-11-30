@@ -31,14 +31,13 @@ const FILE = svg(<path d="M10.5 4.5l-5 5a1.8 1.8 0 002.5 2.5l5.5-5.5a3 3 0 00-4.
 
 type Peek = { id: string; name: string; topic: string; mine: string | null; delegates: { id: string; name: string; taken: number }[] };
 
-function Shell({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
+function Shell({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
     <main id="top" className={`container ${s.setup}`}>
       <section className={`panel ${s.setupCard}`}>
         <div className={`${board.empty} ${s.emptyCard}`}>
           <Gavel />
           <p className={board.emptyTitle}>{title}</p>
-          <p className="muted">{text}</p>
           {children && <div className="btnStack">{children}</div>}
         </div>
       </section>
@@ -62,7 +61,7 @@ export default function ChamberRoom() {
     return (
       <main id="top" className="container">
         <PageBand title="Committees" />
-        <SignInGate title="Log in to" accent="take your seat" text="Delegates join a committee from their free Collex account." next={next} />
+        <SignInGate title="Log in to" accent="take your seat" next={next} />
       </main>
     );
   }
@@ -81,7 +80,7 @@ function TakeSeat({ code, say, done }: { code: string; say: (t: string) => void;
     return () => { live = false; };
   }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
   if (peek === null) return <main id="top" className="container" />;
-  if (peek === "none") return <Shell title="No committee has that code" text="Check the six characters with your chair. Delegates use the delegates' code, not the chairs' one."><Link href="/chambers?join=" className="button">Type a Code</Link></Shell>;
+  if (peek === "none") return <Shell title={<>No committee has <em>that code</em></>}><Link href="/chambers?join=" className="button">Type a Code</Link></Shell>;
   const take = async (id: string) => {
     if (!supabase || busy) return;
     setBusy(id);
@@ -127,9 +126,9 @@ function Seat({ cid, userId, say }: { cid: string; userId: string; say: (t: stri
   const run = ch.running(c?.timer ?? null) || ch.running(c?.tr?.cauc?.clock ?? null);
   const now = useNow(run);
 
-  if (status === "denied") return <Shell title="You don't have a seat here" text="The chairs may have turned delegates' devices off, or your seat was taken away. Ask your chair for the delegates' code."><Link href="/chambers?join=" className="button">Type a Code</Link></Shell>;
-  if (data?.pending) return <Shell title="Waiting for the chair" text={`You asked to sit as ${data.seat_name || "a state"} in ${data.name}. A chair approves each seat here. This page carries on by itself once they do.`}><Link href="/chambers?tab=yours" className="button secondary block">Back to Committees</Link></Shell>;
-  if (!data || !c) return status === "offline" ? <Shell title="Can't reach the committee" text="Check your connection. This page keeps trying." /> : <main id="top" className="container" />;
+  if (status === "denied") return <Shell title={<>You don't have a <em>seat</em> here</>}><Link href="/chambers?join=" className="button">Type a Code</Link></Shell>;
+  if (data?.pending) return <Shell title={<>Waiting for <em>the chair</em></>}><Link href="/chambers?tab=yours" className="button secondary block">Back to Committees</Link></Shell>;
+  if (!data || !c) return status === "offline" ? <Shell title={<>Can't reach <em>the committee</em></>} /> : <main id="top" className="container" />;
 
   const me = data.seat;
   const myName = ch.nameOf(c, me);
@@ -376,7 +375,7 @@ function Vote({ c, cid, me, data, say, refresh }: { c: Chamber; cid: string; me:
             )}
             <p className={s.hint}>{mine(key) ? "Your vote is in. Tap it again to take it back, or tap another to change it. The chairs record the result." : noAbstain ? "Your state is Present and Voting, so it votes For or Against." : "Tap your vote. The chairs see it and record the result."}</p>
           </>
-        ) : <Empty title="Nothing to vote on yet" text="When the chairs put a motion, an amendment or the resolution to a vote, your ballot appears here." />}
+        ) : <Empty title={<>Nothing to <em>vote on</em> yet</>} />}
       </section>
       {straw && (
         <section className={`panel ${s.share}`} aria-labelledby="vs-h">

@@ -92,7 +92,7 @@ export default function CheckIn({ ctx }: { ctx: ListingCtx }) {
       {rows === "error" ? <p className={m.note}>Couldn&rsquo;t load who has arrived. Try again in a moment.</p>
         : rows === null ? <p className={m.note}>Loading…</p>
         : list.length === 0 ? (
-          <div className={`${bd.empty} ${m.empty}`}><Placard /><p className={bd.emptyTitle}>Nobody to check in yet</p><p className="muted">Accepted delegates and chairs appear here.</p></div>
+          <div className={`${bd.empty} ${m.empty}`}><Placard /><p className={bd.emptyTitle}>Nobody to <em>check in</em> yet</p></div>
         ) : (
           <>
             <p className="muted">Scan a delegate&rsquo;s code with your phone&rsquo;s camera, or tick them off here. {SYDNEY}</p>

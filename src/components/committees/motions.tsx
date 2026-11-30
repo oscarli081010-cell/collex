@@ -94,8 +94,7 @@ export function Motions({ c, act }: { c: Chamber; act: Act }) {
       {waiting.length === 0 && (
         <div className={`${board.empty} ${s.emptyCard}`}>
           <Gavel />
-          <p className={board.emptyTitle}>No Motions Right Now</p>
-          <p className="muted">Each one added waits here until it is put to the vote.</p>
+          <p className={board.emptyTitle}>No <em>Motions</em> Right Now</p>
         </div>
       )}
       {waiting.length > 0 && (

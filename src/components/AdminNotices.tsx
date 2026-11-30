@@ -125,7 +125,7 @@ export default function AdminNotices({ say }: { say: (t: string) => void }) {
         {list === "error" ? <p className="muted">Couldn&rsquo;t load the announcements. Try again in a moment.</p>
           : list === null ? <p className="muted">Loading…</p>
           : list.length === 0 ? (
-            <div className={s.empty}><Placard /><p>No Announcements Yet</p><span>Post one above and it shows at the top of the home page.</span></div>
+            <div className={s.empty}><Placard /><p>No <em>Announcements</em> Yet</p></div>
           ) : (
             <ul className={`panel ${h.rows} ${n.list}`}>
               {list.map((x) => (

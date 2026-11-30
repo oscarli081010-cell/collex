@@ -51,8 +51,7 @@ export default function AdminHealth() {
     return (
       <div className={b.empty}>
         <Placard />
-        <p className={b.emptyTitle}>Health Isn&apos;t Available Yet</p>
-        <span className="muted">The database function admin_health() isn&apos;t there or didn&apos;t answer. Apply the latest migration, then try again.</span>
+        <p className={b.emptyTitle}><em>Health</em> Isn&apos;t Available Yet</p>
         <button type="button" className="button secondary" onClick={load}>Try Again</button>
       </div>
     );
@@ -89,7 +88,7 @@ export default function AdminHealth() {
 
       <h2 className={h.heading}>Scheduled Jobs</h2>
       {data.cron.length === 0 ? (
-        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No scheduled jobs found</p></div>
+        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>scheduled jobs</em> found</p></div>
       ) : (
         <div className={s.tableWrap}>
           <table className={s.table}>
@@ -117,7 +116,7 @@ export default function AdminHealth() {
 
       <h2 className={h.heading}>Each Conference, Views to Check-in</h2>
       {data.funnel.length === 0 ? (
-        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No conferences yet</p></div>
+        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>conferences</em> yet</p></div>
       ) : (
         <div className={s.tableWrap}>
           <table className={s.table}>

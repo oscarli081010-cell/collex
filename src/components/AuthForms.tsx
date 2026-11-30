@@ -474,7 +474,7 @@ export function AccountView() {
   if (!session || !supabase) {
     return (
       <Banded band={{ title: "Your", accent: "account" }}>
-        <SignInGate title="Log in to" accent="your account" text="Follow conferences, list your own and keep your committees, all on one free account." />
+        <SignInGate title="Log in to" accent="your account" />
       </Banded>
     );
   }

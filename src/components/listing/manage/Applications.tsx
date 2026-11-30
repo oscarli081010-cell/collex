@@ -122,7 +122,7 @@ export default function Applications({ ctx }: { ctx: ListingCtx }) {
       {rows === "error" ? <p className={m.note}>Couldn&rsquo;t load the applications. Try again in a moment.</p>
         : rows === null ? <p className={m.note}>Loading…</p>
         : list.length === 0 ? (
-        <div className={`${bd.empty} ${m.empty}`}><Gavel /><p className={bd.emptyTitle}>No applications yet</p><p className="muted">{on ? "They appear here as people apply." : "Turn this on to take applications on Collex."}</p></div>
+        <div className={`${bd.empty} ${m.empty}`}><Gavel /><p className={bd.emptyTitle}>No <em>applications</em> yet</p></div>
       ) : (
         <>
           <div className={h.two}>

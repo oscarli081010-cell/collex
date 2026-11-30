@@ -116,12 +116,7 @@ export default function ConferenceGrid() {
         <div className="t-stagger">
           <div className={s.empty} style={{ "--i": 0 } as React.CSSProperties}>
             <Placard />
-            <p className={s.emptyTitle}>{conferences.length === 0 ? "Nothing coming up yet" : "No conferences match"}</p>
-            <p className="muted">
-              {conferences.length === 0
-                ? "When a secretariat lists its conference, it appears here."
-                : "Try another month or level, or clear the search."}
-            </p>
+            <p className={s.emptyTitle}>{conferences.length === 0 ? <>Nothing <em>coming up</em> yet</> : <>No <em>conferences</em> match</>}</p>
             {conferences.length === 0
               ? <Link href="/list" className="button secondary">List the First One</Link>
               : <button className="button secondary" onClick={reset}>Clear Filters</button>}

@@ -151,7 +151,7 @@ function Saved() {
         </p>
       )}
       {saved === null ? <RowsSkeleton rows={2} height={52} /> : list.length === 0 ? (
-        <div className={`${board.empty} ${h.flush}`}><Placard /><p className={board.emptyTitle}>No saved conferences yet</p><p className="muted">Follow a conference and it shows here.</p></div>
+        <div className={`${board.empty} ${h.flush}`}><Placard /><p className={board.emptyTitle}>No saved <em>conferences</em> yet</p></div>
       ) : (
         <ul className={s.saved}>
           {list.map((c) => {

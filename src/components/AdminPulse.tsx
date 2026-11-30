@@ -36,8 +36,7 @@ function Unset({ what }: { what: string }) {
   return (
     <div className={b.empty}>
       <Placard />
-      <p className={b.emptyTitle}>{what} Aren&apos;t Set Up Yet</p>
-      <span className="muted">Apply database migration 0032 (supabase/migrations/0032_pulse.sql), then reload this page.</span>
+      <p className={b.emptyTitle}><em>{what}</em> Aren&apos;t Set Up Yet</p>
     </div>
   );
 }
@@ -77,7 +76,7 @@ export function AdminVisitors() {
     return (
       <>
         {picker}
-        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No visits counted yet</p></div>
+        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>visits</em> counted yet</p></div>
       </>
     );
   }
@@ -150,13 +149,13 @@ const meaning = (message: string) => KINDS.find(([re]) => re.test(message))?.[1]
 
 export function AdminErrors({ errors, error, query }: { errors: ClientError[]; error: boolean; query: string }) {
   if (error) return <Unset what="Error Reports" />;
-  if (errors.length === 0) return <div className={b.empty}><Placard /><p className={b.emptyTitle}>No errors reported</p></div>;
+  if (errors.length === 0) return <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>errors</em> reported</p></div>;
   const q = query.trim().toLowerCase();
   const shown = errors.filter((e) => !q || `${e.message} ${e.path}`.toLowerCase().includes(q));
   return (
     <>
       {shown.length === 0 ? (
-        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No matches</p></div>
+        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>matches</em></p></div>
       ) : (
         <div className={s.tableWrap}>
           <table className={s.table}>

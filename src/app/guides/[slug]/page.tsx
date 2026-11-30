@@ -71,7 +71,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           ))}
           {updated && <p className={gs.intro}>Updated {new Date(`${updated}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })}</p>}
           <aside aria-labelledby="more-h" style={{ marginTop: 48 }}>
-            <h2 id="more-h">Keep reading</h2>
+            <h2 id="more-h">Keep <em>reading</em></h2>
             <div className={gs.grid}>
               {[...(next ? [{ g: next, label: "Next guide" }] : []), ...related.map((r) => ({ g: r, label: "Related" }))].map(({ g: x, label }) => (
                 <Link key={x.slug} href={`/guides/${x.slug}`} className={`panel ${gs.card}`}>

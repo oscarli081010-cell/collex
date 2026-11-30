@@ -17,7 +17,7 @@ export default function ListingsView() {
     return (
       <>
         <PageBand title="Your" accent="conferences" />
-        <SignInGate title="Log in to see" accent="your conferences" text="The conferences you run or help run are kept on your Collex account." />
+        <SignInGate title="Log in to see" accent="your conferences" />
       </>
     );
   }

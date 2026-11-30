@@ -13,13 +13,12 @@ import board from "./board.module.css";
 import s from "./Chambers.module.css";
 import r from "./Room.module.css";
 
-/** "Nothing here yet", the same way everywhere on Collex: the drawing, a line in the serif, and what to do about it. */
-export function Empty({ title, text }: { title: string; text: string }) {
+/** "Nothing here yet", the same way everywhere on Collex: the drawing and a title with its italic accent. */
+export function Empty({ title }: { title: React.ReactNode }) {
   return (
     <div className={`${board.empty} ${r.emptyBox}`}>
       <Gavel />
       <p className={board.emptyTitle}>{title}</p>
-      <p className="muted">{text}</p>
     </div>
   );
 }
@@ -60,7 +59,7 @@ export function NotesPanel({ c, cid, notes, me, rule, say, onSent }: {
             </li>
           ))}
         </ul>
-      ) : <Empty title="No notes yet" text={chair ? "Every note in the committee shows here. Send one to a state, or an announcement to everyone." : "Pass a note to the chairs or to another state. The chairs can read every note."} />}
+      ) : <Empty title={<>No <em>notes</em> yet</>} />}
       {off ? <p className={s.hint}>The chairs have turned notes off.</p> : (
         <form className={r.compose} onSubmit={send}>
           <div className="field">
@@ -133,7 +132,7 @@ export function FilesPanel({ c, cid, files, userId, chair, say, onChange }: {
             </li>
           ))}
         </ul>
-      ) : <Empty title="No files yet" text="Share a PDF, Word file, image or text file with the whole committee, up to 10 MB each." />}
+      ) : <Empty title={<>No <em>files</em> yet</>} />}
       <div>
         <input ref={input} id="rm-file" type="file" className="sr-only" accept={FILE_TYPES} onChange={(e) => void upload(e.target.files?.[0])} disabled={busy} />
         <label htmlFor="rm-file" className="button block" aria-disabled={busy}>{busy ? "Sharing…" : "Share a File"}</label>

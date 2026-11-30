@@ -104,14 +104,13 @@ function Yours({ signedIn, mine, seats, local }: { signedIn: boolean; mine: Mine
       </li>
     );
   };
-  const group = (id: string, title: string, list: Mine[], emptyTitle: string, emptyText: string) => (
+  const group = (id: string, title: string, list: Mine[], emptyTitle: React.ReactNode) => (
     <section className={`panel ${s.setupCard}`} aria-labelledby={id}>
       <h2 id={id} className={s.groupLabel}>{title}{list.length > 0 && <span className={s.groupCount}>{list.length}</span>}</h2>
       {list.length ? <ul className={s.mine}>{list.map(card)}</ul> : (
         <div className={`${board.empty} ${s.emptyCard}`}>
           <Gavel />
           <p className={board.emptyTitle}>{emptyTitle}</p>
-          <p className="muted">{emptyText}</p>
         </div>
       )}
     </section>
@@ -136,12 +135,12 @@ function Yours({ signedIn, mine, seats, local }: { signedIn: boolean; mine: Mine
         </section>
       )}
       {!signedIn ? (
-        <SignInGate title="Log in to see" accent="your committees" text="Committees you share, and ones other chairs share with you, are kept on your Collex account." next="/chambers?tab=yours" />
+        <SignInGate title="Log in to see" accent="your committees" next="/chambers?tab=yours" />
       ) : mine === null ? (
         <section className={`panel ${s.setupCard}`}><p className="muted">Loading…</p></section>
       ) : (<>
-        {group("cs-started", "Started by You", started, "Nothing started yet", "Committees you start appear here, on any device you log in on.")}
-        {group("cs-shared", "Shared with You", shared, "Nothing shared yet", "When a chair adds you or you join with a code, the committee appears here.")}
+        {group("cs-started", "Started by You", started, <>Nothing <em>started</em> yet</>)}
+        {group("cs-shared", "Shared with You", shared, <>Nothing <em>shared</em> yet</>)}
         {seats && seats.length > 0 && (
           <section className={`panel ${s.setupCard}`} aria-labelledby="cs-seats">
             <h2 id="cs-seats" className={s.groupLabel}>Joined as a Delegate<span className={s.groupCount}>{seats.length}</span></h2>
@@ -206,7 +205,7 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
         <PanelTabs idPrefix="cs" label="Committees" tab={tab} setTab={setTab}
           tabs={[{ id: "start", label: "Start a Committee", icon: ICONS.manage }, { id: "join", label: "Join a Committee", icon: ICONS.share }, { id: "yours", label: "Your Committees", icon: STACK }]} />
         {tab === "join" ? <Join signedIn={signedIn} initial={joinQ ?? ""} /> : tab === "yours" ? <Yours signedIn={signedIn} mine={mine} seats={seats} local={local} /> : !signedIn ? (
-          <SignInGate title="Log in to" accent="start a committee" text="Committees are run from a free Collex account, so yours is kept and can be shared with your co-chairs." next="/chambers" />
+          <SignInGate title="Log in to" accent="start a committee" next="/chambers" />
         ) : <>
         <form className={`panel ${s.setupCard}`} onSubmit={(e) => { e.preventDefault(); if (!ok || speak === null) return; const ids = names.map(uid); onCreate(proc === "trinity" ? ch.createTrinity(name, resolution, speak, names, ids, res.map((title, i) => ({ title, week: 1 as const, seen: i === 0 }))) : proc === "standard" ? ch.createStandard(name, resolution, speak, names, ids) : proc === "custom" ? ch.createStandard(name, resolution, speak, names, ids, [], { pass }) : ch.create(name, resolution, speak, names, ids), devices); if (signedIn && supabase) void supabase.rpc("note_chamber_started", { label: name, procedure: PROC_LABEL[proc] }); }}>
           <div className={s.two}>

@@ -79,7 +79,7 @@ export default function Announcements({ ctx }: { ctx: ListingCtx }) {
       {list === "error" ? <p className={m.note}>Couldn&rsquo;t load the announcements. Try again in a moment.</p>
         : list === null ? <p className={m.note}>Loading…</p>
         : list.length === 0 ? (
-          <div className={`${bd.empty} ${m.empty}`}><Placard /><p className={bd.emptyTitle}>No announcements yet</p></div>
+          <div className={`${bd.empty} ${m.empty}`}><Placard /><p className={bd.emptyTitle}>No <em>announcements</em> yet</p></div>
         ) : (
           <ul className={h.rows}>
             {list.map((x) => (

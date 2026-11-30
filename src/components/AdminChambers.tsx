@@ -45,8 +45,7 @@ export default function AdminChambers({ chambers, error, say, reload, query }: {
   if (error) {
     return (
       <div className={s.empty}>
-        <p>The Committee Tools Aren&apos;t Set Up Yet</p>
-        <span>Apply database migration 0021 (supabase/migrations/0021_admin_chambers_audit.sql), then reload this page.</span>
+        <p>The <em>Committee Tools</em> Aren&apos;t Set Up Yet</p>
       </div>
     );
   }
@@ -55,12 +54,11 @@ export default function AdminChambers({ chambers, error, say, reload, query }: {
   if (chambers.length === 0) {
     return (
       <div className={s.empty}>
-        <p>No Shared Committees</p>
-        <span>Committees show here once a chair shares them. A committee only saved in someone&apos;s browser can&apos;t be seen.</span>
+        <p>No <em>Shared Committees</em></p>
       </div>
     );
   }
-  if (shown.length === 0) return <div className={s.empty}><p>No Matches</p><span>Try a different word.</span></div>;
+  if (shown.length === 0) return <div className={s.empty}><p>No <em>Matches</em></p></div>;
 
   const state = async (id: string) => {
     if (raw[id]) return raw[id];
@@ -290,7 +288,7 @@ function Inside({ x, say, reload, enter, download, copyId, raw }: {
 
       <section className={c.card} aria-label="Join Code">
         <h3 className={c.cardTitle}>Join Code</h3>
-        {code ? <CodeBoxes code={code} label="Join code" /> : <div className={board.empty}><Gavel /><p className={board.emptyTitle}>No join code yet</p><p className="muted">Chairs can only be added by email.</p></div>}
+        {code ? <CodeBoxes code={code} label="Join code" /> : <div className={board.empty}><Gavel /><p className={board.emptyTitle}>No <em>join code</em> yet</p></div>}
         <div className={c.btnGrid}>
           {code && <button type="button" className="button secondary" onClick={() => copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>Copy Link</button>}
           <button type="button" className="button secondary" disabled={busy} onClick={() => void codeDo("new")}>{code ? "New Code" : "Make a Join Code"}</button>
@@ -300,7 +298,7 @@ function Inside({ x, say, reload, enter, download, copyId, raw }: {
 
       <section className={c.card} aria-label="Recent Activity">
         <h3 className={c.cardTitle}>Recent Activity</h3>
-        {(x.summary.log ?? []).length === 0 ? <div className={board.empty}><Gavel /><p className={board.emptyTitle}>No activity yet</p><p className="muted">What happens in this committee shows here.</p></div> : (
+        {(x.summary.log ?? []).length === 0 ? <div className={board.empty}><Gavel /><p className={board.emptyTitle}>No <em>activity</em> yet</p></div> : (
           <ol className={c.log}>{(x.summary.log ?? []).map((l, i) => <li key={i}><time>{stamp(l.at)}</time><span>{l.text}</span></li>)}</ol>
         )}
       </section>

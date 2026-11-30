@@ -814,7 +814,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   // In a listing's workspace: only the form, which the workspace frames.
   if (listing) {
     if (editing === null) return <div className="skelWrap"><FormSkeleton fields={6} width={600} grid /></div>;
-    if (!edit) return <div className={board.empty}><Placard /><p className={board.emptyTitle}>This listing can&rsquo;t be edited</p><p className="muted">Only the people who run it can change it.</p></div>;
+    if (!edit) return <div className={board.empty}><Placard /><p className={board.emptyTitle}>This listing can&rsquo;t be <em>edited</em></p></div>;
     return form;
   }
 
@@ -829,21 +829,15 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   // The whole loading state waits a beat before showing, so a session that arrives quickly replaces it unseen.
   if (!ready) return <div className="skelWrap">{page(band, <FormSkeleton fields={6} width={600} grid />)}</div>;
   if (!session) {
-    return page(band, <SignInGate title="Log in to" accent="list a conference" text="Listings are sent from a free Collex account, so you can edit yours and see where it stands." />);
+    return page(band, <SignInGate title="Log in to" accent="list a conference" />);
   }
   if (sent) {
     return (
       <div className={`${auth.body} ${lf.sentWrap}`}>
-        <NoticePanel as="h1" title="Sent for review" role="status" actions={<>
+        <NoticePanel as="h1" title="Sent for" accent="review" role="status" actions={<>
           <Link href="/listings" className="button lg">See Its Status</Link>
           <button className="button secondary lg" onClick={() => { setSent(false); setStarted(false); setPv(EMPTY_PV); setThumbOpen(false); setStep(0); setFurthest(0); setDir(undefined); setCommittees([]); setStray([]); setSecretariat(secretariatRows()); setRoles([]); setKeyDates(keyDateRows()); setSchedule([]); }}>List another</button>
-        </>}>
-          <ol className={`t-stagger ${s.next} ${lf.noticeList}`}>
-            {["The Collex team reviews it.", "Once approved, it gets its own page and joins the calendar.", "Its status shows on Your conferences the whole time."].map((line, i) => (
-              <li key={line} style={{ "--i": i } as React.CSSProperties}>{line}</li>
-            ))}
-          </ol>
-        </NoticePanel>
+        </>} />
       </div>
     );
   }
@@ -862,16 +856,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
       {started ? <div className={lf.wiz}>{form}</div> : (
         // The start card, alone in the middle of the page: what the steps cover, then the one button that begins them.
         <div className={lf.startWrap}>
-          <NoticePanel title="List your conference" actions={<button type="button" className="button lg block" onClick={start}>List Your Conference</button>}>
-            <ol className={lf.parts}>
-              {WIZ.map((w, i) => (
-                <li key={w.id}>
-                  <span className={lf.partNum} aria-hidden="true">{i + 1}</span>
-                  <span><strong>{w.label}</strong> <span className={lf.partWhat}>{w.what}</span></span>
-                </li>
-              ))}
-            </ol>
-          </NoticePanel>
+          <NoticePanel title="List your" accent="conference" actions={<button type="button" className="button lg block" onClick={start}>List Your Conference</button>} />
         </div>
       )}
       {toast.node}
@@ -881,12 +866,11 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
 
 // The shared Notice panel (globe, title, actions), with room between the title and the buttons for a short list. Takes the
 // look from Notice.module.css, so it follows whatever the sign-in gates and empty states do.
-function NoticePanel({ title, as: H = "h2", role, actions, children }: { title: string; as?: "h1" | "h2"; role?: string; actions: React.ReactNode; children: React.ReactNode }) {
+function NoticePanel({ title, accent, as: H = "h2", role, actions }: { title: string; accent: string; as?: "h1" | "h2"; role?: string; actions: React.ReactNode }) {
   return (
-    <section className={`t-reveal ${n.gate}`} aria-label={title} role={role}>
+    <section className={`t-reveal ${n.gate}`} aria-label={`${title} ${accent}`} role={role}>
       <Globe />
-      <H className={n.title}>{title}</H>
-      {children}
+      <H className={n.title}>{title} <em>{accent}</em></H>
       <div className={`btnStack ${n.actions}`}>{actions}</div>
     </section>
   );

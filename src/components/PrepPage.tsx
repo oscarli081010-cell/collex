@@ -96,7 +96,7 @@ export default function PrepPage() {
     return (
       <>
         <PageBand title="Prepare" accent="for your committee" />
-        <SignInGate title="Log in to" accent="prepare" text="Your preparation page uses your allocation, so it needs your account." next={`/prepare${id ? `?app=${encodeURIComponent(id)}` : ""}`} />
+        <SignInGate title="Log in to" accent="prepare" next={`/prepare${id ? `?app=${encodeURIComponent(id)}` : ""}`} />
       </>
     );
   }
@@ -106,8 +106,7 @@ export default function PrepPage() {
         <PageBand title="Prepare" accent="for your committee" />
         <div className={board.empty}>
           <Placard />
-          <p className={board.emptyTitle}>No allocation here</p>
-          <p className="muted">This page opens from an accepted place under My allocation on your account.</p>
+          <p className={board.emptyTitle}>No <em>allocation</em> here</p>
           <Link href="/account#conferences" className="button secondary">See My Allocation</Link>
         </div>
       </>

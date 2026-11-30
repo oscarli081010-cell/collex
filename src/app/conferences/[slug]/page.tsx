@@ -107,8 +107,7 @@ function Nothing({ what }: { what: string }) {
   return (
     <div className={board.empty}>
       <Placard />
-      <p className={board.emptyTitle}>No {what} yet</p>
-      <p className="muted">The {what} will appear here once announced.</p>
+      <p className={board.emptyTitle}>No <em>{what}</em> yet</p>
     </div>
   );
 }

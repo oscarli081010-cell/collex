@@ -19,7 +19,7 @@ export default function GuidesPage() {
       <div className={s.wrap}>
         {GROUPS.map((g) => (
           <section key={g} aria-labelledby={`g-${g}`}>
-            <h2 id={`g-${g}`} className={s.group}>For {g}</h2>
+            <h2 id={`g-${g}`} className={s.group}>For <em>{g}</em></h2>
             <div className={s.grid}>
               {GUIDES.filter((x) => x.for === g).map((x) => (
                 <Link key={x.slug} href={`/guides/${x.slug}`} className={`panel ${s.card}`}>

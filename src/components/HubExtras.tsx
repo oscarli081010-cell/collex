@@ -172,7 +172,7 @@ export function DelegateRecord({ id }: { id: string }) {
     return (
       <main id="top" className="container">
         <PageBand title="No record" accent="here" />
-        <div className={board.empty}><Placard /><p className={board.emptyTitle}>This record is private or doesn&rsquo;t exist.</p><p className="muted">If it is yours, check that you have shared it, or that the link is right.</p><Link href="/conferences" className="button secondary">See the Conferences</Link></div>
+        <div className={board.empty}><Placard /><p className={board.emptyTitle}>This record is <em>private</em> or doesn&rsquo;t exist.</p><Link href="/conferences" className="button secondary">See the Conferences</Link></div>
       </main>
     );
   }
@@ -184,7 +184,7 @@ export function DelegateRecord({ id }: { id: string }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 20 }}>
         <section className={`panel ${h.card}`} aria-labelledby="rec-c">
           <div className={h.head}><h2 id="rec-c" className={h.h2}>Conferences</h2></div>
-          {rec.conferences.length === 0 ? <div className={board.empty}><Placard /><p className={board.emptyTitle}>No conferences yet</p><p className="muted">Conferences you run or take part in show here.</p></div> : (
+          {rec.conferences.length === 0 ? <div className={board.empty}><Placard /><p className={board.emptyTitle}>No <em>conferences</em> yet</p></div> : (
             <ul className={h.rows}>
               {rec.conferences.map((c, i) => (
                 <li key={i}>

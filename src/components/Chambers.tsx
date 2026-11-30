@@ -162,7 +162,7 @@ export default function Chambers() {
     return (
       <main id="top" className="container">
         <PageBand title="Committees" />
-        <SignInGate title="Log in to" accent="open this committee" text="Shared committees are for the chairs who were added to them. Log in with the account they added." />
+        <SignInGate title="Log in to" accent="open this committee" />
       </main>
     );
   }
@@ -172,8 +172,7 @@ export default function Chambers() {
         {/* The standard empty box: the drawing, a serif title, a muted line and the way on. */}
         <div className={`${board.empty} ${s.gate}`}>
           <Gavel />
-          <h1 className={board.emptyTitle}>This committee isn’t shared with you</h1>
-          <p className="muted">Ask the person who runs it to add the email on your Collex account.</p>
+          <h1 className={board.emptyTitle}>This committee isn’t <em>shared with you</em></h1>
           <Link href="/chambers?tab=yours" className="button">Your Committees</Link>
         </div>
       </main>

@@ -259,8 +259,7 @@ export function AmendmentQueue({ c, act }: { c: Chamber; act: Act }) {
       {!live && waiting.length === 0 && (
         <div className={`${board.empty} ${s.emptyCard}`}>
           <Placard />
-          <p className={board.emptyTitle}>No Amendments Right Now</p>
-          <p className="muted">Each one added waits here until the chair entertains it.</p>
+          <p className={board.emptyTitle}>No <em>Amendments</em> Right Now</p>
         </div>
       )}
       {(live || waiting.length > 0) && (

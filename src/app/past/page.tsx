@@ -32,8 +32,7 @@ export default async function PastPage() {
       {past.length === 0 ? (
         <div className={s.empty} style={{ marginTop: 32 }}>
           <Placard />
-          <p className={s.emptyTitle}>Nothing has finished yet</p>
-          <p className="muted">Once a listed conference&rsquo;s last day passes, it moves here.</p>
+          <p className={s.emptyTitle}>Nothing has <em>finished</em> yet</p>
           <Link href="/conferences" className="button secondary">See What&rsquo;s Coming Up</Link>
         </div>
       ) : [...years].map(([year, list]) => (

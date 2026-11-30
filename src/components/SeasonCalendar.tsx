@@ -142,7 +142,7 @@ export default function SeasonCalendar() {
         </h2>
         {listed.length === 0 ? (
           <div key={`${y}-${m}-${mode}`} className={`t-reveal ${board.empty}`}>
-            <p className={board.emptyTitle}>Nothing on in {mode === "year" ? y : MONTHS[m]}.</p>
+            <p className={board.emptyTitle}>Nothing on in <em>{mode === "year" ? y : MONTHS[m]}</em>.</p>
             {next && <Link href={`/conferences/${next.slug}`} className="link">The next conference is on {nextWhen} →</Link>}
             <Link href="/list" className="button secondary">List a Conference</Link>
           </div>

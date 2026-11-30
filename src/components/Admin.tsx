@@ -134,8 +134,8 @@ export default function Admin() {
       <>
         <PageBand title="Admin" />
         {session
-          ? <SignInGate title="Admins" accent="only" text="Your account doesn’t have admin access."><Link href="/" className="button secondary lg">Back to Home</Link></SignInGate>
-          : <SignInGate title="Log in to" accent="open Admin" text="Admin is for the Collex team, from an admin account." />}
+          ? <SignInGate title="Admins" accent="only"><Link href="/" className="button secondary lg">Back to Home</Link></SignInGate>
+          : <SignInGate title="Log in to" accent="open Admin" />}
       </>
     );
   }
@@ -249,7 +249,7 @@ export default function Admin() {
   const goLog = (n: number) => { setLogPage(n); document.getElementById("audit-list")?.scrollIntoView({ block: "start", behavior: "smooth" }); };
   const searching = Boolean(q) || (tab === "Conferences" && statusFilter !== "any") || (tab === "Reports" && reportFilter !== "open");
   const clearSearch = () => { setFind((f) => ({ ...f, [tab]: "" })); if (tab === "Conferences") setStatusFilter("any"); if (tab === "Reports") setReportFilter("open"); };
-  const noMatches = <Empty title="No matches" body="Try a different word, or clear the search."><button className="button secondary" onClick={clearSearch}>Clear Search</button></Empty>;
+  const noMatches = <Empty title={<>No <em>matches</em></>}><button className="button secondary" onClick={clearSearch}>Clear Search</button></Empty>;
   const searchFor: Partial<Record<Tab, string>> = { Conferences: "Search by name, host, venue or status", Reports: "Search by listing, reason or message", Committees: "Search by name, owner or where it is", Users: "Search by name, email or school", Errors: "Search by message or page", "Audit Log": "Search by who, action or what" };
 
   return (
@@ -304,7 +304,7 @@ export default function Admin() {
           )}
           {tab === "Review" && <AdminClaims say={say} />}
           {tab === "Review" && (pending.length === 0 ? (
-            <Empty title="Nothing to" accent="review yet" body="New listings land here for approval." />
+            <Empty title={<>Nothing to <em>review</em> yet</>} />
           ) : (
             <div className={`t-stagger ${s.stack}`}>
               {pending.map((r, i) => <ReviewCard key={r.id} r={r} i={i} picked={sel.includes(r.id)} onPick={() => toggle(r.id)} onApprove={(verified) => setStatus(r, "published", "", verified)} onReject={(note) => setStatus(r, "rejected", note)} />)}
@@ -312,7 +312,7 @@ export default function Admin() {
           ))}
 
           {tab === "Conferences" && (others.length === 0 ? (
-            <Empty title="No conferences" accent="yet" body="Approved, rejected and taken-down listings show here." />
+            <Empty title={<>No <em>conferences</em> yet</>} />
           ) : shownConfs.length === 0 ? noMatches : (
             <div className={s.tableWrap}>
               <table className={s.table}>
@@ -353,9 +353,9 @@ export default function Admin() {
           ))}
 
           {tab === "Reports" && ((reports ?? []).length === 0 ? (
-            <Empty title="No reports" accent="yet" body="When someone reports a problem with a listing, it lands here." />
+            <Empty title={<>No <em>reports</em> yet</>} />
           ) : shownReports.length === 0 ? (
-            <Empty title={q ? "No matches" : reportFilter === "open" ? "No open reports" : "No reports here"} body={q ? "Try a different word, or clear the search." : reportFilter === "open" ? "Every report has been dealt with." : "No reports match."}>
+            <Empty title={q ? <>No <em>matches</em></> : reportFilter === "open" ? <>No <em>open</em> reports</> : <>No <em>reports</em> here</>}>
               {(q || reportFilter !== "open") && <button className="button secondary" onClick={clearSearch}>Show Open Reports</button>}
             </Empty>
           ) : (
@@ -426,7 +426,7 @@ export default function Admin() {
           ))}
 
           {tab === "Audit Log" && (log!.length === 0 ? (
-            <Empty title="No activity" accent="yet" body="Every new account, listing, committee, approval and access change is recorded here." />
+            <Empty title={<>No <em>activity</em> yet</>} />
           ) : shownLog.length === 0 ? noMatches : (
             <>
               <div className={`panel ${s.logBox}`}>
@@ -525,12 +525,11 @@ export default function Admin() {
   );
 }
 
-function Empty({ title, accent, body, children }: { title: string; accent?: string; body: string; children?: React.ReactNode }) {
+function Empty({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className={s.empty}>
       <Placard />
-      <p>{title}{accent && <> <em>{accent}</em></>}</p>
-      <span>{body}</span>
+      <p>{title}</p>
       {children}
     </div>
   );

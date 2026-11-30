@@ -110,7 +110,7 @@ export default function Registrations({ ctx }: { ctx: ListingCtx }) {
       {rows === "error" ? <p className={s.note}>Couldn&rsquo;t load the registrations. Try again in a moment.</p>
         : rows === null ? <p className={s.note}>Loading…</p>
         : list.length === 0 ? (
-          <div className={`${board.empty} ${s.empty}`}><Placard /><p className={board.emptyTitle}>No registrations yet</p><p className="muted">{on ? "They appear here as schools send them." : "Turn this on to take registrations on Collex."}</p></div>
+          <div className={`${board.empty} ${s.empty}`}><Placard /><p className={board.emptyTitle}>No <em>registrations</em> yet</p></div>
         ) : (
           <>
             <div ref={tabsRef} className={`${adm.tabs} ${s.tabsFit}`} role="tablist" aria-label="Show registrations">

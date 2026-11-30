@@ -34,7 +34,7 @@ export default function Workspace({ tab, id }: { tab: TabDef; id: string | null 
   if (!ready || (id && session && data === undefined)) return <div className="skelWrap">{gate({ title: title.title, accent: title.accent }, <ActivitySkeleton />)}</div>;
   if (!session) {
     return gate({ title: title.title, accent: title.accent },
-      <SignInGate title="Log in to" accent="run your conference" text="A conference is run from the Collex accounts of the people who list and help run it." />);
+      <SignInGate title="Log in to" accent="run your conference" />);
   }
   if (!id || !data || data === "missing") {
     return gate({

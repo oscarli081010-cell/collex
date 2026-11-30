@@ -41,7 +41,7 @@ function Log({ history, onUndo }: { history: Entry[] | null; onUndo: (e: Entry) 
     return { h, who, say, hay: `${who} ${say} ${h.note ?? ""} ${when(h.at)}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") };
   }), [history]);
   if (history === null) return <p className={s.note}>Couldn&rsquo;t load the history. Try again in a moment.</p>;
-  if (history.length === 0) return <div className={`${board.empty} ${m.empty}`}><Placard /><p className={board.emptyTitle}>Nothing recorded yet</p><p className="muted">Every change to the listing shows here.</p></div>;
+  if (history.length === 0) return <div className={`${board.empty} ${m.empty}`}><Placard /><p className={board.emptyTitle}>Nothing <em>recorded</em> yet</p></div>;
 
   const words = q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).filter(Boolean);
   const people = [...new Set(rows.map((r) => r.who))].sort();

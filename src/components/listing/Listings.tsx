@@ -93,7 +93,7 @@ export function ListingsPanel({ rows }: { rows: Listing[] | null }) {
 // "List a conference" at the end of the list, in the site's notice panel, the way the sign-in gates ask to log in.
 function AddListing({ first }: { first: boolean }) {
   return (
-    <Notice title="List a" accent="conference" text={first ? "Nothing listed yet. The Collex team reviews each listing before it goes live." : "The Collex team reviews each listing before it goes live."}>
+    <Notice title="List a" accent="conference">
       <Link href="/list" className="button lg">List a Conference</Link>
     </Notice>
   );
