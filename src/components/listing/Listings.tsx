@@ -85,15 +85,15 @@ export function ListingsPanel({ rows }: { rows: Listing[] | null }) {
           {shown.map((r) => <ListingCard key={r.c.id} c={r.c} status={r.status} note={r.note} coOrganiser={!r.mine} canEdit={r.canEdit} today={today} />)}
         </ul>
       )}
-      <AddListing first={rows.length === 0} />
+      {rows.length === 0 && <AddListing />}
     </section>
   );
 }
 
-// "List a conference" at the end of the list, in the site's notice panel, the way the sign-in gates ask to log in.
-function AddListing({ first }: { first: boolean }) {
+// Only when nothing is listed yet: the site's notice panel, with the one way to start.
+function AddListing() {
   return (
-    <Notice title="List a" accent="conference">
+    <Notice title="Nothing" accent="listed yet">
       <Link href="/list" className="button lg">List a Conference</Link>
     </Notice>
   );

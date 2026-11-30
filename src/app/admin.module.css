@@ -106,7 +106,7 @@
 }
 .empty::before { content: ""; width: 64px; height: 64px; margin-bottom: 10px; background: var(--accent); mask: var(--globe-mark) center / contain no-repeat; }
 .empty :global(.drawing) { display: none; }
-.empty p { max-width: 24ch; font-family: inherit; font-weight: 600; font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
+.empty p { max-width: 22ch; font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
 .empty p em { font-style: italic; color: var(--accent); }
 .empty span { max-width: 46ch; text-wrap: pretty; }
 .empty :global(.button) { margin-top: 16px; width: min(100%, 440px); }
@@ -144,29 +144,34 @@
 .reportMeta { font-size: 13px; }
 @media (max-width: 640px) { .report { grid-template-columns: auto minmax(0, 1fr); padding: 16px; } .report > .actions { grid-column: 1 / -1; justify-content: flex-start; } }
 
-/* The bar that appears when something is ticked: a floating card in the page's own colours (light or dark), with the
-   count on the left, a close button to clear it (or Escape), and the actions for what is ticked. */
+/* The bar that appears when something is ticked: the site's deep navy, like the toasts. The count, a close button
+   (or Escape), and the actions, all plain. */
 .bulk {
   position: fixed; left: 50%; bottom: 20px; z-index: 50; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 10px 8px 8px;
-  background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--ink);
-  border: 1px solid var(--line-strong); border-radius: 18px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 48px rgba(var(--shadow-rgb), 0.18), 0 4px 12px rgba(var(--shadow-rgb), 0.08);
-  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 8px;
+  background: radial-gradient(120% 140% at 50% 0%, var(--stage-2), transparent 70%), var(--stage); color: var(--stage-ink);
+  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px;
+  box-shadow: 0 14px 36px -8px rgba(12, 18, 38, 0.45), 0 2px 6px rgba(12, 18, 38, 0.2);
   animation: bulkIn var(--duration-fast) var(--ease-smooth-out) both;
 }
 @keyframes bulkIn { from { opacity: 0; transform: translate(-50%, 12px) scale(0.98); } }
-.bulkLead { display: flex; align-items: center; gap: 8px; flex: none; }
-.bulkLead :global(.iconbtn) { width: 36px; height: 36px; }
-.bulkCount { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
-.bulkCount b { flex: none; box-sizing: border-box; white-space: nowrap; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.bulkRule { flex: none; width: 1px; height: 24px; background: var(--line-strong); }
-.bulkActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.bulk :global(.button) { height: 38px; padding: 0 14px; font-size: 13.5px; }
-.bulk :global(.button[disabled]) { opacity: 0.5; }
-.bulk :global(.button).bulkDanger { color: var(--danger); }
-.bulk :global(.button).bulkDanger:hover { background: var(--danger-soft); border-color: var(--danger); }
-.bulk :global(.button).bulkDanger[data-armed] { background: var(--danger); border-color: var(--danger); color: #fff; }
+.bulkLead { display: flex; align-items: center; gap: 6px; flex: none; }
+.bulkLead :global(.iconbtn) { width: 36px; height: 36px; background: transparent; border-color: transparent; color: var(--stage-muted); }
+.bulkLead :global(.iconbtn):hover { background: rgba(255, 255, 255, 0.08); color: var(--stage-ink); }
+.bulkCount { padding-right: 4px; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--stage-muted); font-variant-numeric: tabular-nums; }
+.bulkCount b { font-weight: 600; color: var(--stage-ink); }
+.bulkRule { display: none; }
+.bulkActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.bulk :global(.button) { height: 38px; padding: 0 16px; font-size: 14px; border-radius: 10px; background: transparent; color: var(--stage-ink); border-color: rgba(255, 255, 255, 0.16); }
+.bulk :global(.button):hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); }
+.bulk :global(.button:not(.secondary)) { background: var(--stage-ink); color: var(--stage); border-color: var(--stage-ink); }
+.bulk :global(.button:not(.secondary)):hover { background: #fff; border-color: #fff; }
+.bulk :global(.button[disabled]) { opacity: 0.45; }
+.bulk :global(.button).bulkDanger { color: #ffb4ae; }
+.bulk :global(.button).bulkDanger:hover { background: rgba(255, 120, 110, 0.14); border-color: rgba(255, 140, 130, 0.5); }
+.bulk :global(.button).bulkDanger[data-armed] { background: #d9483b; border-color: #d9483b; color: #fff; }
+.bulk :global(.control) { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); color: var(--stage-ink); }
+.bulk :global(.control)::placeholder { color: var(--stage-muted); }
 .bulkForm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .bulkForm :global(.control) { width: min(320px, 60vw); height: 38px; }
 /* Room under the last row, so the bar never sits on top of it. */

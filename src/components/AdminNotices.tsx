@@ -120,14 +120,14 @@ export default function AdminNotices({ say }: { say: (t: string) => void }) {
           : <button type="button" className="button block" disabled={busy === "post"} onClick={() => void post()}>{busy === "post" ? "Posting…" : "Post to Home Page"}</button>}
       </section>
 
-      <section aria-labelledby="notice-list-h">
+      <section className={`panel ${n.compose}`} aria-labelledby="notice-list-h">
         <h2 id="notice-list-h" className={n.h}>All Announcements</h2>
         {list === "error" ? <p className="muted">Couldn&rsquo;t load the announcements. Try again in a moment.</p>
           : list === null ? <p className="muted">Loading…</p>
           : list.length === 0 ? (
-            <div className={s.empty}><Placard /><p>No <em>Announcements</em> Yet</p></div>
+            <div className={`${s.empty} ${n.flat}`}><Placard /><p>No <em>Announcements</em> Yet</p></div>
           ) : (
-            <ul className={`panel ${h.rows} ${n.list}`}>
+            <ul className={`${h.rows} ${n.list}`}>
               {list.map((x) => (
                 <li key={x.id} data-active={x.active || undefined}>
                   <span className={h.main}>

@@ -856,7 +856,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
       {started ? <div className={lf.wiz}>{form}</div> : (
         // The start card, alone in the middle of the page: what the steps cover, then the one button that begins them.
         <div className={lf.startWrap}>
-          <NoticePanel title="List your" accent="conference" actions={<button type="button" className="button lg block" onClick={start}>List Your Conference</button>} />
+          <NoticePanel title="Put yours on the" accent="calendar" actions={<button type="button" className="button lg block" onClick={start}>List Your Conference</button>} />
         </div>
       )}
       {toast.node}

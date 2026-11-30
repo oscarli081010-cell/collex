@@ -86,11 +86,12 @@ export default function AdminHealth() {
       </dl>
       </section>
 
+      <section className={`panel ${h.box}`}>
       <h2 className={h.heading}>Scheduled Jobs</h2>
       {data.cron.length === 0 ? (
-        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>scheduled jobs</em> found</p></div>
+        <div className={`${b.empty} ${h.flat}`}><Placard /><p className={b.emptyTitle}>No <em>scheduled jobs</em> found</p></div>
       ) : (
-        <div className={s.tableWrap}>
+        <div className={`${s.tableWrap} ${h.flush}`}>
           <table className={s.table}>
             <thead><tr><th>Job</th><th>Last Run</th><th>Result</th></tr></thead>
             <tbody>
@@ -105,6 +106,7 @@ export default function AdminHealth() {
           </table>
         </div>
       )}
+      </section>
 
       <section className={`panel ${h.box}`}>
       <h2 className={h.heading}>Last 30 Days</h2>
@@ -114,11 +116,12 @@ export default function AdminHealth() {
       </dl>
       </section>
 
+      <section className={`panel ${h.box}`}>
       <h2 className={h.heading}>Each Conference, Views to Check-in</h2>
       {data.funnel.length === 0 ? (
-        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>conferences</em> yet</p></div>
+        <div className={`${b.empty} ${h.flat}`}><Placard /><p className={b.emptyTitle}>No <em>conferences</em> yet</p></div>
       ) : (
-        <div className={s.tableWrap}>
+        <div className={`${s.tableWrap} ${h.flush}`}>
           <table className={s.table}>
             <thead><tr><th>Conference</th><th className={h.num}>Views</th><th className={h.num}>Applications</th><th className={h.num}>Accepted</th><th className={h.num}>Confirmed</th><th className={h.num}>Checked In</th></tr></thead>
             <tbody>
@@ -136,6 +139,7 @@ export default function AdminHealth() {
           </table>
         </div>
       )}
+      </section>
     </>
   );
 }

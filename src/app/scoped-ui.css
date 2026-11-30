@@ -500,7 +500,7 @@ a.row:active, button.row:active { background: var(--surface); }
 }
 .empty::before { content: ""; width: 64px; height: 64px; margin-bottom: 10px; background: var(--accent); mask: var(--globe-mark) center / contain no-repeat; }
 .empty .drawing { display: none; }
-.emptyTitle { max-width: 24ch; font-family: inherit; font-weight: 600; font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
+.emptyTitle { max-width: 22ch; font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
 .emptyTitle em { font-style: italic; color: var(--accent); }
 .empty p { max-width: 46ch; line-height: 1.5; text-wrap: pretty; }
 .empty .button { margin-top: 16px; width: min(100%, 440px); }

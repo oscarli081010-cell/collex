@@ -466,27 +466,27 @@ export default function Admin() {
           <div className={s.bulkActions}>
             {tab === "Review" && (rejecting ? (
               <form className={s.bulkForm} onSubmit={(e) => { e.preventDefault(); bulk("rejected", () => confStatus("rejected", rejectNote.trim())); }}>
-                <input className="control" placeholder="Reason, shown to each person" value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} aria-label="Reason for rejecting" autoFocus />
-                {bulkBusy ? <span className="tip" data-tip="Working on the last change" data-tip-align="start"><button className={`button ${s.bulkDanger}`} disabled data-armed>Reject {sel.length}</button></span>
-                  : <button className={`button ${s.bulkDanger}`} data-armed>Reject {sel.length}</button>}
+                <input className="control" placeholder="Reason" value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} aria-label="Reason for rejecting" autoFocus />
+                {bulkBusy ? <span className="tip" data-tip="Working on the last change" data-tip-align="start"><button className={`button ${s.bulkDanger}`} disabled data-armed>Reject</button></span>
+                  : <button className={`button ${s.bulkDanger}`} data-armed>Reject</button>}
                 <button type="button" className="button secondary" onClick={() => setRejecting(false)}>Back</button>
               </form>
             ) : (<>
-              <button className="button" disabled={bulkBusy} onClick={() => bulk("approved and live", () => confStatus("published"))}>Approve {sel.length}</button>
-              <button className={`button secondary ${s.bulkDanger}`} disabled={bulkBusy} onClick={() => setRejecting(true)}>Reject…</button>
+              <button className="button" disabled={bulkBusy} onClick={() => bulk("approved and live", () => confStatus("published"))}>Approve</button>
+              <button className={`button secondary ${s.bulkDanger}`} disabled={bulkBusy} onClick={() => setRejecting(true)}>Reject</button>
             </>))}
             {tab === "Conferences" && (<>
               <button className="button secondary" disabled={bulkBusy} onClick={() => bulk("published", () => confStatus("published"))}>Publish</button>
               <button className="button secondary" disabled={bulkBusy} onClick={() => bulk("taken down", () => confStatus("unpublished"))}>Take Down</button>
               <button className="button secondary" disabled={bulkBusy} onClick={() => bulk("verified", () => db().from("conferences").update({ verified: true }).in("id", sel))}>Verify</button>
               <button className="button secondary" disabled={bulkBusy} onClick={() => bulk("unverified", () => db().from("conferences").update({ verified: false }).in("id", sel))}>Unverify</button>
-              <button className={`button secondary ${s.bulkDanger}`} disabled={bulkBusy} onClick={() => askDelete(sel)}>Delete…</button>
+              <button className={`button secondary ${s.bulkDanger}`} disabled={bulkBusy} onClick={() => askDelete(sel)}>Delete</button>
             </>)}
             {tab === "Reports" && (<>
               <button className="button secondary" disabled={bulkBusy} onClick={() => bulk("resolved", () => db().from("reports").update({ status: "resolved", resolved_at: new Date().toISOString() }).in("id", reportIds), false)}>Resolve</button>
               <button className="button secondary" disabled={bulkBusy} onClick={() => bulk("reopened", () => db().from("reports").update({ status: "open", resolved_at: null }).in("id", reportIds), false)}>Reopen</button>
               <button className={`button secondary ${s.bulkDanger}`} data-armed={armed || undefined} disabled={bulkBusy} onClick={() => (armed ? bulk("deleted", () => db().from("reports").delete().in("id", reportIds), false) : setArmed(true))}>
-                {armed ? `Click Again to Delete ${sel.length}` : "Delete"}
+                {armed ? "Confirm" : "Delete"}
               </button>
             </>)}
           </div>
