@@ -1,7 +1,7 @@
 .card { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
 .cardHead { display: flex; flex-direction: column; gap: 6px; }
 .cardTitle { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.1; scroll-margin-top: 96px; }
-.note { font-size: 14px; padding: 12px 14px; border-radius: 10px; background: var(--wash); color: var(--muted); }
+.note { font-size: 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--panel); color: var(--muted); }
 
 /* The title with the on/off button beside it. */
 .cardTop { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }
@@ -25,7 +25,7 @@
 .regList { display: flex; flex-direction: column; gap: 10px; }
 .reg {
   display: flex; align-items: center; justify-content: space-between; gap: 16px 20px; flex-wrap: wrap;
-  padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  padding: 16px 18px; border: 0; border-radius: var(--radius); background: var(--panel);
 }
 .reg[data-status="accepted"] { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
 .reg[data-status="declined"] { opacity: 0.7; }

@@ -64,7 +64,7 @@
 .reviewHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
 .reviewTitle { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.1; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-.facts > div { padding: 10px 12px; border-radius: 8px; background: var(--wash); font-size: 14px; }
+.facts > div { padding: 8px 12px; border-radius: 0; background: transparent; border-left: 1px solid var(--line-strong); font-size: 14px; }
 .facts dt { font-size: 12px; color: var(--muted); }
 .facts dd { font-weight: 500; overflow-wrap: anywhere; }
 .overview { max-width: 70ch; }
@@ -78,14 +78,17 @@
 .dangerSolid:hover { background: var(--danger-hover); border-color: var(--danger-hover); }
 
 /* Tables */
-.tableWrap { border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; background: var(--panel); }
-.table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.table th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--muted); padding: 12px 18px; background: var(--wash); }
-.table td { padding: 16px 18px; border-top: 1px solid var(--line); vertical-align: middle; }
+.tableWrap { overflow-x: auto; }
+/* An open ruled list: the head over a dark rule, hairlines between the rows, no box around it. */
+.table { width: 100%; border-collapse: collapse; font-size: 14px; border-bottom: 1px solid var(--line); }
+.table th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--muted); padding: 0 14px 10px; border-bottom: 1px solid var(--ink); }
+.table td { padding: 16px 14px; border-top: 1px solid var(--line); vertical-align: middle; }
+.table th:first-child, .table td:first-child { padding-left: 4px; }
+.table th:last-child, .table td:last-child { padding-right: 4px; }
 .table td strong { display: block; font-weight: 500; }
 .table td small { color: var(--muted); font-size: 12.5px; }
 .table tbody tr { transition: background-color var(--duration-quick); }
-.table tbody tr:hover { background: var(--row-hover); }
+.table tbody tr:hover { background: var(--wash); }
 .right { text-align: right !important; }
 
 /* Audit log */
@@ -96,15 +99,15 @@
 .searchBar > select { width: 170px; }
 .searchCount { font-size: 13.5px; min-width: 64px; }
 
-/* Nothing here: the same panel as Notice.tsx (the sign-in gates), the heading in a <p>, the line in a <span>. */
+/* Nothing here: the same open band as board.module.css's .empty, the heading in a <p>, the line in a <span>. */
 .empty {
-  width: 100%; max-width: 760px; margin-inline: auto; overflow: clip;
-  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
-  padding: clamp(40px, 6vw, 72px) clamp(22px, 4vw, 48px); border: 1px solid var(--line); border-radius: 20px;
-  background: radial-gradient(60% 70% at 50% 0%, var(--accent-soft), transparent 72%), var(--panel);
+  width: 100%; overflow: clip;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+  padding: clamp(32px, 5vw, 56px) clamp(16px, 3vw, 32px); border: 0; border-block: 1px solid var(--line-strong); border-radius: 0;
+  background: transparent;
   color: var(--muted); font-size: 15px; line-height: 1.5;
 }
-.empty::before { content: ""; width: 64px; height: 64px; margin-bottom: 10px; background: var(--accent); mask: var(--globe-mark) center / contain no-repeat; }
+.empty::before { content: ""; width: 40px; height: 40px; margin-bottom: 6px; background: var(--accent); mask: var(--globe-mark) center / contain no-repeat; }
 .empty :global(.drawing) { display: none; }
 .empty p { max-width: 22ch; font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
 .empty p em { font-style: italic; color: var(--accent); }
@@ -117,7 +120,7 @@
 }
 
 /* The cover photo a listing was sent with, so it can be checked before it goes live. */
-.reviewCover { width: 100%; aspect-ratio: 16 / 5; object-fit: cover; border-radius: 12px; background: var(--wash); }
+.reviewCover { width: 100%; aspect-ratio: 16 / 5; object-fit: cover; border-radius: var(--radius); background: var(--panel); }
 .actions :global(.iconbtn) { width: 36px; height: 36px; }
 @media (pointer: coarse) { .actions :global(.iconbtn) { width: 44px; height: 44px; } }
 

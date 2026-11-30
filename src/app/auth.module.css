@@ -85,7 +85,7 @@ a.listingName:hover { color: var(--accent); }
 .listingMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--muted); }
 /* An invite to help run a listing: the details, then Decline and Accept as an equal pair across the card. */
 .inviteList { display: flex; flex-direction: column; gap: 12px; }
-.invite { display: flex; flex-direction: column; gap: 18px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--wash); }
+.invite { display: flex; flex-direction: column; gap: 18px; padding: 22px; border: 0; border-radius: var(--radius); background: var(--wash); }
 .inviteActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .inviteActions .button { height: 46px; width: 100%; gap: 8px; }
 .invite :global(.button.secondary) { background: var(--panel); }
@@ -103,12 +103,12 @@ a.listingName:hover { color: var(--accent); }
   display: flex; flex-direction: column; gap: 18px; padding: 22px;
   transition: border-color var(--duration-quick);
 }
-.listing:hover { border-color: var(--line-strong); }
+
 .listingTop { display: flex; align-items: center; gap: 14px; }
 .listingTop { flex-wrap: wrap; }
 .listingTop .listingMain { flex: 1 1 160px; }
 .listingThumb {
-  flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 12px; overflow: hidden;
+  flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: var(--radius); overflow: hidden;
   background: var(--accent-soft); color: var(--accent);
 }
 .listingThumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -118,7 +118,7 @@ a.listingName:hover { color: var(--accent); }
 .listingButtons { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .listingButtons :global(.button) { height: 46px; gap: 8px; width: 100%; }
 @media (pointer: coarse) { .listingButtons :global(.button) { height: 48px; } }
-.listingNote { font-size: 13.5px; padding: 10px 12px; border-radius: 8px; background: var(--wash); color: var(--muted); }
+.listingNote { font-size: 13.5px; padding: 10px 12px; border-radius: var(--radius); background: var(--panel); color: var(--muted); }
 .listingNote[data-tone="danger"] { background: var(--danger-soft); color: var(--danger); }
 .listingButtons :global(.tip) { display: flex; }
 .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; }

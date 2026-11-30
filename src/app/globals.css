@@ -34,7 +34,7 @@
   --margin: clamp(20px, 4vw, 56px);
   --max: 1280px;
   --space-section: clamp(40px, 5vw, 64px);
-  --radius: 10px;
+  --radius: 4px; /* preview: square-ish corners; content is grouped by rules and fields, not rounded boxes */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* The home page's dark navy band, also the site footer: deep navy with a lighter glow at the top. */
@@ -166,16 +166,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 42px; padding: 0 18px;
-  background: var(--ink); color: var(--on-ink);
-  border: 1px solid var(--ink); border-radius: 8px;
+  background: var(--accent); color: var(--on-accent);
+  border: 1px solid var(--accent); border-radius: 6px;
   font-size: 14px; font-weight: 500; white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--duration-quick) var(--ease-smooth-out), border-color var(--duration-quick) var(--ease-smooth-out), color var(--duration-quick) var(--ease-smooth-out), transform var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick) var(--ease-smooth-out);
 }
-.button:hover { background: var(--ink-hover); border-color: var(--ink-hover); }
+.button:hover { background: color-mix(in oklab, var(--accent) 86%, var(--ink)); border-color: color-mix(in oklab, var(--accent) 86%, var(--ink)); }
 .button:active { transform: scale(0.97); }
-.button.secondary { background: var(--panel); color: var(--ink); border-color: var(--line-strong); }
-.button.secondary:hover { background: var(--surface); }
+.button.secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.button.secondary:hover { background: var(--wash); border-color: var(--accent); }
 .button.lg { height: 46px; padding: 0 20px; font-size: 15px; }
 /* A one-off button fills the box it sits in, instead of floating at one side. */
 .button.block { width: 100%; }
@@ -197,8 +197,30 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* The size of the big countdown pill beside it, on a conference's own page. */
 .badge.lg { height: 32px; padding: 0 14px; gap: 8px; font-size: 14px; }
 
-/* Panels */
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+/* Panels: a washed-blue field that groups what's inside it, with no outline. Lists and tables sit open on the paper,
+   between hairline rules; the deep navy (.stage) is kept for the moments that ask for an action. */
+.panel { background: var(--wash); border: 0; border-radius: var(--radius); }
+
+/* The stage: the footer's deep navy, for the few moments that ask something of the visitor (signing in, listing a
+   conference, subscribing). Everything inside reads its colours from these tokens, so buttons, links, rules and the
+   italic accents turn over on their own. Notice.module.css, the conference page's apply band and the .callout share it. */
+.stage, .callout {
+  --ink: var(--stage-ink); --muted: var(--stage-muted); --faint: var(--stage-muted);
+  --line: var(--stage-line); --line-strong: rgba(255, 255, 255, 0.24); --control-line: rgba(255, 255, 255, 0.3);
+  --panel: rgba(255, 255, 255, 0.06); --wash: rgba(255, 255, 255, 0.05); --surface: rgba(255, 255, 255, 0.09); --surface-2: rgba(255, 255, 255, 0.14);
+  --disabled: rgba(255, 255, 255, 0.1); --row-hover: rgba(255, 255, 255, 0.04);
+  --accent: var(--stage-accent); --accent-soft: rgba(169, 189, 240, 0.16); --on-accent: var(--stage); --on-ink: var(--stage); --ink-hover: #ffffff;
+  background: radial-gradient(70% 90% at 50% 0%, var(--stage-2), transparent 75%), var(--stage);
+  color: var(--ink); border: 0; border-radius: var(--radius);
+}
+/* On the stage the main button is the paper colour with navy writing, like the top bar's. */
+.stage .button:not(.secondary):not([disabled]), .callout .button:not(.secondary):not([disabled]) { background: var(--stage-ink); border-color: var(--stage-ink); color: var(--stage); }
+.stage .button:not(.secondary):not([disabled]):hover, .callout .button:not(.secondary):not([disabled]):hover { background: #ffffff; border-color: #ffffff; }
+.stage .button.secondary:hover, .callout .button.secondary:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--stage-ink); }
+
+/* A section heading on the paper: the serif title over a hairline with a short navy lead, the same mark as the page band. */
+.ruleHead { position: relative; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line-strong); }
+.ruleHead::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 40px; height: 2px; background: var(--accent); }
 
 /* Form controls */
 .field { display: flex; flex-direction: column; gap: 6px; }
@@ -206,7 +228,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field small { color: var(--muted); font-size: 12.5px; }
 .control {
   height: 44px; padding: 0 14px; width: 100%;
-  background: var(--panel); border: 1px solid var(--control-line); border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--control-line); border-radius: 4px;
   font-size: 14px; color: var(--ink);
   transition: border-color var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick) var(--ease-smooth-out);
 }
@@ -236,7 +258,7 @@ select.control {
 .selectBtn[data-empty] .selectText { color: var(--faint); }
 .selectMenu {
   position: fixed; z-index: 25; margin: 0; padding: 6px; list-style: none; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: 6px;
   box-shadow: 0 14px 36px -12px rgba(var(--shadow-rgb), 0.38), 0 2px 6px rgba(var(--shadow-rgb), 0.08);
   animation: selectIn var(--duration-quick) var(--ease-smooth-out);
 }
@@ -290,7 +312,7 @@ select.control {
 .navDrop {
   position: absolute; top: calc(100% + 30px); left: 0; z-index: 40; min-width: 208px;
   display: flex; flex-direction: column; gap: 1px; padding: 6px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--ink);
   box-shadow: 0 14px 34px -10px rgba(var(--shadow-rgb), 0.18);
 }
 /* It eases down a few pixels as it fades in, rather than scaling. */
@@ -452,11 +474,15 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }
    calendar and for listing a conference, so every box like this looks the same. */
 .callout {
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 24px;
-  padding: clamp(32px, 5vw, 56px) clamp(20px, 4vw, 48px); border: 1px solid var(--line); border-radius: 20px;
-  background: radial-gradient(70% 120% at 50% 0%, var(--accent-soft), transparent 72%), var(--panel);
+  padding: clamp(40px, 6vw, 72px) clamp(20px, 4vw, 48px); position: relative; isolation: isolate; overflow: clip;
+}
+/* The footer's globe, faint behind the words. */
+.callout::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(720px, 120%); aspect-ratio: 1; translate: -50% -42%;
+  background: var(--stage-ink); opacity: 0.07; mask: var(--globe) center / contain no-repeat; pointer-events: none;
 }
 .calloutIcon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
-.calloutTitle { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; letter-spacing: -0.01em; }
+.calloutTitle { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; letter-spacing: -0.01em; }
 .calloutText { max-width: 52ch; color: var(--muted); margin-top: -12px; }
 .calloutActions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; width: min(100%, 560px); }
 .calloutActions .button { height: 48px; font-size: 15px; }

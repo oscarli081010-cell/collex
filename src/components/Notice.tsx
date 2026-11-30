@@ -13,7 +13,7 @@ type Props = {
 // nothing here yet. The home page's globe, a serif heading with its italic words, one line, and the actions.
 export default function Notice({ title, accent, children, as: H = "h2" }: Props) {
   return (
-    <section className={`t-reveal ${s.gate}`} aria-label={accent ? `${title} ${accent}` : title}>
+    <section className={`t-reveal stage ${s.gate}`} aria-label={accent ? `${title} ${accent}` : title}>
       <Globe />
       <H className={s.title}>{title}{accent && <> <em>{accent}</em></>}</H>
       {children && <div className={`btnStack ${s.actions}`}>{children}</div>}

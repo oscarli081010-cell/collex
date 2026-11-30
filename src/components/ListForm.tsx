@@ -868,7 +868,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
 // look from Notice.module.css, so it follows whatever the sign-in gates and empty states do.
 function NoticePanel({ title, accent, as: H = "h2", role, actions }: { title: string; accent: string; as?: "h1" | "h2"; role?: string; actions: React.ReactNode }) {
   return (
-    <section className={`t-reveal ${n.gate}`} aria-label={`${title} ${accent}`} role={role}>
+    <section className={`t-reveal stage ${n.gate}`} aria-label={`${title} ${accent}`} role={role}>
       <Globe />
       <H className={n.title}>{title} <em>{accent}</em></H>
       <div className={`btnStack ${n.actions}`}>{actions}</div>
