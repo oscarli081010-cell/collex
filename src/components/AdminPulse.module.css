@@ -4,7 +4,7 @@
 .chartWrap { margin-bottom: 28px; }
 .bar { cursor: default; }
 .page { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
+.num.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* Clear the Errors, at the right end of the admin search bar; the search takes the rest of the row. */
 .clear { width: auto; flex: none; margin-left: auto; }
 @media (max-width: 640px) { .clear { width: 100%; } }

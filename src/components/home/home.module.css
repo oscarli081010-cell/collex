@@ -217,7 +217,7 @@
 .stagePhone { position: absolute; right: 2%; bottom: 4%; width: 19%; }
 
 /* ---------- Statement ---------- */
-/* The page holds still while the words light up one after another; the two old hunting grounds are then struck out. */
+/* The page holds still while the words light up one after another; the two old hunting grounds are struck out as it moves on. */
 .statement { padding-block: clamp(120px, 16vw, 220px) 0; view-timeline: --st block; }
 .statementText {
   max-width: 23ch; margin: 0 auto; text-align: center;
@@ -418,7 +418,7 @@
     .stageLid { animation: lidOpen linear both; animation-timeline: --stage; animation-range: cover 0% cover 46%; }
     .stagePhone { animation: phoneUp linear both; animation-timeline: --stage; animation-range: cover 0% cover 50%; }
     /* The statement holds the screen while it lights up (each word's range is set on the word itself). */
-    .statement { height: 190svh; padding: 0; }
+    .statement { height: 170svh; padding: 0; }
     .statementHold { position: sticky; top: var(--topbar-h, 72px); height: calc(100svh - var(--topbar-h, 72px)); display: grid; place-items: center; } /* centred in what the bar leaves showing */
     .w { animation: wordLit linear both; animation-timeline: --st; }
     /* "every conference," : a light runs through the letters once they are lit. The text is painted by its background, so
@@ -430,8 +430,10 @@
       background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat;
       padding: 0.08em 0.14em 0.24em; margin: -0.08em -0.14em -0.24em;
     }
-    .strike { animation: strike linear both; animation-timeline: --st; animation-range: contain 78% contain 88%; }
-    .chipIcon, .chipText { animation: chipDim linear both; animation-timeline: --st; animation-range: contain 78% contain 90%; }
+    /* The strikes are drawn once the hold lets go, while the sentence scrolls on up, so the page never sits still at the end
+       looking like its bottom. */
+    .strike { animation: strike linear both; animation-timeline: --st; animation-range: exit 0% exit 28%; }
+    .chipIcon, .chipText { animation: chipDim linear both; animation-timeline: --st; animation-range: exit 0% exit 32%; }
     /* Headings, rows and tiles rise in as they enter. */
     .page [data-rise] { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     /* The dark band grows to full width as it arrives, and its two screens come together. */

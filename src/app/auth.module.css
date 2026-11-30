@@ -118,7 +118,7 @@ a.listingName:hover { color: var(--accent); }
 .listingButtons { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .listingButtons :global(.button) { height: 46px; gap: 8px; width: 100%; }
 @media (pointer: coarse) { .listingButtons :global(.button) { height: 48px; } }
-.listingNote { font-size: 13.5px; padding: 10px 12px; border-radius: var(--radius); background: var(--panel); color: var(--muted); }
+.listingNote { font-size: 13.5px; padding: 10px 12px; border-radius: var(--radius); background: var(--wash); color: var(--muted); }
 .listingNote[data-tone="danger"] { background: var(--danger-soft); color: var(--danger); }
 .listingButtons :global(.tip) { display: flex; }
 .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; }

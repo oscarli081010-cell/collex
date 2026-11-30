@@ -1,7 +1,7 @@
 import s from "./home.module.css";
 
-// The statement: the page holds still while the sentence lights up word by word, then the two places people used to
-// hunt through are struck out. Each word gets its own stretch of the scroll (its animation range); without scroll-driven
+// The statement: the page holds still while the sentence lights up word by word, then, as the page scrolls on, the two
+// places people used to hunt through are struck out. Each word gets its own stretch of the scroll (its animation range); without scroll-driven
 // animations, or with reduced motion, it is simply the finished sentence.
 
 type Part = string | { em: string } | { chip: string; icon: "web" | "chat"; tail?: string };
@@ -11,7 +11,7 @@ const SECOND: Part[] = ["No", "more", "hunting", "through", { chip: "school webs
 
 const COUNT = FIRST.length + SECOND.length;
 const START = 2; // where the first word starts lighting, as a share of the time the page holds still
-const SPAN = 66; // over how much of it the words light up
+const SPAN = 82; // over how much of it the words light up (the last one is lit just as the hold lets go)
 const range = (i: number) => {
   const a = START + (i / COUNT) * SPAN;
   return { animationRange: `contain ${a.toFixed(1)}% contain ${(a + 9).toFixed(1)}%` };

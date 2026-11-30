@@ -199,9 +199,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* The size of the big countdown pill beside it, on a conference's own page. */
 .badge.lg { height: 32px; padding: 0 14px; gap: 8px; font-size: 14px; }
 
-/* Panels: a washed-blue field that groups what's inside it, with no outline. Lists and tables sit open on the paper,
-   between hairline rules; the deep navy (.stage) is kept for the moments that ask for an action. */
-.panel { background: var(--wash); border: 0; border-radius: var(--radius); }
+/* Panels: a white card with a hairline that groups what's inside it; anything set inside one (notes, rows, rooms)
+   takes the washed blue. The deep navy (.stage) is kept for the moments that ask for an action. */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 
 /* The stage: the footer's deep navy, for the few moments that ask something of the visitor (signing in, listing a
    conference, subscribing). Everything inside reads its colours from these tokens, so buttons, links, rules and the

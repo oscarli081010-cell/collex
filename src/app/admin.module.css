@@ -78,11 +78,12 @@
 .dangerSolid:hover { background: var(--danger-hover); border-color: var(--danger-hover); }
 
 /* Tables */
-.tableWrap { overflow-x: auto; }
-/* An open ruled list: the head over a dark rule, hairlines between the rows, no box around it. */
-.table { width: 100%; border-collapse: collapse; font-size: 14px; border-bottom: 1px solid var(--line); }
-.table th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--muted); padding: 0 14px 12px; border-bottom: 1px solid var(--ink); }
+/* Each table is a white card: the head over a dark rule, hairlines between the rows. */
+.tableWrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 16px; }
+.table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th { text-align: left; vertical-align: middle; font-weight: 500; font-size: 12.5px; color: var(--muted); height: 52px; padding: 0 14px; border-bottom: 1px solid var(--ink); }
 .table td { padding: var(--row-pad) 14px; border-top: 1px solid var(--line); vertical-align: middle; }
+.table thead + tbody tr:first-child td { border-top: 0; }
 .table th:first-child, .table td:first-child { padding-left: 4px; }
 .table th:last-child, .table td:last-child { padding-right: 4px; }
 .table td strong { display: block; font-weight: 500; }
@@ -103,10 +104,12 @@
 .empty {
   width: 100%; overflow: clip;
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
-  padding: clamp(32px, 5vw, 56px) clamp(16px, 3vw, 32px); border: 0; border-block: 1px solid var(--line-strong); border-radius: 0;
-  background: transparent;
+  padding: clamp(32px, 5vw, 56px) clamp(16px, 3vw, 32px); border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel);
   color: var(--muted); font-size: 15px; line-height: 1.5;
 }
+/* Inside a card already: no second box. */
+:global(.panel) .empty { border: 0; background: transparent; padding-block: 24px; }
 .empty::before { content: ""; width: 40px; height: 40px; margin-bottom: 6px; background: var(--accent); mask: var(--globe-mark) center / contain no-repeat; }
 .empty :global(.drawing) { display: none; }
 .empty p { max-width: 22ch; font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
@@ -128,11 +131,10 @@
 .pick { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -12px; cursor: pointer; flex: none; }
 .pick input { margin: 0; }
 .pickCell { width: 44px; padding-right: 0 !important; }
-.table th.pickCell { padding-block: 0; }
 .table tr[data-picked] { background: var(--accent-soft); }
 .review[data-picked], .report[data-picked] { border-color: var(--accent); }
 .reviewWho { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
-.reviewWho .pick { margin-top: -2px; }
+.reviewWho .pick { margin-top: -5px; }
 
 /* A report about a listing. */
 .report { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: start; padding: 18px 22px; }
