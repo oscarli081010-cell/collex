@@ -6,9 +6,10 @@
 .card.card {
   padding: 22px 24px 20px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-  transition: border-color var(--duration-quick), transform var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick);
+  transition: border-color var(--duration-quick), translate var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick);
 }
-.card.card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 24px -16px rgba(var(--shadow-rgb), 0.35); }
+/* The lift is a translate, not a transform, so it doesn't fight the rise the cards come in with. */
+.card.card:hover { border-color: var(--accent); translate: 0 -2px; box-shadow: 0 10px 24px -16px rgba(var(--shadow-rgb), 0.35); }
 .card .title { transition: color 150ms; }
 .card:hover .title { color: var(--accent); }
 .card .meta { border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto; }

@@ -11,6 +11,15 @@ export const metadata: Metadata = {
 };
 
 const GROUPS = ["Chairs", "Delegates", "Organisers"] as const;
+// Every card in reading order, so the cards rise in one after another across the groups, as the conferences do.
+const ORDER = GROUPS.flatMap((g) => GUIDES.filter((x) => x.for === g).map((x) => x.slug));
+// Each card's place in the rise: its delay, and the full rise for all but the very first (t-stagger gives the first card
+// of every group only the small lift meant for the top of the page, with no delay).
+const rise = (slug: string) => {
+  const i = ORDER.indexOf(slug);
+  const n = Math.min(i, 12);
+  return { "--i": n, ...(i > 0 && { animationName: "t-rise", animationDelay: `calc(${n} * var(--duration-stagger) * 2)` }) } as React.CSSProperties;
+};
 
 export default function GuidesPage() {
   return (
@@ -20,9 +29,9 @@ export default function GuidesPage() {
         {GROUPS.map((g) => (
           <section key={g} aria-labelledby={`g-${g}`}>
             <h2 id={`g-${g}`} className={s.group}>For <em>{g}</em></h2>
-            <div className={s.grid}>
+            <div className={`t-stagger ${s.grid}`}>
               {GUIDES.filter((x) => x.for === g).map((x) => (
-                <Link key={x.slug} href={`/guides/${x.slug}`} className={`panel ${s.card}`}>
+                <Link key={x.slug} href={`/guides/${x.slug}`} className={`panel ${s.card}`} style={rise(x.slug)}>
                   <span className={s.title}>{x.title} <em>{x.accent}</em></span>
                   <span className={s.lead}>{x.lead}</span>
                   <span className={s.meta}>{x.minutes} min read</span>
