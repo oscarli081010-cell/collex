@@ -278,7 +278,7 @@
 .tourShot[data-on] { opacity: 1; transform: none; }
 /* The Follow button, ringed when the last step is on. */
 .ring {
-  position: absolute; z-index: 1; left: 66.67%; top: 62.18%; width: 13.06%; height: 4.89%; border-radius: 999px;
+  position: absolute; z-index: 1; left: 66.67%; top: 60.40%; width: 13.06%; height: 4.89%; border-radius: 999px;
   box-shadow: 0 0 0 2px var(--accent), 0 0 0 8px var(--accent-soft);
   opacity: 0; transform: scale(1.12); pointer-events: none;
   transition: opacity 400ms var(--ease-smooth-out), transform 700ms var(--ease-smooth-out);
@@ -372,16 +372,16 @@
 @keyframes up { from { opacity: 0; transform: translateY(24px); } }
 @keyframes upNow { from { transform: translateY(14px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
-@keyframes heroTurn { from { transform: rotateX(-38deg) rotateY(-42deg) translateY(6%); } to { transform: rotateX(-15deg) rotateY(-12deg); } }
+@keyframes heroTurn { from { transform: rotateX(-38deg) rotateY(-42deg) translateY(6%); } to { transform: rotateX(-11deg) rotateY(-4deg) translateY(-3%); } }
 @keyframes lidOpen { from { transform: rotateX(-26deg); } to { transform: rotateX(8deg); } }
-@keyframes phoneUp { from { transform: translateY(34%); } to { transform: none; } }
+@keyframes phoneUp { from { transform: translateY(34%); } to { transform: translateY(-8%); } }
 @keyframes wordGlint { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 @keyframes wordLit { from { opacity: 0.12; transform: translateY(0.14em); } to { opacity: 1; transform: none; } }
 @keyframes strike { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes chipDim { from { opacity: 1; } to { opacity: 0.45; } }
 @keyframes panelIn { from { transform: scale(0.93); } to { transform: none; } }
-@keyframes screenIn { from { transform: translateY(10%) scale(0.92); opacity: 0.4; } to { transform: none; opacity: 1; } }
-@keyframes laptopIn { from { transform: translateY(26%); } to { transform: none; } }
+@keyframes screenIn { from { transform: translateY(10%) scale(0.92); opacity: 0.4; } 60% { opacity: 1; } to { transform: translateY(-4%) scale(1.01); opacity: 1; } }
+@keyframes laptopIn { from { transform: translateY(26%); } to { transform: translateY(-5%); } }
 @property --lid-open { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @property --lid-close { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes tourLidOpen { from { --lid-open: -80deg; } to { --lid-open: 0deg; } }
@@ -397,7 +397,8 @@
   18%, 80% { opacity: 1; }
   100% { opacity: 0; background-position: 0% 0; }
 }
-@keyframes duoTurn { from { transform: rotateX(-40deg) rotateY(46deg); } to { transform: rotateX(-18deg) rotateY(18deg); } }
+@keyframes duoTurn { from { transform: rotateX(-40deg) rotateY(46deg); } to { transform: rotateX(-12deg) rotateY(6deg); } }
+@keyframes tourDrift { from { translate: 0 3%; } to { translate: 0 -3%; } }
 
 @media (prefers-reduced-motion: no-preference) {
   .search:focus-within .searchShine::before { animation: sheen 1100ms var(--ease-smooth-out) 80ms; }
@@ -414,10 +415,14 @@
   .scrollCue svg { animation: cueNudge 1.8s var(--ease-in-out, ease-in-out) 1.6s 2; }
 
   @supports (animation-timeline: view()) {
+    /* Every device moves for the whole time it is on screen, so none of them stops dead partway: the motion runs from the
+       moment it enters to the moment it leaves, eased so most of it happens on the way in and the rest is a slow drift
+       on the way out. Halfway through, each is about where it used to come to rest. */
+    .stageBody, .stageLid, .stagePhone, .duoScreen, .duoLaptop, .duoBody, .tourSticky { --drift: cubic-bezier(0.22, 0.6, 0.3, 1); }
     /* The laptop turns towards you and its lid opens as the stage scrolls up; the phone rises past it. */
-    .stageBody { animation: heroTurn linear both; animation-timeline: --stage; animation-range: cover 0% cover 50%; }
-    .stageLid { animation: lidOpen linear both; animation-timeline: --stage; animation-range: cover 0% cover 46%; }
-    .stagePhone { animation: phoneUp linear both; animation-timeline: --stage; animation-range: cover 0% cover 50%; }
+    .stageBody { animation: heroTurn var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 100%; }
+    .stageLid { animation: lidOpen var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 70%; }
+    .stagePhone { animation: phoneUp var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 100%; }
     /* The statement holds the screen while it lights up (each word's range is set on the word itself). */
     .statement { height: 170svh; padding: 0; }
     .statementHold { position: sticky; top: var(--topbar-h, 72px); height: calc(100svh - var(--topbar-h, 72px)); display: grid; place-items: center; } /* centred in what the bar leaves showing */
@@ -439,9 +444,11 @@
     .page [data-rise] { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     /* The dark band grows to full width as it arrives, and its two screens come together. */
     .proPanel { animation: panelIn linear both; animation-timeline: view(); animation-range: entry 0px entry 520px; }
-    .duoScreen { animation: screenIn linear both; animation-timeline: --duo; animation-range: cover 0% cover 45%; }
-    .duoLaptop { animation: laptopIn linear both; animation-timeline: --duo; animation-range: cover 0% cover 52%; }
-    .duoBody { animation: duoTurn linear both; animation-timeline: --duo; animation-range: cover 0% cover 55%; }
+    .duoScreen { animation: screenIn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
+    .duoLaptop { animation: laptopIn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
+    .duoBody { animation: duoTurn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
+    /* The tour laptop stays pinned beside the steps, but floats up a little as they pass so it never sits frozen. */
+    .tourSticky { animation: tourDrift linear both; animation-timeline: --tour; animation-range: cover 0% cover 100%; }
     /* Once the projector is fully lit (screenIn ends at 45%), a glint sweeps across it. */
     .duoScreen .screen::after { animation: displayGlint linear both; animation-timeline: --duo; animation-range: cover 45% cover 64%; }
     /* The tour laptop opens as the steps come up and closes as they go: two angles added together, each on its own

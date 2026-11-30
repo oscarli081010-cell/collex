@@ -128,7 +128,7 @@ export default async function Home() {
             <div className={s.duo}>
               <figure className={s.duoScreen}>
                 <Screen>
-                  <Shot name="laptop-display" alt="The Committees display: Kenya speaking, 40 seconds left, Japan, Brazil, India and France up next" kind="laptop" sizes="(max-width: 900px) 92vw, 820px" />
+                  <Shot name="laptop-display" alt="The Committees display: Kenya speaking, 41 seconds left, Japan, Brazil, India and France up next" kind="laptop" sizes="(max-width: 900px) 92vw, 820px" />
                 </Screen>
                 <figcaption>On the projector</figcaption>
               </figure>
