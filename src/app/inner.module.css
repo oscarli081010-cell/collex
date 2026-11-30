@@ -146,7 +146,11 @@
 .main { display: flex; flex-direction: column; gap: 64px; }
 .block { scroll-margin-top: 140px; }
 .block > p { max-width: 65ch; }
-.facts.facts { padding: var(--rule-gap) 0 0; position: sticky; top: 140px; background: transparent; border-radius: 0; border-top: 1px solid var(--ink); }
+/* At a glance: a white card, the facts in rows, then Claim and Report under a hairline with no rules of their own. */
+.facts.facts { padding: 4px 22px 20px; position: sticky; top: 140px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.facts > dl { border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.facts > :not(dl) { border-top: 0 !important; padding: 0 !important; }
+.facts > :not(dl) + :not(dl) { margin-top: 10px; }
 .fact { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; font-size: 14px; }
 .fact + .fact { border-top: 1px solid var(--line); }
 .fact dt { color: var(--muted); flex: none; }

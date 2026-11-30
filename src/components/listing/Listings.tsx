@@ -13,17 +13,18 @@ import { CLOSED, TABS, VIEW_ONLY } from "./tabs";
 import type { Listing } from "./useMyListings";
 import s from "@/app/auth.module.css";
 
-// A listing's photo for the lists (its cover when it has no other), or its initials when it has none.
+// A listing's picture, large: its cover (or its square photo when it has no cover), or its initials when it has neither.
 function ListingThumb({ c }: { c: Conference }) {
-  const src = c.thumb ?? c.cover, at = c.thumb ? c.thumbPos : c.coverPos;
+  const src = c.cover ?? c.thumb, at = c.cover ? c.coverPos : c.thumbPos;
   return (
     <span className={s.listingThumb} aria-hidden="true">
-      {src ? <Photo src={src} alt="" width={136} height={136} sizes="68px" style={at ? { objectPosition: at } : undefined} /> : <span className="serif">{monogram(c)}</span>}
+      {src ? <Photo src={src} alt="" width={760} height={570} sizes="(max-width: 860px) 100vw, 380px" style={at ? { objectPosition: at } : undefined} /> : <span className="serif">{monogram(c)}</span>}
     </span>
   );
 }
 
-// One listing you run: where it stands and its dates, then a button for each of its tabs and one to its public page.
+// One listing you run: its picture large on the left, where it stands and its dates in the middle, and down the right a
+// button for each of its tabs and one to its public page.
 // A button that can't be used yet is still there, greyed out, and says why on hover.
 function ListingCard({ c, status, note, coOrganiser, canEdit, today }: { c: Conference; status: string; note: string; coOrganiser: boolean; canEdit: boolean; today: string }) {
   const live = status === "published";
@@ -33,21 +34,22 @@ function ListingCard({ c, status, note, coOrganiser, canEdit, today }: { c: Conf
   const reopen = canEdit && (status === "rejected" || status === "unpublished");
   return (
     <li className={`panel ${s.listing}`}>
-      <div className={s.listingTop}>
-        <ListingThumb c={c} />
-        <div className={s.listingMain}>
-          {live ? <Link href={`/conferences/${c.slug}`} className={s.listingName}>{c.name}</Link> : <span className={s.listingName}>{c.name}</span>}
-          <span className={s.listingMeta}>
-            <span className={s.status} data-status={status}>{STATUS[status] ?? status}</span>
-            {coOrganiser && <span className={s.tag}>Co-organiser</span>}
-            {coOrganiser && !canEdit && <span className={s.tag}>View only</span>}
-            {live && isPast(c, today) && <span className={s.tag}>Finished</span>}
-            <span>{c.startDate ? formatRange(c) : "Dates not set"}</span>
-          </span>
-        </div>
+      <ListingThumb c={c} />
+      <div className={s.listingMain}>
+        <span className={s.listingMeta}>
+          <span className={s.status} data-status={status}>{STATUS[status] ?? status}</span>
+          {coOrganiser && <span className={s.tag}>Co-organiser</span>}
+          {coOrganiser && !canEdit && <span className={s.tag}>View only</span>}
+          {live && isPast(c, today) && <span className={s.tag}>Finished</span>}
+        </span>
+        {live ? <Link href={`/conferences/${c.slug}`} className={s.listingName}>{c.name}</Link> : <span className={s.listingName}>{c.name}</span>}
+        <dl className={s.listingFacts}>
+          <div><dt>Dates</dt><dd>{c.startDate ? formatRange(c) : "Not set"}</dd></div>
+          {c.host && <div><dt>Host</dt><dd>{c.host}</dd></div>}
+        </dl>
+        {status === "pending" && <p className={s.listingNote}>The Collex team is reviewing it. Once approved, it gets its own page and joins the calendar.</p>}
+        {(status === "rejected" || status === "unpublished") && note && <p className={s.listingNote} data-tone="danger">{note}</p>}
       </div>
-      {status === "pending" && <p className={s.listingNote}>The Collex team is reviewing it. Once approved, it gets its own page and joins the calendar.</p>}
-      {(status === "rejected" || status === "unpublished") && note && <p className={s.listingNote} data-tone="danger">{note}</p>}
       <div className={s.listingButtons}>
         {TABS.map((t) => (t.editors && whyNot && !(t.id === "edit" && reopen)
           ? <span key={t.id} className="tip" data-tip={whyNot} data-tip-align="start"><button type="button" className="button secondary" disabled>{t.icon}{t.label}</button></span>

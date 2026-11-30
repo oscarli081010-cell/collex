@@ -100,26 +100,44 @@ a.listingName:hover { color: var(--accent); }
 /* Each listing is a card of its own on the page, as wide as the band above it. */
 .listingsWide { width: 100%; display: flex; flex-direction: column; gap: 14px; }
 .listing {
-  display: flex; flex-direction: column; gap: 18px; padding: 22px;
+  display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr) 216px; gap: 32px; padding: 14px 14px 14px 14px; align-items: stretch;
   transition: border-color var(--duration-quick);
 }
-
-.listingTop { display: flex; align-items: center; gap: 14px; }
-.listingTop { flex-wrap: wrap; }
-.listingTop .listingMain { flex: 1 1 160px; }
+/* The picture: as tall as the buttons beside it, never shorter than a 4:3 frame. */
 .listingThumb {
-  flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: var(--radius); overflow: hidden;
+  display: grid; place-items: center; width: 100%; min-height: 100%; aspect-ratio: 4 / 3; border-radius: calc(var(--radius) - 1px); overflow: hidden;
   background: var(--accent-soft); color: var(--accent);
 }
 .listingThumb img { width: 100%; height: 100%; object-fit: cover; }
 :global(:root[data-theme="dark"]) .listingThumb img { filter: brightness(0.9); }
 @media (prefers-color-scheme: dark) { :global(:root[data-theme="system"]) .listingThumb img { filter: brightness(0.9); } }
-.listingThumb > span { font-size: 24px; line-height: 1; letter-spacing: 0.02em; }
-.listingButtons { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.listingButtons :global(.button) { height: 46px; gap: 8px; width: 100%; }
+.listingThumb > span { font-size: clamp(56px, 6vw, 88px); line-height: 1; letter-spacing: 0.02em; }
+.listing .listingMain { justify-content: center; gap: 14px; padding-block: 10px; }
+.listing .listingName { font-size: clamp(22px, 2vw, 28px); font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+.listingFacts { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); width: 100%; }
+.listingFacts > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.listingFacts dt { font-size: 12.5px; color: var(--muted); }
+.listingFacts dd { margin: 0; font-size: 15px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+/* Down the right, one under another. */
+.listingButtons { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.listingButtons :global(.button) { height: 44px; gap: 10px; width: 100%; justify-content: flex-start; padding: 0 16px; }
 @media (pointer: coarse) { .listingButtons :global(.button) { height: 48px; } }
-.listingNote { font-size: 13.5px; padding: 10px 12px; border-radius: var(--radius); background: var(--wash); color: var(--muted); }
+.listingNote { font-size: 13.5px; line-height: 1.5; padding: 10px 12px; border-radius: var(--radius); background: var(--wash); color: var(--muted); width: 100%; }
 .listingNote[data-tone="danger"] { background: var(--danger-soft); color: var(--danger); }
+/* Narrower: the picture and the words side by side, the buttons in a row of their own under them. */
+@media (max-width: 1080px) {
+  .listing { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px 24px; }
+  .listingButtons { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .listingButtons :global(.button) { justify-content: center; }
+}
+/* A phone: the picture across the top, then the words, then the buttons two by two. */
+@media (max-width: 640px) {
+  .listing { grid-template-columns: minmax(0, 1fr); }
+  .listingThumb { aspect-ratio: 16 / 9; min-height: 0; }
+  .listing .listingMain { padding: 4px 4px 0; }
+  .listingButtons { grid-template-columns: 1fr 1fr; }
+  .listingButtons > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 .listingButtons :global(.tip) { display: flex; }
 .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; }
 /* Saved conferences: thumbnail, name, when and the next key date. */
@@ -169,7 +187,7 @@ a.listingName:hover { color: var(--accent); }
 @media (max-width: 560px) {
   .avatar { width: 76px; font-size: 28px; }
   .card { padding: 22px; }
-  .listing { padding: 16px; }
+  .listing { padding: 12px; }
 }
 
 /* 404 */
