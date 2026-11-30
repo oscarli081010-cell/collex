@@ -1,5 +1,5 @@
 .wrap { display: flex; flex-direction: column; gap: 32px; }
-.h { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.1; margin-bottom: 16px; }
+.h { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.1; margin-bottom: var(--title-gap); }
 .compose { padding: 22px; display: flex; flex-direction: column; gap: 16px; }
 .compose .h { margin-bottom: 0; }
 /* Inside a white card already: the list and the empty state sit flat in it, no second box. */

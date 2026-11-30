@@ -1,9 +1,9 @@
 .wrap { padding-block: 0 64px; display: flex; flex-direction: column; gap: 28px; }
-.group { font-family: var(--serif); font-size: 28px; line-height: 1.1; font-weight: 400; margin-bottom: 12px; }
+.group { font-family: var(--serif); font-size: 28px; line-height: 1.1; font-weight: 400; margin-bottom: var(--title-gap); }
 .group em { font-style: italic; color: var(--accent); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: 32px; border-top: 1px solid var(--ink); padding-top: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: 32px; border-top: 1px solid var(--ink); padding-top: var(--rule-gap); }
 /* Each guide an open entry under a hairline, not a card. */
-.card.card { padding: 18px 0 20px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; background: transparent; border-radius: 0; border-bottom: 1px solid var(--line); }
+.card.card { padding: 20px 0 22px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; background: transparent; border-radius: 0; border-bottom: 1px solid var(--line); }
 .card .title { transition: color 150ms; }
 .card:hover .title { color: var(--accent); }
 .title em { font-style: italic; color: var(--accent); }

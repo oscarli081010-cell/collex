@@ -34,6 +34,8 @@
   --margin: clamp(20px, 4vw, 56px);
   --max: 1280px;
   --space-section: clamp(40px, 5vw, 64px);
+  /* One rhythm for ruled sections: a heading to its rule, a rule to the first item, and each row's own room. */
+  --title-gap: 20px; --rule-gap: 8px; --row-pad: 18px;
   --radius: 4px; /* preview: square-ish corners; content is grouped by rules and fields, not rounded boxes */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
