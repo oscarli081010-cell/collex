@@ -105,7 +105,7 @@ function Venue({ name }: { name: string }) {
 
 function Nothing({ what }: { what: string }) {
   return (
-    <div className={board.empty}>
+    <div className={`${board.empty} ${s.nothing}`}>
       <Placard />
       <p className={board.emptyTitle}>No <em>{what}</em> yet</p>
     </div>
@@ -212,8 +212,10 @@ export default async function ConferencePage({ params }: Props) {
           <div className={s.main}>
             <section id="overview" className={s.block}>
               <h2 className={s.h2}>Overview</h2>
+              <div className={s.prose}>
               <p>{shown(c.overview)}</p>
               {c.updatedAt && <p className={s.updated}>Updated {new Date(c.updatedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Sydney" })}</p>}
+              </div>
             </section>
 
             <section id="dates" className={s.block}>
