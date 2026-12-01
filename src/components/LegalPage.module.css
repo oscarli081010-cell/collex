@@ -37,7 +37,14 @@
 .table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14.5px; }
 .table th, .table td { text-align: left; vertical-align: top; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); }
 .table th { font-size: 13px; font-weight: 500; color: var(--muted); }
-.table code { font-size: 13px; padding: 2px 6px; border-radius: 6px; background: var(--surface); word-break: break-all; }
+.table code { font-size: 13px; padding: 2px 6px; border-radius: 6px; background: var(--surface); white-space: nowrap; }
+/* The Name column is wide enough that every name sits on one line; only the long login item breaks, after its project id. */
+.table th:first-child { width: 220px; }
+/* Beside the side menu the text column stops at 680px; the table runs on to the page's right edge so no column is cramped. */
+@media (min-width: 1040px) {
+  .page { container-type: inline-size; }
+  .table { width: calc(100cqw - 220px - clamp(40px, 7vw, 112px)); max-width: none; }
+}
 
 /* Below the width where the side menu becomes a column, one column: the menu's chips, then the text. */
 @media (max-width: 1039px) {
@@ -51,4 +58,5 @@
   .table thead { display: none; }
   .table tr { display: grid; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .table td { border: 0; padding: 2px 0; }
+  .table th:first-child { width: auto; }
 }

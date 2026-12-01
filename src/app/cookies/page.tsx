@@ -26,7 +26,7 @@ export default function Cookies() {
           </thead>
           <tbody>
             <tr>
-              <td><code>sb-npdaczdwmhbtgitmplxc-auth-token</code></td>
+              <td><code>sb-npdaczdwmhbtgitmplxc-<wbr />auth-token</code></td>
               <td>Keeps you logged in. Only saved once you log in.</td>
               <td>Until you log out</td>
               <td>Log out</td>
