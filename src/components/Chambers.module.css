@@ -776,7 +776,8 @@ details > summary.head::-webkit-details-marker { display: none; }
 .dCauc { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Under the floor: the chair's note on whoever has it, and the way to give a right of reply. */
-.floorMore { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); min-width: 0; }
+/* Under the stage: the private notes on whoever has the floor, and the right of reply. */
+.floorMore { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .noteBox > label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .noteSaved { color: var(--muted); font-weight: 400; }
 .noteBox > textarea:global(.control) { min-height: 84px; }
@@ -790,3 +791,119 @@ details > summary.head::-webkit-details-marker { display: none; }
   .ballot { flex-wrap: wrap; }
   .ballot > .ballotSeg { order: 3; flex: 1 1 100%; }
 }
+
+/* ---- The console, compact: a one-line header, the tabs with where the council is beside them, the stage on the left
+   and the lists, amendments and motions in a column on the right. ---- */
+.console { --max: 1720px; --margin: clamp(16px, 2vw, 32px); padding-block: 14px 40px; gap: 12px; }
+.deskTop { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
+.deskId { display: flex; align-items: center; gap: 4px 16px; flex: 1 1 420px; min-width: 0; }
+.deskName { flex: none; max-width: 60%; font-size: clamp(24px, 2.1vw, 30px); line-height: 1.1; overflow-wrap: anywhere; }
+.deskFacts { display: flex; align-items: center; margin: 0; min-width: 0; flex: 1 1 0; font-size: 14px; color: var(--muted); }
+.deskFacts > div { display: flex; min-width: 0; flex: none; }
+.deskFacts > div + div::before { content: "\00B7"; margin-inline: 8px; color: var(--faint); }
+.deskFacts dd { margin: 0; white-space: nowrap; }
+.deskFacts > .deskTopic { flex: 0 1 auto; }
+.deskTopic dd { overflow: hidden; text-overflow: ellipsis; }
+.deskActions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.deskBtn { height: 38px; padding: 0 14px; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.deskBtn svg { width: 16px; height: 16px; flex: none; }
+.deskActions :global(.iconbtn) { width: 38px; height: 38px; }
+.deskActions :global(.iconbtn) svg { width: 17px; height: 17px; }
+@media (max-width: 700px) {
+  .deskId { flex-direction: column; align-items: flex-start; flex-basis: 100%; }
+  .deskName { max-width: 100%; }
+  .deskFacts { flex: none; width: 100%; }
+  .deskActions { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .deskActions > .deskBtn:nth-child(3) { grid-column: 1 / 3; grid-row: 2; }
+  .deskBtn { padding: 0 10px; }
+}
+
+.tabRow { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+.tabRow > [role="tablist"] { flex: 0 1 640px; min-width: 0; }
+.tabRow > [role="tablist"] button { height: 34px; font-size: 13.5px; padding-inline: 8px; }
+@media (pointer: coarse) { .tabRow > [role="tablist"] button { height: 44px; } }
+/* Where the council is: the three parts on one line, the one we're on with its step written beside it. */
+.steps { display: flex; align-items: center; gap: 4px; flex: 1 1 380px; min-width: 0; justify-content: flex-end; }
+.steps li { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; height: 34px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13.5px; color: var(--faint);
+  transition: background-color var(--duration-fast), color var(--duration-fast); }
+.steps li + li { margin-left: 18px; position: relative; }
+.steps li + li::before { content: ""; position: absolute; left: -15px; top: 50%; width: 12px; height: 1px; background: var(--line-strong); }
+.steps li[data-state="done"] { color: var(--muted); }
+.steps li[data-state="now"] { flex: 0 1 auto; background: var(--accent-soft); color: var(--ink); }
+.stepDot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
+  background: var(--surface); color: var(--faint); transition: background-color var(--duration-fast), color var(--duration-fast); }
+.stepDot svg { width: 12px; height: 12px; }
+.steps li[data-state="done"] .stepDot { background: var(--accent-soft); color: var(--accent); }
+.steps li[data-state="now"] .stepDot { background: var(--accent); color: var(--on-accent); }
+.stepLabel { font-weight: 500; white-space: nowrap; }
+.stepSub { min-width: 0; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1000px) { .steps { justify-content: flex-start; flex-basis: 100%; } }
+@media (max-width: 640px) {
+  .steps li:not([data-state="now"]) .stepLabel { display: none; }
+  .steps li:not([data-state="now"]) { padding: 0 6px; }
+  .steps li + li { margin-left: 12px; }
+  .steps li + li::before { left: -10px; width: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .steps li, .stepDot { transition: none; } }
+
+/* The desk: the stage and what belongs to it on the left; the column beside it, which keeps to the window and scrolls on
+   its own; attendance under the stage. A narrow window puts them one under the other. */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 25vw, 380px); grid-template-areas: "main rail" "low rail"; grid-template-rows: auto 1fr; gap: 14px 16px; align-items: start; }
+.deskMain { grid-area: main; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.deskLow { grid-area: low; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sideRail { grid-area: rail; position: sticky; top: calc(var(--topbar-h) + 12px); max-height: calc(100dvh - var(--topbar-h) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; scrollbar-width: thin; border-radius: var(--radius, 14px); }
+.sideTabs { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 2px; }
+/* Each tab as wide as its name (and its count), so four still fit the column. */
+.sideTabs [role="tablist"] { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: auto; }
+.sideTabs [role="tablist"] button { height: 34px; padding-inline: 6px; gap: 5px; font-size: 13px; white-space: nowrap; }
+.sideTabs [role="tablist"] button svg { display: none; }
+.sidePanel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sidePanel[hidden] { display: none; }
+.sideEmpty { margin-top: 0; padding-block: 36px; }
+/* What was made for half the page, fitted to the column. */
+.sideRail .pair { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.sideRail .list { padding: 16px; gap: 12px; }
+.sideRail .two { grid-template-columns: minmax(0, 1fr); }
+.sideRail .queue li.doc { padding-right: 14px; }
+.sideRail .docState { position: static; translate: none; align-self: flex-start; }
+.sideRail .backers { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1000px) {
+  .desk { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "rail" "low"; }
+  .sideRail { position: static; max-height: none; overflow: visible; }
+}
+
+/* The stage: one card for every step, the same size and with everything in the same place. The title and what goes
+   with it on the left; the next move (navy) at the top of the column on the right, the other moves under it; Back,
+   the time bar and the time nudges along the foot. */
+.stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 31%, 330px); grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px 28px; padding: 18px 22px 12px; min-height: 440px; }
+.stageMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stageChips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 26px; }
+.stageTitle { font-size: clamp(36px, 3.6vw, 56px); line-height: 1.04; overflow-wrap: anywhere; }
+.stageTitle[data-long] { font-size: clamp(30px, 2.8vw, 44px); }
+.stageMain > .time { font-size: clamp(76px, 8.4vw, 132px); margin-top: 4px; }
+.stageMain > .amText { max-height: 9.5em; overflow-y: auto; }
+.stageMain > .resBox { padding: 14px 16px; }
+.stageMain .counter { padding: 8px; gap: 6px; }
+.stageMain .count { font-size: 32px; }
+.stageMain .step :global(.button) { height: 38px; }
+.stageMain textarea:global(.control) { min-height: 0; height: 76px; }
+.stageMain > .resBox .resText { font-size: clamp(20px, 2vw, 28px); }
+.stageActions { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: start; }
+.stageActions :global(.button) { width: 100%; min-height: 50px; height: auto; padding-block: 8px; font-size: 15.5px; white-space: normal; text-align: center; line-height: 1.2; }
+.stageActions :global(.button.sm) { min-height: 40px; font-size: 14px; }
+.stageActions > :global(.tip), .stagePrimary > :global(.tip) { display: flex; flex-direction: column; }
+.stagePrimary { display: flex; flex-direction: column; }
+.stageFoot { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; min-height: 50px; padding-top: 10px; border-top: 1px solid var(--line); }
+.stageFoot .undo:global(.tip) { position: static; }
+.stageFoot > .track { flex: 1; transition: opacity var(--duration-fast); }
+.stageFoot > .track[data-off] { opacity: 0.4; }
+.stageFoot > .nudges :global(.button) { height: 36px; padding: 0 12px; }
+.stage[data-up] .track i { background: var(--danger); }
+@media (max-width: 860px) {
+  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; min-height: 0; padding: 18px 16px 12px; }
+  .stageFoot { flex-wrap: wrap; }
+  .stageFoot > .track { flex: 1 1 120px; }
+}
+@media (prefers-reduced-motion: reduce) { .stageFoot > .track { transition: none; } }

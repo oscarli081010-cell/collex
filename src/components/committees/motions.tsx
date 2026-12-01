@@ -26,7 +26,7 @@ export function Motions({ c, act }: { c: Chamber; act: Act }) {
   const err = ch.motionError(c, input);
   const pickKind = (k: ch.MotionKind) => { setKind(k); setRef(""); setTotal(k === "mod" ? 600 : k === "unmod" ? 300 : 120); setPer(60); };
   const amendments = ch.waitingAmendments(c);
-  const busy = !!c.poll || !!c.speech;
+  const busy = !!c.poll || !!c.speech || !!c.reply;
   // "Start a moderated caucus" on the floor lands here, on that motion, with the topic ready to be typed.
   useEffect(() => {
     const open = () => { setKind("mod"); setTimeout(() => { const el = document.getElementById("mo-topic"); el?.scrollIntoView({ block: "center", behavior: "smooth" }); el?.focus({ preventScroll: true }); }, 50); };
@@ -110,7 +110,7 @@ export function Motions({ c, act }: { c: Chamber; act: Act }) {
                 {ch.motionNeedsText(c, m.kind) && <span className={s.cardLine}>{ch.motionNeedsText(c, m.kind)}</span>}
               </span>
               <span className={s.kActions}>
-                <Why why={c.poll ? "Finish the vote that's open first" : c.speech ? "Wait until the speech is over" : ch.motionError(c, m)}><button type="button" className="button secondary sm" disabled={busy || !!ch.motionError(c, m)} onClick={() => act((x) => ch.voteMotion(x, m.id))}>Put to the Vote</button></Why>
+                <Why why={c.poll ? "Finish the vote that's open first" : c.speech ? "Wait until the speech is over" : c.reply ? "Wait until the right of reply is over" : ch.motionError(c, m)}><button type="button" className="button secondary sm" disabled={busy || !!ch.motionError(c, m)} onClick={() => act((x) => ch.voteMotion(x, m.id))}>Put to the Vote</button></Why>
                 <Why why={c.poll?.motion === m.id && "Being voted on now"}><button type="button" className={`button secondary sm ${s.kDanger}`} disabled={c.poll?.motion === m.id} onClick={() => act((x) => ch.withdrawMotion(x, m.id))}>Withdraw</button></Why>
               </span>
             </li>

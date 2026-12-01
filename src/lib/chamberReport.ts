@@ -143,7 +143,7 @@ const OUTCOME: Record<string, string> = { apologised: "Apologised", withdrew: "W
 /** Whether there is anything to put in a report beyond the empty committee. */
 export function hasActivity(c: Chamber): boolean {
   return c.stats.length > 0 || c.log.length > 1 || Object.keys(c.roll).length > 0
-    || Object.values(c.scores ?? {}).some((sc) => sc.note.trim() || (sc.memo ?? "").trim() || ch.SCORE_KEYS.some((k) => sc[k] > 0));
+    || Object.values(c.scores ?? {}).some((sc) => String(sc?.note ?? "").trim() || String(sc?.memo ?? "").trim() || ch.SCORE_KEYS.some((k) => Number(sc?.[k]) > 0));
 }
 
 export function reportData(c: Chamber, opts: { conference?: string | null } = {}): Report {
@@ -305,13 +305,13 @@ export function reportHtml(r: Report): string {
     + r.marks.map((m, i) => `<th class="n${i === 0 ? " sep" : ""}">${esc(m)}</th>`).join("") + `<th class="n">Total</th></tr></thead><tbody>`
     + r.states.map((s) => `<tr><td class="st">${esc(s.name)}${s.roles.map((x) => `<span class="role">${esc(x)}</span>`).join("")}</td>`
       + `<td class="n">${s.speeches}</td><td class="n">${ch.clock(s.secs * 1000)}</td><td class="n">${s.asked}</td><td class="n">${s.answered}</td><td class="n">${s.replies}</td><td class="n">${s.amendments}</td><td class="n">${s.signed}</td>`
-      + s.marks.map((m, i) => `<td class="n${i === 0 ? " sep" : ""}">${m}</td>`).join("") + `<td class="n tot">${s.total}&thinsp;/&thinsp;${mk * 10}</td></tr>`).join("")
+      + s.marks.map((m, i) => `<td class="n${i === 0 ? " sep" : ""}">${Number(m) || 0}</td>`).join("") + `<td class="n tot">${Number(s.total) || 0}&thinsp;/&thinsp;${mk * 10}</td></tr>`).join("")
     + `</tbody></table><p class="fine">Sorted by speaking time. Each mark is out of 10.</p>` : none("No states in this committee."));
 
   // Two kinds of writing, each under its own name: only the feedback is ever sent to a delegate.
   const written = (title: string, text: string) => (text ? `<h4>${esc(title)}</h4><p>${esc(text)}</p>` : "");
   const notes = section("Chairs’ Notes", r.notes.length
-    ? r.notes.map((x) => `<div class="note"><h3>${esc(x.name)}<span>${x.total}&thinsp;/&thinsp;${mk * 10}</span></h3>${written("Private Notes", x.memo)}${written("Feedback for the Delegate", x.feedback)}</div>`).join("")
+    ? r.notes.map((x) => `<div class="note"><h3>${esc(x.name)}<span>${Number(x.total) || 0}&thinsp;/&thinsp;${mk * 10}</span></h3>${written("Private Notes", x.memo)}${written("Feedback for the Delegate", x.feedback)}</div>`).join("")
       + `<p class="fine">Private Notes are the chairs&rsquo; own and are never released. Feedback for the Delegate is what each delegate sees when the marks are released.</p>`
     : none("No notes yet."));
 

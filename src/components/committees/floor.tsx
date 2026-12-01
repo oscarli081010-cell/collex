@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber, Side } from "@/lib/chamber";
 import s from "../Chambers.module.css";
 import Select from "../Select";
 import Flag from "../Flag";
 import { ArmedButton, Why } from "../RoomChair";
-import { SIDE, type Act, Duration, Undo, SideSwitch, Stats, Seg, NoteBox, findsState } from "./shared";
+import { SIDE, type Act, Duration, SideSwitch, Stats, Seg, NoteBox, Stage, findsState } from "./shared";
 
 /** The chair's words for the room during an unmoderated caucus. Sent a moment after the typing stops (and at once when
  *  the box is left or closed), so the display follows without every key being a change of its own. While the chair is
@@ -43,7 +43,7 @@ function CaucusNote({ value, act }: { value: string; act: Act }) {
   );
 }
 import { HOW, SubAmend } from "./amendments";
-import { PollBox } from "./voting";
+import { PollCount, PollRecord, PollOverrule, PollBallots, VoteStats } from "./voting";
 
 /* A right of reply, given in two clicks: open this, then click the state. Its clock starts at once. It answers whoever
    is speaking or has just spoken unless the chair says otherwise, for the committee's time for a reply or 20, 30 or 60 seconds. */
@@ -55,7 +55,7 @@ function ReplyPicker({ c, act, close }: { c: Chamber; act: Act; close: () => voi
   const [q, setQ] = useState("");
   const toId = ch.has(c, to) ? to : "";
   const found = c.delegates.filter((d) => d.id !== toId && findsState(d.name, q));
-  const grant = (by: string) => { act((x) => ch.startTimer(ch.startReply(x, by, toId || null, ch.now(), secs), ch.now())); close(); };
+  const grant = (by: string) => { act((x) => { const r = ch.startReply(x, by, toId || null, ch.now(), secs); return r === x ? x : ch.startTimer(r, ch.now()); }); close(); };
   return (
     <div className={s.replyBox} role="group" aria-labelledby="rp-h">
       <div className={s.head}>
@@ -191,15 +191,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const chipSide: Side | null = rp ? null : sp ? (sideless ? null : sp.side) : debateOpen && !sp && c.debate.run.length && next ? next.side : null;
 
   // Down to the speakers' list, with its picker ready, for a chair who isn't sure where states are added.
-  const toList = () => {
-    const pick = document.getElementById("ch-add");
-    const box = pick?.closest("section");
-    if (!pick || !box) return;
-    const bar = document.querySelector(".topbar")?.getBoundingClientRect().height ?? 0; // land below the sticky top bar, not under it
-    box.style.scrollMarginTop = `${Math.round(bar) + 16}px`;
-    box.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    pick.focus({ preventScroll: true });
-  };
+  const toList = () => { window.dispatchEvent(new Event("chambers:list")); };
+
 
   // Whoever has the floor (a speech or statement, the answer to a point, a reply, an explanation of vote) has the chairs'
   // private notes on them open under it, and it stays open after they sit down until someone else has the floor, so a thought can be finished.
@@ -208,24 +201,27 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   if (holder && holder !== lastHolder) setLastHolder(holder);
   const noteWho = holder ?? (lastHolder && ch.has(c, lastHolder) && c.step !== "vote" && !poll ? lastHolder : null);
 
-  const actions = (() => {
-    if (rp) return (
-      <>
-        {timerBtn("button")}
+  // What the chair can do now, in three slots: the one next move (navy, always first), the other moves under it, and
+  // anything to fill in first (a time, who is asking), which sits on the stage under the title rather than above the button.
+  type Slots = { p?: React.ReactNode; m?: React.ReactNode; b?: React.ReactNode; under?: React.ReactNode };
+  const poll3 = (): Slots => ({ b: <PollCount c={c} act={act} />, p: <PollRecord c={c} act={act} />, m: <PollOverrule key={`${poll?.kind}|${poll?.motion ?? aid}`} c={c} act={act} />, under: <PollBallots c={c} act={act} /> });
+  const addStates = (primary = false) => <button type="button" className={primary ? "button" : "button secondary"} onClick={toList}>Add States to Speakers&apos; List</button>;
+  const slots = ((): Slots => {
+    if (rp) return {
+      p: timerBtn("button"),
+      m: <>
         <button type="button" className="button secondary" onClick={() => act((x) => ch.finishReply(x, null, ch.now()))}>End Reply</button>
         <button type="button" className={sm} onClick={() => act(ch.cancelReply)}>Cancel Reply</button>
-      </>
-    );
+      </>,
+    };
     if (sp) {
-      if (sp.phase === "speech") return (
-        <>
-          {timerBtn("button")}
-          <button type="button" className="button secondary" onClick={() => act((x) => ch.endSpeech(x, ch.now(), sp.who))}>End Speech</button>
-        </>
-      );
-      if (sp.phase === "after" && !points) return (
-        <>
-          <button type="button" className="button" onClick={() => act((x) => ch.yieldToPoints(x, sp.who))}>Yield to Points of Information</button>
+      if (sp.phase === "speech") return {
+        p: timerBtn("button"),
+        m: <button type="button" className="button secondary" onClick={() => act((x) => ch.endSpeech(x, ch.now(), sp.who))}>End Speech</button>,
+      };
+      if (sp.phase === "after" && !points) return {
+        p: <button type="button" className="button" onClick={() => act((x) => ch.yieldToPoints(x, sp.who))}>Yield to Points of Information</button>,
+        m: <>
           <button type="button" className="button secondary" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair</button>
           {t && (sp.role === "speaker" || sp.role === "amender") && (
             <div className={s.anyBox}>
@@ -240,10 +236,10 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
             </div>
           )}
           {c.timer && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back to the Speech</button>}
-        </>
-      );
-      if (sp.phase === "after") return (
-        <>
+        </>,
+      };
+      if (sp.phase === "after") return {
+        b: (
           <div className="field">
             <label htmlFor="fl-ask">Point of Information From Who?</label>
             <Select id="fl-ask" className="control" value={askerId} onChange={(e) => setAsker(e.target.value)}>
@@ -251,181 +247,188 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
               {askers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Select>
           </div>
-          <Why why={!askerId && "Choose who is asking first"}><button type="button" className="button" disabled={!askerId} onClick={() => { act((x) => ch.askPoi(x, askerId, sp.who, sp.pois)); setAsker(""); }}>Take the POI</button></Why>
+        ),
+        p: <Why why={!askerId && "Choose who is asking first"}><button type="button" className="button" disabled={!askerId} onClick={() => { act((x) => ch.askPoi(x, askerId, sp.who, sp.pois)); setAsker(""); }}>Take the POI</button></Why>,
+        m: <>
           <button type="button" className="button secondary" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair</button>
           {sp.pois === 0 && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back</button>}
-        </>
-      );
-      if (sp.phase === "ask") return (
-        <>
-          {timerBtn("button")}
+        </>,
+      };
+      if (sp.phase === "ask") return {
+        p: timerBtn("button"),
+        m: <>
           <button type="button" className="button secondary" onClick={() => act((x) => ch.answerPoi(x, sp.who, sp.asker ?? "", sp.pois, ch.now()))}>{name(sp.who)} Replies</button>
           <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Cancel</button>
-        </>
-      );
-      return (
-        <>
-          {timerBtn("button")}
+        </>,
+      };
+      return {
+        p: timerBtn("button"),
+        m: <>
           <button type="button" className="button secondary" onClick={() => act((x) => ch.donePoi(x, sp.who, sp.asker ?? "", sp.pois, ch.now()))}>Reply Finished</button>
           <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back to the Question</button>
-        </>
-      );
+        </>,
+      };
     }
     if (c.explain) {
       const e = c.explain;
-      if (e.who) return (
-        <>
-          {timerBtn("button")}
-          <button type="button" className="button secondary" onClick={() => act((x) => ch.endExplain(x, e.who!.id))}>Done</button>
-        </>
-      );
-      return (
-        <>
-          <p className={s.hint}>Voted with rights: each can explain their vote for up to {ch.EXPLAIN_SECS} seconds.</p>
-          {e.queue.map((q, i) => (
+      if (e.who) return {
+        p: timerBtn("button"),
+        m: <button type="button" className="button secondary" onClick={() => act((x) => ch.endExplain(x, e.who!.id))}>Done</button>,
+      };
+      const [first, ...rest] = e.queue;
+      return {
+        b: <p className={s.hint}>Voted with rights: each can explain their vote for up to {ch.EXPLAIN_SECS} seconds.</p>,
+        p: first && <button type="button" className="button" onClick={() => act((x) => ch.callExplain(x, first.id))}>Call {name(first.id)} ({first.side === "for" ? "Yes" : "No"} with Rights)</button>,
+        m: <>
+          {first && <button type="button" className={sm} onClick={() => act((x) => ch.skipExplain(x, first.id))}>Skip {name(first.id)}</button>}
+          {rest.map((q) => (
             <div key={q.id} className={s.btnRow}>
-              <button type="button" className={i === 0 ? "button" : "button secondary"} onClick={() => act((x) => ch.callExplain(x, q.id))}>Call {name(q.id)} ({q.side === "for" ? "Yes" : "No"} with Rights)</button>
+              <button type="button" className="button secondary sm" onClick={() => act((x) => ch.callExplain(x, q.id))}>Call {name(q.id)} ({q.side === "for" ? "Yes" : "No"} with Rights)</button>
               <button type="button" className={sm} onClick={() => act((x) => ch.skipExplain(x, q.id))}>Skip</button>
             </div>
           ))}
-        </>
-      );
+        </>,
+      };
     }
-    if (poll?.kind === "motion") return <PollBox c={c} act={act} />;
-    if (c.amend?.sub?.stage === "vote") return <PollBox c={c} act={act} />;
+    if (poll?.kind === "motion") return poll3();
+    if (c.amend?.sub?.stage === "vote") return poll3();
     switch (c.step) {
-      case "statements": return (
-        <>
-          {stNext && <button type="button" className="button" onClick={() => act((x) => ch.callStatement(x, stNext))}>Call {name(stNext)}</button>}
-          {stNext && (
-            <div className={s.anyBox}>
-              <div className={s.pickRow}>
-                <label htmlFor="fl-st" className="sr-only">Call Another State</label>
-                <Select id="fl-st" className="control" value={stWho} onChange={(e) => setStWho(e.target.value)}>
-                  <option value="">Call another state first</option>
-                  {c.delegates.filter((d) => !t!.opened.includes(d.id) && c.roll[d.id] !== "absent" && !ch.observing(c, d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </Select>
-                <Why why={!stWho && "Choose a state first"}><button type="button" className="button secondary sm" disabled={!stWho} onClick={() => { act((x) => ch.callStatement(x, stWho)); setStWho(""); }}>Call</button></Why>
-              </div>
+      case "statements": return {
+        p: stNext
+          ? <button type="button" className="button" onClick={() => act((x) => ch.callStatement(x, stNext))}>Call {name(stNext)}</button>
+          : <button type="button" className="button" onClick={() => act(ch.endStatements)}>Finish the Statements</button>,
+        m: stNext && <>
+          <div className={s.anyBox}>
+            <div className={s.pickRow}>
+              <label htmlFor="fl-st" className="sr-only">Call Another State</label>
+              <Select id="fl-st" className="control" value={stWho} onChange={(e) => setStWho(e.target.value)}>
+                <option value="">Call another state first</option>
+                {c.delegates.filter((d) => !t!.opened.includes(d.id) && c.roll[d.id] !== "absent" && !ch.observing(c, d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </Select>
+              <Why why={!stWho && "Choose a state first"}><button type="button" className="button secondary sm" disabled={!stWho} onClick={() => { act((x) => ch.callStatement(x, stWho)); setStWho(""); }}>Call</button></Why>
             </div>
-          )}
-          <button type="button" className={stNext ? "button secondary" : "button"} onClick={() => act(ch.endStatements)}>Finish the Statements</button>
-        </>
-      );
+          </div>
+          <button type="button" className="button secondary" onClick={() => act(ch.endStatements)}>Finish the Statements</button>
+        </>,
+      };
       case "general": {
         const readyAll = t ? ch.drafts(c).filter((d) => d.status === "approved" && !d.result) : [];
-        return (
-          <>
-            {!!t && readyAll.map((d, i) => <button key={d.id} type="button" className={i === 0 && !(c.style && next) ? "button" : "button secondary"} onClick={() => act((x) => ch.introduceDraft(x, d.id))}>Introduce {c.style ? d.title : `${d.seen ? "Seen" : "Unseen"} Resolution${readyAll.filter((x) => x.seen === d.seen).length > 1 ? ` (${d.title})` : ""}`}</button>)}
-            {c.style && next && <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side))}>Call {name(next.id)}</button>}
-            <div className={s.btnRow}>
-              {stNext && <button type="button" className={readyAll.length ? "button secondary sm" : "button"} onClick={() => act(ch.startStatements)}>Opening Statements</button>}
-            </div>
-          </>
-        );
+        const intro = (d: (typeof readyAll)[number], cls: string) => <button key={d.id} type="button" className={cls} onClick={() => act((x) => ch.introduceDraft(x, d.id))}>Introduce {c.style ? d.title : `${d.seen ? "Seen" : "Unseen"} Resolution${readyAll.filter((x) => x.seen === d.seen).length > 1 ? ` (${d.title})` : ""}`}</button>;
+        const callNext = c.style && next ? <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side))}>Call {name(next.id)}</button> : null;
+        const statements = (cls: string) => stNext ? <button type="button" className={cls} onClick={() => act(ch.startStatements)}>Opening Statements</button> : null;
+        if (callNext) return { p: callNext, m: <>{readyAll.map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
+        if (readyAll.length) return { p: intro(readyAll[0], "button"), m: <>{readyAll.slice(1).map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
+        return { p: statements("button") };
       }
-      case "proposer": return (<><button type="button" className="button" onClick={() => act(ch.callProposer)}>Call {name(c.roles.proposer)} to Propose</button></>);
-      case "seconder": return (<><button type="button" className="button" onClick={() => act(ch.callSeconder)}>Call {name(c.roles.seconder)} {t ? `as ${ch.roleName(c, "seconder")}` : "to Second"}</button></>);
-      case "opposer": return (<><button type="button" className="button" onClick={() => act(ch.callOpposer)}>Call {name(c.roles.opposer)} to Oppose</button></>);
+      case "proposer": return { p: <button type="button" className="button" onClick={() => act(ch.callProposer)}>Call {name(c.roles.proposer)} to Propose</button> };
+      case "seconder": return { p: <button type="button" className="button" onClick={() => act(ch.callSeconder)}>Call {name(c.roles.seconder)} {t ? `as ${ch.roleName(c, "seconder")}` : "to Second"}</button> };
+      case "opposer": return { p: <button type="button" className="button" onClick={() => act(ch.callOpposer)}>Call {name(c.roles.opposer)} to Oppose</button> };
       case "caucus":
         if (t && k?.kind === "mod") {
           const firstUp = ch.nextCandidate(c);
-          return (
-            <>
-              {perField}
-              {firstUp && <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, firstUp.id, firstUp.side))}>Call {name(firstUp.id)}</button>}
-              <button type="button" className="button secondary" onClick={toList}>Add States to Speakers&apos; List</button>
+          return {
+            b: perField,
+            p: firstUp ? <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, firstUp.id, firstUp.side))}>Call {name(firstUp.id)}</button> : addStates(true),
+            m: <>
+              {firstUp && addStates()}
               {extend}
-              <div className={s.btnRow}>
-                <button type="button" className={ch.canCloseMod(c) ? "button secondary sm" : "button secondary sm"} onClick={() => act(ch.endCaucus)}>End Caucus</button>
-              </div>
-            </>
-          );
+              <button type="button" className="button secondary sm" onClick={() => act(ch.endCaucus)}>End Caucus</button>
+            </>,
+          };
         }
-        return (
-          <>
+        return {
+          b: <>
             {t && k?.kind !== "unmod" ? null : c.timer && !ch.running(c.timer) && c.timer.left === c.timer.total && <Duration id="fl-cau" label="Caucus Length" value={c.timer ? Math.round(c.timer.total / 1000) : ch.CAUCUS_SECS} min={5} max={ch.TR.maxCaucus}
               onChange={(v, ok) => { if (ok && v !== null) act((x) => ch.setCaucusSecs(x, v)); }} />}
-            {timerBtn("button")}
+            {t && k && (k.kind === "unmod" || k.kind === "final") && <CaucusNote value={typeof k.note === "string" ? k.note : ""} act={act} />}
+          </>,
+          p: timerBtn("button"),
+          m: <>
             {extend}
             <button type="button" className="button secondary" onClick={() => act(ch.endCaucus)}>End Caucus</button>
-            {t && k && (k.kind === "unmod" || k.kind === "final") && <CaucusNote value={typeof k.note === "string" ? k.note : ""} act={act} />}
-          </>
-        );
-      case "floor": return t ? (
-        <>
-          {waiting[0] && <button type="button" className="button" onClick={() => act((x) => ch.entertain(x, waiting[0].id))}>Entertain the Next Amendment</button>}
-          {next && timeField}
-          {next && <button type="button" className={waiting[0] ? "button secondary" : "button"} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side, secs))}>Call {name(next.id)}</button>}
-          <button type="button" className="button secondary" onClick={() => act((x) => ch.callCaucus(x, 300))}>Call a Caucus</button>
-          <button type="button" className="button" onClick={() => act(ch.closeDebate)}>Close the Debate</button>
-        </>
-      ) : (
-        <>
-          {next && timeField}
-          {next && <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side, secs))}>Call {name(next.id)}</button>}
-          {waiting[0] && <button type="button" className={next ? "button secondary" : "button"} onClick={() => act((x) => ch.entertain(x, waiting[0].id))}>Entertain the Next Amendment</button>}
-          <button type="button" className="button secondary" onClick={() => act((x) => ch.callCaucus(x, 120))}>Call a Caucus</button>
-          <button type="button" className="button secondary" onClick={() => act(ch.closeDebate)}>Close the Debate</button>
-        </>
-      );
+          </>,
+        };
+      case "floor": {
+        const entertain = (cls: string) => waiting[0] ? <button type="button" className={cls} onClick={() => act((x) => ch.entertain(x, waiting[0].id))}>Entertain the Next Amendment</button> : null;
+        const call = (cls: string) => next ? <button type="button" className={cls} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side, secs))}>Call {name(next.id)}</button> : null;
+        const close = (cls: string) => <button type="button" className={cls} onClick={() => act(ch.closeDebate)}>Close the Debate</button>;
+        const caucus = <button type="button" className="button secondary" onClick={() => act((x) => ch.callCaucus(x, t ? 300 : 120))}>Call a Caucus</button>;
+        // Trinity takes the next amendment before the next speaker; Evatt hears the speakers' list first.
+        const order = t ? ["entertain", "call"] : ["call", "entertain"];
+        const first = order.find((o) => (o === "call" ? !!next : !!waiting[0]));
+        const btn = (o: string, cls: string) => (o === "call" ? call(cls) : entertain(cls));
+        return {
+          b: next ? timeField : null,
+          p: first ? btn(first, "button") : close("button"),
+          m: <>
+            {order.filter((o) => o !== first).map((o) => <Fragment key={o}>{btn(o, "button secondary")}</Fragment>)}
+            {caucus}
+            {first && close("button secondary")}
+          </>,
+        };
+      }
       case "closing": {
         const roles = ch.closingRoles(c);
-        const all = roles.every((r) => c.closers.includes(r.id));
         const nextRole = roles.find((r) => !c.closers.includes(r.id));
         // Standard and Custom: a majority of the member states must be here to vote on a resolution. The chair can still go on.
         const vq = c.style ? ch.quorum(c, "vote") : null;
-        return (
-          <>
-            {roles.map((r) => {
-              const done = c.closers.includes(r.id);
-              return (
-                <Why key={r.role} why={done && "Already spoken"}><button type="button" className={r === nextRole ? "button" : "button secondary"} disabled={done} onClick={() => act((x) => ch.callCloser(x, r.id))}>
-                  {done ? `${ch.roleName(c, r.role)} ${name(r.id)} Has Spoken` : `Call the ${ch.roleName(c, r.role)}: ${name(r.id)}`}
-                </button></Why>
-              );
-            })}
+        const short = !!vq && !vq.met && !ch.voteBlock(c);
+        const toVote = (cls: string) => short
+          ? <ArmedButton className={cls} label="Continue Without Quorum" again="Press Again to Go to the Vote" onConfirm={() => act(ch.startVote)} />
+          : <Why why={ch.voteBlock(c)}><button type="button" className={cls} disabled={!!ch.voteBlock(c)} onClick={() => act(ch.startVote)}>Go to the Vote</button></Why>;
+        const roleBtn = (r: (typeof roles)[number], cls: string) => {
+          const done = c.closers.includes(r.id);
+          return (
+            <Why key={r.role} why={done && "Already spoken"}><button type="button" className={cls} disabled={done} onClick={() => act((x) => ch.callCloser(x, r.id))}>
+              {done ? `${ch.roleName(c, r.role)} ${name(r.id)} Has Spoken` : `Call the ${ch.roleName(c, r.role)}: ${name(r.id)}`}
+            </button></Why>
+          );
+        };
+        return {
+          b: short ? <p className={s.hint} role="status" data-tone="warn">{ch.quorumText(vq!, "vote")}.</p> : null,
+          p: nextRole ? roleBtn(nextRole, "button") : toVote("button"),
+          m: <>
+            {roles.filter((r) => r !== nextRole).map((r) => roleBtn(r, "button secondary"))}
             {t && !t.finalDone && !c.closers.length && <button type="button" className="button secondary" onClick={() => act((x) => ch.callCaucus(x, ch.TR.final))}>Final Unmoderated Caucus - 4 min</button>}
-            {vq && !vq.met && !ch.voteBlock(c) ? (
-              <>
-                <p className={s.hint} role="status" data-tone="warn">{ch.quorumText(vq, "vote")}.</p>
-                <ArmedButton className={all ? "button" : "button secondary sm"} label="Continue Without Quorum" again="Press Again to Go to the Vote" onConfirm={() => act(ch.startVote)} />
-              </>
-            ) : <Why why={ch.voteBlock(c)}><button type="button" className={all ? "button" : "button secondary sm"} disabled={!!ch.voteBlock(c)} onClick={() => act(ch.startVote)}>Go to the Vote</button></Why>}
-          </>
-        );
+            {nextRole && toVote("button secondary sm")}
+          </>,
+        };
       }
-      case "vote": return (
-        <>
-          <Why why={ch.voteBlock(c) || (ch.count(c).left > 0 && `${ch.count(c).left} ${ch.count(c).left === 1 ? "state" : "states"} still to vote`)}><button type="button" className="button" disabled={!!ch.voteBlock(c) || ch.count(c).left > 0} onClick={() => act(ch.finishVote)}>Record the Result</button></Why>
-        </>
-      );
-      case "closed": return t ? (
-        <>
-          <button type="button" className="button" onClick={() => act(ch.backToGeneral)}>Back to the Resolutions</button>
+      case "vote": return {
+        b: <VoteStats c={c} />,
+        p: <Why why={ch.voteBlock(c) || (ch.count(c).left > 0 && `${ch.count(c).left} ${ch.count(c).left === 1 ? "state" : "states"} still to vote`)}><button type="button" className="button" disabled={!!ch.voteBlock(c) || ch.count(c).left > 0} onClick={() => act(ch.finishVote)}>Record the Result</button></Why>,
+      };
+      case "closed": return t ? {
+        b: <VoteStats c={c} />,
+        p: <button type="button" className="button" onClick={() => act(ch.backToGeneral)}>Back to the Resolutions</button>,
+        m: <>
           <button type="button" className="button secondary" onClick={() => act(ch.reopenVote)}>Reopen the Vote</button>
           <ArmedButton label="End the Committee" again="Click Again to End the Committee" onConfirm={() => act(ch.endCommittee)} />
-        </>
-      ) : (
-        <>
-          <form className={s.nextRes} onSubmit={(e) => { e.preventDefault(); act((x) => ch.newResolution(x, nextRes)); setNextRes(""); }}>
+        </>,
+      } : {
+        b: <>
+          <VoteStats c={c} />
+          <form id="fl-next-form" className={s.nextRes} onSubmit={(e) => { e.preventDefault(); act((x) => ch.newResolution(x, nextRes)); setNextRes(""); }}>
             <div className="field">
               <label htmlFor="fl-next">Next Resolution</label>
               <input id="fl-next" className="control" value={nextRes} onChange={(e) => setNextRes(e.target.value)} maxLength={160} placeholder="The next resolution to debate" />
             </div>
-            <Why why={!nextRes.trim() && "Type the next resolution first"}><button type="submit" className="button" disabled={!nextRes.trim()}>Start the Next Resolution</button></Why>
           </form>
+        </>,
+        p: <Why why={!nextRes.trim() && "Type the next resolution first"}><button type="submit" form="fl-next-form" className="button" disabled={!nextRes.trim()}>Start the Next Resolution</button></Why>,
+        m: <>
           <button type="button" className="button secondary" onClick={() => act(ch.reopenVote)}>Reopen the Vote</button>
           <ArmedButton label="End the Committee" again="Click Again to End the Committee" onConfirm={() => act(ch.endCommittee)} />
-        </>
-      );
-      case "ended": return (
-        <button type="button" className="button secondary" onClick={() => act(ch.reopenCommittee)}>Reopen the Committee</button>
-      );
+        </>,
+      };
+      case "ended": return {
+        b: <VoteStats c={c} />,
+        m: <button type="button" className="button secondary" onClick={() => act(ch.reopenCommittee)}>Reopen the Committee</button>,
+      };
       case "amend":
-        if (c.amend?.stage === "read") return (
-          <>
-            <button type="button" className="button" onClick={() => act((x) => ch.amendAsk(x, aid))}>Vote on Whether to Debate It</button>
+        if (c.amend?.stage === "read") return {
+          p: <button type="button" className="button" onClick={() => act((x) => ch.amendAsk(x, aid))}>Vote on Whether to Debate It</button>,
+          m: <>
             <div className={s.btnRow}>
               <button type="button" className={sm} onClick={() => act((x) => ch.amendDebate(x, aid))}>Debate Immediately</button>
               <button type="button" className={sm} onClick={() => act((x) => ch.amendVote(x, aid))}>Vote Immediately</button>
@@ -434,9 +437,9 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
               <button type="button" className={sm} onClick={() => act((x) => ch.callCaucus(x, 120))}>Call a Caucus</button>
               <button type="button" className={sm} onClick={() => act((x) => ch.backOutAmendment(x, aid))}>Set Aside</button>
             </div>
-          </>
-        );
-        if (c.amend?.stage === "ask" || c.amend?.stage === "vote") return <PollBox c={c} act={act} />;
+          </>,
+        };
+        if (c.amend?.stage === "ask" || c.amend?.stage === "vote") return poll3();
         break;
     }
     if (debateOpen && t) {
@@ -444,25 +447,25 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
       const follow = !first && next;
       const amBy = (subA ?? amendment)?.by ?? null;
       const amAway = !!amBy && !ch.isHere(c, amBy);
-      return (
-        <>
-          {perField}
-          {first
-            ? <Why why={amAway && `${name(amBy)} is marked absent`}><button type="button" className="button" disabled={amAway} onClick={() => act((x) => ch.callAmender(x))}>Call {name(amBy)} to Speak</button></Why>
-            : follow
-              ? <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, follow.id, follow.side))}>Call {name(follow.id)}</button>
-              : null}
-          <button type="button" className="button secondary" onClick={toList}>Add States to Speakers&apos; List</button>
+      const call = first
+        ? <Why why={amAway && `${name(amBy)} is marked absent`}><button type="button" className="button" disabled={amAway} onClick={() => act((x) => ch.callAmender(x))}>Call {name(amBy)} to Speak</button></Why>
+        : follow
+          ? <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, follow.id, follow.side))}>Call {name(follow.id)}</button>
+          : null;
+      const vote = (cls: string) => subA
+        ? <button type="button" className={cls} onClick={() => act(ch.subVote)}>Vote on the Amendment to the Amendment</button>
+        : <button type="button" className={cls} onClick={() => act((x) => ch.amendVote(x, aid))}>Vote on the Amendment</button>;
+      return {
+        b: perField,
+        p: call ?? vote("button"),
+        m: <>
+          {addStates()}
           {extend}
-          {subA ? (
-            <>
-              <button type="button" className={first || follow ? "button secondary" : "button"} onClick={() => act(ch.subVote)}>Vote on the Amendment to the Amendment</button>
-              <button type="button" className={sm} onClick={() => act(ch.withdrawSub)}>Withdraw the Amendment to the Amendment</button>
-            </>
-          ) : <button type="button" className={first || follow ? "button secondary" : "button"} onClick={() => act((x) => ch.amendVote(x, aid))}>Vote on the Amendment</button>}
-          {c.style && !subA && amendment && <SubAmend key={`${amendment.id}|${amendment.text}`} c={c} act={act} parent={amendment} />}
-        </>
-      );
+          {call && vote("button secondary")}
+          {subA && <button type="button" className={sm} onClick={() => act(ch.withdrawSub)}>Withdraw the Amendment to the Amendment</button>}
+        </>,
+        under: c.style && !subA && amendment ? <SubAmend key={`${amendment.id}|${amendment.text}`} c={c} act={act} parent={amendment} /> : null,
+      };
     }
     if (debateOpen) {
       const first = !c.debate.run.length;
@@ -476,10 +479,11 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
             ? <button type="button" className="button" onClick={() => act((x) => ch.amendVote(x, aid))}>Vote on the Amendment</button>
             : null;
       const votePrimary = !first && !next && spokeFromList;
-      return (
-        <>
-          {(first || next) && timeField}
-          {primary}
+      const listPrimary = !primary;
+      return {
+        b: (first || next) ? timeField : null,
+        p: primary ?? addStates(true),
+        m: <>
           <div className={s.btnRow}>
             {!votePrimary && <button type="button" className={sm} onClick={() => act((x) => ch.amendVote(x, aid))}>Vote on the Amendment</button>}
             <button type="button" className={sm} onClick={() => act((x) => ch.callCaucus(x, 120))}>Call a Caucus</button>
@@ -502,61 +506,67 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
               )}
             </>
           )}
-          {!first && !next && <button type="button" className="button secondary block" onClick={toList}>Add States to Speakers&apos; List</button>}
-        </>
-      );
+          {!first && !next && !listPrimary && addStates()}
+        </>,
+      };
     }
-    return null;
+    return {};
   })();
 
+  const showClock = !!tm && !between && (!!rp || !!c.explain?.who || (c.step !== "closed" && c.step !== "ended"));
+  const flagged = typeof title === "string" && c.delegates.some((d) => d.name === title);
+  // The stage fades when what it shows changes: a new step, a new speaker, a new part of a speech, a vote.
+  const view = [c.step, rp ? `reply:${rp.by}` : "", sp ? `${sp.who}:${sp.phase}:${sp.asker ?? ""}` : "", c.amend?.stage ?? "", c.amend?.sub?.stage ?? "", poll?.kind ?? "", ex?.id ?? (c.explain ? "explain" : ""), k?.kind ?? "", typeof title === "string" ? title : ""].join("|");
+
   return (
-    <section className={`panel ${s.floor}`} aria-label="The floor" data-up={state === "up" || undefined}>
-      <Undo c={c} act={act} />
-      <div className={s.floorMain}>
-        {(rp || sp || chipSide) && (
-          <div className={s.chips}>
-            {rp ? <span className={s.chip} data-tone="accent">Right of Reply</span> : sp && <span className={s.chip} data-tone="accent">{ch.roleName(c, sp.role)}</span>}
-            {chipSide && <span className={s.chip} data-side={chipSide}>{SIDE[chipSide]}</span>}
-          </div>
-        )}
-        <h2 className={`serif ${s.who} ${s.whoBig}`}>{typeof title === "string" && c.delegates.some((d) => d.name === title) ? <><Flag name={title} em />{title}</> : title}</h2>
-        {sub && <p className={s.subBox}>{sub}</p>}
-        {sp && points && between && (
-          <p className={s.subBox}><strong className={s.subNum}>{sp.pois}</strong> {sp.pois === 1 ? "Point" : "Points"} of Information taken</p>
-        )}
-        {t && c.step === "general" && !sp && (() => {
-          const all = ch.drafts(c);
-          const done = all.filter((d) => d.result).length;
-          return <Stats label="Resolutions" items={[{ label: "Debated", value: done, tone: "ok" }, { label: "Still to Debate", value: all.length - done }]} />;
-        })()}
-        {amendment && c.step === "amend" && <p className={s.subBox}>{amendment.text}</p>}
-        {c.result && !c.poll && <p className={s.result} data-pass={c.result.passed}><strong>{c.result.passed ? "Passed" : "Failed"}:</strong> {c.result.yes} For, {c.result.no} Against, {c.result.abstain} Abstaining</p>}
-        {tm && !between && (rp || c.explain?.who || (c.step !== "closed" && c.step !== "ended")) && <div className={s.time} data-state={state} data-over={ch.overtime(tm, now) > 0 || undefined} role="timer">{ch.timerText(tm, now)}</div>}
-        {k?.clock && (
-          <div className={s.caucClock} data-state={kUp ? "up" : kRun ? "running" : "paused"}>
-            <span>Whole caucus</span>
-            <b className="num" role="timer">{ch.clock(kLeft)}</b>
-          </div>
-        )}
-      </div>
-      <div className={s.actions}>{actions}</div>
-      {tm && !between && (rp || c.explain?.who || (c.step !== "closed" && c.step !== "ended")) && <div className={s.track} aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>}
-      {tm && !between && (
-        <div className={s.floorFoot}>
-          <div className={s.nudges}>
-            {!rp && !sp && c.step !== "caucus" && timerBtn("button secondary")}
-            <button type="button" className="button secondary" onClick={() => act((x) => ch.nudgeTimer(x, -15, ch.now()), false)} aria-label="Take 15 seconds off">−15s</button>
-            <button type="button" className="button secondary" onClick={() => act((x) => ch.nudgeTimer(x, 15, ch.now()), false)} aria-label="Add 15 seconds">+15s</button>
-            <button type="button" className="button secondary" onClick={() => act(ch.resetTimer, false)}>Reset</button>
-          </div>
-        </div>
-      )}
-      <div className={s.floorMore}>
+    <>
+      <Stage c={c} act={act} view={view} label="The floor" up={state === "up"} titleText={typeof title === "string" ? title : ""}
+        chips={<>
+          {rp ? <span className={s.chip} data-tone="accent">Right of Reply</span> : sp && <span className={s.chip} data-tone="accent">{ch.roleName(c, sp.role)}</span>}
+          {chipSide && <span className={s.chip} data-side={chipSide}>{SIDE[chipSide]}</span>}
+        </>}
+        title={flagged ? <><Flag name={title as string} em />{title}</> : title}
+        sub={sub || null}
+        body={<>
+          {sp && points && between && (
+            <p className={s.subBox}><strong className={s.subNum}>{sp.pois}</strong> {sp.pois === 1 ? "Point" : "Points"} of Information taken</p>
+          )}
+          {t && c.step === "general" && !sp && !poll && (() => {
+            const all = ch.drafts(c);
+            const done = all.filter((d) => d.result).length;
+            return <Stats label="Resolutions" items={[{ label: "Debated", value: done, tone: "ok" }, { label: "Still to Debate", value: all.length - done }]} />;
+          })()}
+          {amendment && c.step === "amend" && <p className={`${s.subBox} ${s.amText}`}>{amendment.text}</p>}
+          {c.result && !c.poll && <p className={s.result} data-pass={c.result.passed}><strong>{c.result.passed ? "Passed" : "Failed"}:</strong> {c.result.yes} For, {c.result.no} Against, {c.result.abstain} Abstaining</p>}
+          {showClock && <div className={s.time} data-state={state} data-over={ch.overtime(tm!, now) > 0 || undefined} role="timer">{ch.timerText(tm!, now)}</div>}
+          {k?.clock && (
+            <div className={s.caucClock} data-state={kUp ? "up" : kRun ? "running" : "paused"}>
+              <span>Whole caucus</span>
+              <b className="num" role="timer">{ch.clock(kLeft)}</b>
+            </div>
+          )}
+          {slots.b}
+        </>}
+        primary={slots.p}
+        more={slots.m}
+        foot={<>
+          <div className={s.track} aria-hidden="true" data-off={!showClock || undefined}><i style={{ width: `${showClock ? pct : 0}%` }} /></div>
+          {tm && !between && (
+            <div className={s.nudges}>
+              {!rp && !sp && c.step !== "caucus" && timerBtn("button secondary")}
+              <button type="button" className="button secondary" onClick={() => act((x) => ch.nudgeTimer(x, -15, ch.now()), false)} aria-label="Take 15 seconds off">−15s</button>
+              <button type="button" className="button secondary" onClick={() => act((x) => ch.nudgeTimer(x, 15, ch.now()), false)} aria-label="Add 15 seconds">+15s</button>
+              <button type="button" className="button secondary" onClick={() => act(ch.resetTimer, false)}>Reset</button>
+            </div>
+          )}
+        </>} />
+      {slots.under}
+      <section className={`panel ${s.floorMore}`} aria-label="Speaker notes and right of reply">
         {noteWho && <NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" />}
         {replyOpen && !replyWhy
           ? <ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} />
           : <Why why={rp ? "A right of reply is being heard now" : replyWhy}><button type="button" className="button secondary block" disabled={!!replyWhy} onClick={() => setReplyOpen(true)}>Right of Reply</button></Why>}
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

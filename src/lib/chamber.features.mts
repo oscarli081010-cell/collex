@@ -373,7 +373,7 @@ export function checkFeatures(make: () => ch.Chamber, label: string): number {
     const bad = ch.normalise({ ...json(old), scores: { ...json(old.scores!), [E]: { ...old.scores![E], memo: 5 }, [F]: { ...old.scores![F], memo: "" } } })!;
     eq(bad.scores, json(old.scores), "private notes that aren't text are let go, and the marks and feedback stay");
     const junk = { ...json(old), scores: { ...json(old.scores!), [D]: "not a score", [A]: 7, [C]: null } };
-    eq(ch.normalise(json(junk))!.scores, junk.scores, "a score that isn't one at all doesn't stop the committee opening");
+    eq(ch.normalise(json(junk))!.scores, { ...junk.scores, [D]: ch.emptyScore(), [A]: ch.emptyScore(), [C]: ch.emptyScore() }, "a score that isn't one at all doesn't stop the committee opening: it becomes an empty one");
 
     /* Private means private. A sentinel is written into one state's private notes and another's feedback, every way the
        console can, and then looked for in everything that leaves the chairs' hands. What the database sends is mirrored
@@ -412,6 +412,29 @@ export function checkFeatures(make: () => ch.Chamber, label: string): number {
     // Awards (sent to delegates' devices and published) name states, never notes.
     ok(!holds(ch.normalise(json({ ...p, awards: p.awards ?? [] }))!.awards ?? []), "awards hold no notes");
   }
+
+  /* ---------- a score saved by hand is made sound, never trusted ---------- */
+  {
+    const raw = json(floor) as unknown as Record<string, unknown>;
+    raw.scores = { [A]: { speaking: "<img src=x onerror=alert(1)>", diplomacy: 99, knowledge: -3, procedure: 7.6, memo: 5 }, [C]: "nonsense", [D]: { speaking: 4, diplomacy: 0, knowledge: 0, procedure: 0, note: "Good" } };
+    const c = ch.normalise(raw)!;
+    eq(ch.scoreOf(c, A), { speaking: 0, diplomacy: 10, knowledge: 0, procedure: 8, note: "" }, "marks become whole numbers out of 10, a missing note is empty and a non-text memo goes");
+    eq(ch.scoreOf(c, C), { speaking: 0, diplomacy: 0, knowledge: 0, procedure: 0, note: "" }, "a score that isn't one becomes an empty score");
+    eq(ch.scoreOf(c, D).note, "Good", "a sound score is kept as it was");
+    const sound = ch.setScore(floor, A, { speaking: 3, note: "Fine" });
+    ok(ch.normalise(json(sound))!.scores === undefined || JSON.stringify(ch.normalise(json(sound))!.scores) === JSON.stringify(sound.scores), "sound scores come back exactly as they were saved");
+  }
+
+  /* ---------- no vote starts while a right of reply is heard ---------- */
+  {
+    const replying = ch.startReply(floor, A, null, 30);
+    if (replying !== floor && floor.tr) {
+      const m = replying.tr!.motions.find((x) => x.status === "waiting");
+      if (m) eq(ch.voteMotion(replying, m.id), replying, "a motion can't be put to the vote during a reply");
+    }
+    ok(!ch.startVote(replying).poll && ch.startVote(replying).step === replying.step, "the vote on the resolution can't start during a reply");
+  }
+
   return n;
 }
 
@@ -469,5 +492,10 @@ export function checkNotesFit(make: (names: string[], ids: string[]) => ch.Chamb
   assert.equal(ch.noteLimit(mid), 1000, `${label}: 40 states have 1,000 characters each`);
   assert.equal(memos(mid), ch.MEMOS_TOTAL, `${label}: the private notes share the room evenly`);
   assert.ok(size(mid) <= ch.SIZE_BUDGET && mid.hist!.length >= 1, `${label}: as full as it can be, Back still has a step (${mid.hist!.length})`);
-  return n + 7;
+  // The database counts bytes: writing that would take the committee past what can be saved is refused, whatever the script.
+  const bytes = (c: ch.Chamber) => new TextEncoder().encode(JSON.stringify({ ...c, hist: undefined, background: null })).length;
+  let cjk = full(100);
+  for (const d of cjk.delegates) cjk = ch.setScore(cjk, d.id, { note: "\u4e2d".repeat(ch.FEEDBACK_MAX), memo: "\u6587".repeat(ch.noteLimit(cjk)) });
+  assert.ok(bytes(cjk) <= ch.SIZE_BUDGET, `${label}: notes in Chinese never take a committee past what can be saved (${bytes(cjk)} bytes)`);
+  return n + 8;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber, Side } from "@/lib/chamber";
 import { usePill } from "../usePill";
@@ -111,6 +111,48 @@ export function Undo({ c, act }: { c: Chamber; act: Act }) {
     <span className={`tip ${s.undo}`} data-tip={`${label} (Ctrl or ⌘ Z)`} data-tip-align="start">
       <button type="button" className="button secondary iconbtn" aria-label={label} aria-keyshortcuts="Control+Z Meta+Z" disabled={!can} onClick={() => void back()}>{BACK}</button>
     </span>
+  );
+}
+
+/** The console's stage: one card, the same at every step, with its parts always in the same places. On the left, a line
+ *  for the chips (kept even when empty), the title, the line under it and the step's own content (the timer, a count, a
+ *  choice to make). On the right, the next move at the top, in navy, and the other moves under it. Along the foot, Back
+ *  in the corner, then the time bar and the nudges. The card keeps its size from step to step; only what is in it
+ *  changes, with a short fade. `view` names what the stage is showing, so the fade runs when that changes, and not when
+ *  a clock ticks or a count goes up. */
+export function Stage({ c, act, view, label, labelledBy, chips, title, titleText, sub, body, primary, more, foot, up, as = "section", onSubmit }: {
+  c: Chamber; act: Act; view: string; label?: string; labelledBy?: string; chips?: React.ReactNode; title: React.ReactNode; titleText?: string; sub?: React.ReactNode;
+  body?: React.ReactNode; primary?: React.ReactNode; more?: React.ReactNode; foot?: React.ReactNode; up?: boolean; as?: "section" | "form"; onSubmit?: (e: React.FormEvent) => void;
+}) {
+  const box = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.querySelectorAll<HTMLElement>(":scope > [data-swap]").forEach((n) => n.animate(
+      [{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }],
+      { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    ));
+  }, [view]);
+  const long = (typeof title === "string" ? title : titleText ?? "").length > 24;
+  const Tag = as;
+  return (
+    <Tag ref={box as React.RefObject<HTMLFormElement & HTMLElement>} className={`panel ${s.stage}`} data-stage={view} data-up={up || undefined}
+      aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy} onSubmit={onSubmit}>
+      <div className={s.stageMain} data-swap>
+        <div className={s.stageChips}>{chips}</div>
+        <h2 id={labelledBy} className={`serif ${s.stageTitle}`} data-long={long || undefined}>{title}</h2>
+        {sub ? <div className={s.subBox}>{sub}</div> : null}
+        {body}
+      </div>
+      <div className={s.stageActions} data-swap>
+        {primary ? <div className={s.stagePrimary} data-primary>{primary}</div> : null}
+        {more}
+      </div>
+      <div className={s.stageFoot}>
+        <Undo c={c} act={act} />
+        {foot}
+      </div>
+    </Tag>
   );
 }
 

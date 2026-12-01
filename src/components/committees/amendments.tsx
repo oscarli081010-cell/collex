@@ -27,7 +27,7 @@ export function Lists({ c, act }: { c: Chamber; act: Act }) {
   const pick = options.some((d) => d.id === who) ? who : "";
   const col = (k: Side) => c.debate.list.filter((x) => x.side === k);
   const plain = !ch.sided(c); // the general list and a moderated caucus are one list of states
-  const heading = c.tr ? (c.step === "general" ? "General Speakers\u2019 List" : c.step === "caucus" ? "Moderated Caucus Speakers\u2019 List" : (c.step === "floor" || c.step === "proposer" || c.step === "seconder" || c.step === "opposer") ? `${ch.resNoun(c).replace("resolution", "Resolution")} Speakers\u2019 List` : c.step === "amend" ? "Amendment Speakers\u2019 List" : "Speakers\u2019 List") : c.step === "amend" ? "Amendment Speakers\u2019 List" : "Resolution Speakers\u2019 List";
+  const heading = c.tr ? (c.step === "general" ? "General Speakers\u2019 List" : c.step === "caucus" ? "Moderated Caucus Speakers\u2019 List" : (c.step === "floor" || c.step === "proposer" || c.step === "seconder" || c.step === "opposer") ? `${ch.resNoun(c).replace("resolution", "Resolution")} Speakers\u2019 List` : c.step === "amend" ? "Amendment Speakers\u2019 List" : "Speakers\u2019 List") : c.step === "amend" ? "Amendment Speakers\u2019 List" : "General Speakers\u2019 List";
 
   const form = (
     <>

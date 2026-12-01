@@ -4,7 +4,7 @@ import Link from "next/link";
 import PageBand from "./PageBand";
 import SignInGate from "./SignInGate";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import { supabase } from "@/lib/supabase";
 import { forgetChamber, isId, useChamber } from "@/lib/useChamber";
@@ -42,15 +42,18 @@ import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
 import { MONITOR, SLIDERS, LEFT, useNow, chime, BackCtx } from "./committees/shared";
 import { Setup } from "./committees/setup";
-import { Rail, Welcome, RollCallOpen, Pick, TrinityPick, Attendance } from "./committees/opening";
+import { Rail, Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "./committees/opening";
 import { Floor } from "./committees/floor";
-import { Lists, AmendmentForm, AmendmentQueue, DecidedAmendments } from "./committees/amendments";
 import { RollCall } from "./committees/voting";
-import { Motions, Documents } from "./committees/motions";
+import { Side } from "./committees/side";
 import { Resolutions, RollPanel, Shortcuts, OfflineNote, Sound, DisplaySounds, Times, Background, Share } from "./committees/settings";
 import { Analytics } from "./committees/analytics";
 
 export { useNow, Seg } from "./committees/shared";
+
+/** Whether the chair wants the site's own bar over the console. It is away by default, for room; a script in the page's
+    head reads the same key so the console opens without the bar appearing and then going. */
+const BAR_KEY = "collex:console-bar";
 
 export default function Chambers() {
   const params = useSearchParams();
@@ -145,6 +148,27 @@ export default function Chambers() {
     pageSeen.current = page;
     if (from === "home") scrollToTop();
   }, [page]);
+  // The site bar: away while the console is open (unless the chair brought it back), back everywhere else.
+  const [barShown, setBarShown] = useState<boolean | null>(null);
+  const consoleOn = page.startsWith("console") && status !== "signin" && status !== "denied";
+  useLayoutEffect(() => {
+    // The head script's guess stands while the committee loads; a sign-in or "not shared" page has the bar back.
+    if (page === "loading" && status !== "signin" && status !== "denied") return;
+    const el = document.documentElement;
+    if (!consoleOn) { delete el.dataset.bar; return; }
+    let shown = barShown;
+    if (shown === null) {
+      try { shown = localStorage.getItem(BAR_KEY) === "show"; } catch { shown = false; }
+      setBarShown(shown);
+    }
+    if (shown) delete el.dataset.bar; else el.dataset.bar = "off";
+  }, [page, status, consoleOn, barShown]);
+  useEffect(() => () => { delete document.documentElement.dataset.bar; }, []);
+  const flipBar = () => {
+    const next = !barShown;
+    setBarShown(next);
+    try { if (next) localStorage.setItem(BAR_KEY, "show"); else localStorage.removeItem(BAR_KEY); } catch { /* kept for this visit only */ }
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -240,21 +264,22 @@ export default function Chambers() {
 
   return (
     <BackCtx.Provider value={{ me, say }}>
-    <main id="top" className={`container ${s.page}`}>
-      <header className={s.top}>
-        <div className={s.nameBox}>
-        <h1 className={`serif ${s.name}`}>
-          {c.name}
-          {cloudId && <i className={`${s.liveDot} ${s.nameDot}`} data-off={status === "offline"} title={status === "offline" ? "Offline" : "Shared and live"} aria-hidden="true" />}
-        </h1>
-        <dl className={s.facts3}>
-          <div><dt>Procedure</dt><dd>{ch.procedureName(c)}</dd></div>
-          {c.topic && <div className={s.factWide}><dt>{t ? "Topic" : "Resolution"}</dt><dd>{c.topic}</dd></div>}
-        </dl>
+    <main id="top" className={`container ${s.page} ${s.console}`}>
+      <header className={s.deskTop}>
+        <div className={s.deskId}>
+          <h1 className={`serif ${s.deskName}`}>
+            {c.name}
+            {cloudId && <i className={`${s.liveDot} ${s.nameDot}`} data-off={status === "offline"} title={status === "offline" ? "Offline" : "Shared and live"} aria-hidden="true" />}
+          </h1>
+          <dl className={s.deskFacts}>
+            <div><dt className="sr-only">Procedure</dt><dd>{ch.procedureName(c)}</dd></div>
+            {c.topic && <div className={s.deskTopic}><dt className="sr-only">{t ? "Topic" : "Resolution"}</dt><dd title={c.topic}>{c.topic}</dd></div>}
+          </dl>
         </div>
-        <div className={s.topActions}>
-          <Link className={`button secondary ${s.topBtn}`} href="/chambers?tab=yours">{LEFT}<span><span className={s.topLong}>Back to </span>Committees</span></Link>
-          <a className={`button secondary ${s.topBtn}`} href={display} target="_blank" rel="noopener">{MONITOR}Open Display</a>
+        <div className={s.deskActions}>
+          <Link className={`button secondary ${s.deskBtn}`} href="/chambers?tab=yours">{LEFT}<span><span className={s.topLong}>Back to </span>Committees</span></Link>
+          <a className={`button secondary ${s.deskBtn}`} href={display} target="_blank" rel="noopener">{MONITOR}Open Display</a>
+          <button type="button" className={`button secondary ${s.deskBtn}`} onClick={flipBar}>{barShown ? "Hide Collex Bar" : "Show Collex Bar"}</button>
           <ConfirmIconButton label={cloudId && !owner ? "Leave this committee" : cloudId ? "Delete this committee" : "Close this committee"}
             confirm="Click again to confirm" icon={cloudId && !owner ? ICONS.leave : ICONS.trash} onConfirm={() => void remove()} />
         </div>
@@ -269,27 +294,37 @@ export default function Chambers() {
 
       <div className="sr-only" role="status" aria-live="polite">{live}</div>
 
+      <div className={s.tabRow}>
       <PanelTabs idPrefix="chv" label="Committee" tab={view} setTab={setView}
         tabs={[{ id: "manage", label: "Manage", icon: ICONS.manage, badge: (devOn && (rm.data ? rm.data.asks.length + rm.data.seats.filter((x) => x.approved === false).length : 0)) || undefined, badgeNote: "from delegates" }, ...(devOn ? [{ id: "room" as const, label: "Room", icon: ICONS.view }] : []), { id: "analytics", label: "Analytics", icon: ICONS.chart }, { id: "share", label: "Share", icon: ICONS.share }, { id: "settings", label: status === "offline" ? "Settings (offline)" : "Settings", icon: SLIDERS }]} />
+      {view === "manage" && <Rail c={c} />}
+      </div>
 
       {view === "manage" ? (
-        <div id="chv-panel-manage" role="tabpanel" aria-labelledby="chv-tab-manage" className={s.manage}>
-          <Rail c={c} />
-          {devOn && rm.data && cloudId && <Inbox c={c} cid={cloudId} act={act} room={rm.data} say={say} refresh={rm.refresh} />}
-          {/* A right of reply being heard is always on show, whatever step the committee has moved to underneath it. */}
-          {c.reply ? <Floor c={c} act={act} left={left} now={now} state={state} toggle={toggle} />
-            : c.step === "welcome" ? <Welcome c={c} act={act} />
-            : c.step === "roll" ? <RollCallOpen c={c} act={act} />
-            : c.step === "pick" ? (t ? <TrinityPick c={c} act={act} /> : <Pick c={c} act={act} />)
-            : <Floor c={c} act={act} left={left} now={now} state={state} toggle={toggle} />}
-          {(t ? ch.listOpen(c) : inDebate && ch.listOpen(c)) && <Lists c={c} act={act} />}
-          {amendOpen && <div className={s.pair}><AmendmentForm c={c} act={act} /><AmendmentQueue c={c} act={act} /></div>}
-          {(c.step === "vote" || c.step === "closed" || c.step === "ended") && <RollCall c={c} act={act} />}
-          {trWork && (ch.motionsOpen(c) || c.poll?.kind === "motion" || t.motions.some((m) => m.status === "waiting")) && <Motions c={c} act={act} />}
-          {c.step !== "welcome" && c.step !== "roll" && <DecidedAmendments c={c} />}
-          {trWork && c.step !== "statements" && <Documents c={c} act={act} />}
-          {c.step !== "welcome" && c.step !== "roll" && <Attendance c={c} act={act} />}
-          {c.step !== "welcome" && c.step !== "roll" && <RollPanel c={c} act={act} />}
+        <div id="chv-panel-manage" role="tabpanel" aria-labelledby="chv-tab-manage" className={s.desk}>
+          <div className={s.deskMain}>
+            {/* A right of reply being heard is always on show, whatever step the committee has moved to underneath it. */}
+            {c.reply ? <Floor c={c} act={act} left={left} now={now} state={state} toggle={toggle} />
+              : c.step === "welcome" ? <Welcome c={c} act={act} />
+              : c.step === "roll" ? <RollCallOpen c={c} act={act} />
+              : c.step === "pick" ? (t ? <TrinityPick c={c} act={act} /> : <Pick c={c} act={act} />)
+              : <Floor c={c} act={act} left={left} now={now} state={state} toggle={toggle} />}
+            {devOn && rm.data && cloudId && <Inbox c={c} cid={cloudId} act={act} room={rm.data} say={say} refresh={rm.refresh} />}
+            {c.step === "roll" && !c.reply && <RollGrid c={c} act={act} />}
+            {(c.step === "vote" || c.step === "closed" || c.step === "ended") && <RollCall c={c} act={act} />}
+          </div>
+          <Side c={c} act={act} show={{
+            list: t ? ch.listOpen(c) : inDebate && ch.listOpen(c),
+            amend: amendOpen,
+            motions: trWork && (ch.motionsOpen(c) || c.poll?.kind === "motion" || t.motions.some((m) => m.status === "waiting")),
+            docs: trWork && c.step !== "statements",
+          }} />
+          {c.step !== "welcome" && c.step !== "roll" && (
+            <div className={s.deskLow}>
+              <Attendance c={c} act={act} />
+              <RollPanel c={c} act={act} />
+            </div>
+          )}
         </div>
       ) : view === "share" ? (
         <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.manage}>

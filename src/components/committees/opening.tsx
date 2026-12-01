@@ -9,20 +9,18 @@ import Select from "../Select";
 import Flag from "../Flag";
 import { ArmedButton, Why } from "../RoomChair";
 import IconButton from "../IconButton";
-import { type Act, Undo, Seg, Stats, NoteBox, findsState } from "./shared";
+import { type Act, Seg, Stats, NoteBox, Stage, findsState } from "./shared";
 
-/* The three parts of the debate, and the step inside the one we're in. */
+/* The three parts of the debate, and the step inside the one we're in: one slim line beside the tabs. */
 export function Rail({ c }: { c: Chamber }) {
   const idx = ch.stageIndex(c);
   return (
-    <ol className={s.rail} aria-label="Where the council is" data-n={ch.stagesOf(c).length} style={{ "--n": ch.stagesOf(c).length } as React.CSSProperties}>
+    <ol className={s.steps} aria-label="Where the council is">
       {ch.stagesOf(c).map((label, i) => (
         <li key={label} data-state={i < idx ? "done" : i === idx ? "now" : "next"} aria-current={i === idx ? "step" : undefined}>
-          <span className={s.dot}>{i < idx ? ICONS.check : i + 1}</span>
-          <span className={s.railText}>
-            <span className={s.railLabel}>{label}</span>
-            {i === idx && <span className={s.railSub}>{ch.substep(c)}</span>}
-          </span>
+          <span className={s.stepDot}>{i < idx ? ICONS.check : i + 1}</span>
+          <span className={s.stepLabel}>{label}</span>
+          {i === idx && <span className={s.stepSub} title={ch.substep(c)}>{ch.substep(c)}</span>}
         </li>
       ))}
     </ol>
@@ -33,10 +31,8 @@ export function Rail({ c }: { c: Chamber }) {
 export function Welcome({ c, act }: { c: Chamber; act: Act }) {
   const [text, setText] = useState("");
   return (
-    <section className={`panel ${s.welcome}`} aria-label="Welcome">
-      <Undo c={c} act={act} />
-      <h2 className={`serif ${s.welcomeTitle}`}>Welcome to {c.name}</h2>
-      {c.topic ? (
+    <Stage c={c} act={act} view="welcome" label="Welcome" title={`Welcome to ${c.name}`}
+      body={c.topic ? (
         <div className={s.resBox}>
           <span className={s.tag}>{c.tr ? "Topic" : "Resolution"}</span>
           <p className={`serif ${s.resText}`}>{c.topic}</p>
@@ -50,32 +46,44 @@ export function Welcome({ c, act }: { c: Chamber; act: Act }) {
           <Why why={!text.trim() && "Type the resolution first"}><button type="submit" className="button secondary block" disabled={!text.trim()}>Save the Resolution</button></Why>
         </form>
       )}
-      <Why why={!c.topic && "Save the resolution first"}><button type="button" className="button lg block" disabled={!c.topic} onClick={() => act(ch.startRoll)}>Start Roll Call</button></Why>
-    </section>
+      primary={<Why why={!c.topic && "Save the resolution first"}><button type="button" className="button" disabled={!c.topic} onClick={() => act(ch.startRoll)}>Start Roll Call</button></Why>} />
   );
 }
 
-/* Opening, 2: the roll call. */
+/* Opening, 2: the roll call. The stage keeps the count and the way on; the states themselves are in the card under it. */
 export const ATTEND: ch.Attend[] = ["absent", "present", "voting"];
 export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
   const n = ch.rollCount(c);
   // Standard and Custom: a third of the member states must be here to open debate. The chair can still go on.
   const q = c.style ? ch.quorum(c, "debate") : null;
   return (
-    <section className={`panel ${s.opening}`} aria-labelledby="rc-h">
-      <div className={s.head}>
-        <h2 id="rc-h" className={`serif ${s.who}`}>Roll Call</h2>
-        <Undo c={c} act={act} />
-      </div>
-      <Stats label="Roll Call So Far" bar items={[
-        { label: "Present & Voting", value: n.voting, tone: "ok" },
-        { label: "Present", value: n.present, tone: "accent" },
-        { label: "Absent", value: n.absent, tone: "warn" },
-        { label: "Not Marked Yet", value: n.unmarked },
-      ]} />
-      <div className={`${s.btnRow} ${s.btnRowWide}`}>
+    <Stage c={c} act={act} view="roll" labelledBy="rc-h" title="Roll Call"
+      body={<>
+        <Stats label="Roll Call So Far" bar items={[
+          { label: "Present & Voting", value: n.voting, tone: "ok" },
+          { label: "Present", value: n.present, tone: "accent" },
+          { label: "Absent", value: n.absent, tone: "warn" },
+          { label: "Not Marked Yet", value: n.unmarked },
+        ]} />
+        {q && <p className={s.hint} role="status" data-tone={q.met ? undefined : "warn"}>{ch.quorumText(q, "debate")}{q.met ? "" : ". Mark more states present, or continue without quorum."}</p>}
+      </>}
+      primary={!q || q.met
+        ? <button type="button" className="button" onClick={() => act(ch.beginDebate)}>Begin Debate</button>
+        : <ArmedButton className="button" label="Continue Without Quorum" again="Press Again to Begin Debate" onConfirm={() => act(ch.beginDebate)} />}
+      more={<>
         <button type="button" className="button secondary" onClick={() => act((x) => ch.markAllRoll(x, "present"))}>Everyone Present</button>
         <button type="button" className="button secondary" onClick={() => act((x) => ch.markAllRoll(x, "voting"))}>Everyone Present & Voting</button>
+      </>} />
+  );
+}
+
+/* The states to mark at the roll call, under the stage, in columns read down like a printed roll. */
+export function RollGrid({ c, act }: { c: Chamber; act: Act }) {
+  return (
+    <section className={`panel ${s.list}`} aria-labelledby="rc-list">
+      <div className={s.head}>
+        <h2 id="rc-list" className={s.h2}>States</h2>
+        <span className="badge">{c.delegates.length}</span>
       </div>
       <ul className={s.ballots}>
         {c.delegates.map((d) => (
@@ -87,10 +95,6 @@ export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
           </li>
         ))}
       </ul>
-      {q && <p className={s.hint} role="status" data-tone={q.met ? undefined : "warn"}>{ch.quorumText(q, "debate")}{q.met ? "" : ". Mark more states present, or continue without quorum."}</p>}
-      {!q || q.met
-        ? <button type="button" className="button lg block" onClick={() => act(ch.beginDebate)}>Begin Debate</button>
-        : <ArmedButton className="button lg block" label="Continue Without Quorum" again="Press Again to Begin Debate" onConfirm={() => act(ch.beginDebate)} />}
     </section>
   );
 }
@@ -163,27 +167,24 @@ export function Pick({ c, act }: { c: Chamber; act: Act }) {
   const ok = !!(c.roles.proposer && c.roles.seconder); // nobody has to oppose
   const why = ok ? null : !c.roles.proposer && !c.roles.seconder ? "Choose a proposer and seconder" : !c.roles.proposer ? "Choose a proposer" : "Choose a seconder";
   return (
-    <form className={`panel ${s.opening}`} onSubmit={(e) => { e.preventDefault(); if (ok) act(ch.startSpeeches); }}>
-      <div className={s.head}>
-        <h2 className={`serif ${s.who}`}>Choose the Speakers</h2>
-        <Undo c={c} act={act} />
-      </div>
-      <div className={s.three}>
-        {PICK.map(([role, label]) => {
-          const taken = PICK.filter(([k]) => k !== role).map(([k]) => c.roles[k]);
-          return (
-            <div key={role} className="field">
-              <label htmlFor={`pk-${role}`}>{label}</label>
-              <Select id={`pk-${role}`} className="control" value={c.roles[role] ?? ""} onChange={(e) => act((x) => ch.pickRole(x, role, e.target.value || null))}>
-                <option value="">{role === "opposer" ? "No opposer" : "Choose a state"}</option>
-                {pool.filter((d) => !taken.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </Select>
-            </div>
-          );
-        })}
-      </div>
-      <Why why={why}><button type="submit" className="button lg block" disabled={!ok}>Start the Speeches</button></Why>
-    </form>
+    <Stage c={c} act={act} view="pick" as="form" onSubmit={(e) => { e.preventDefault(); if (ok) act(ch.startSpeeches); }} label="Choose the Speakers" title="Choose the Speakers"
+      body={
+        <div className={s.three}>
+          {PICK.map(([role, label]) => {
+            const taken = PICK.filter(([k]) => k !== role).map(([k]) => c.roles[k]);
+            return (
+              <div key={role} className="field">
+                <label htmlFor={`pk-${role}`}>{label}</label>
+                <Select id={`pk-${role}`} className="control" value={c.roles[role] ?? ""} onChange={(e) => act((x) => ch.pickRole(x, role, e.target.value || null))}>
+                  <option value="">{role === "opposer" ? "No opposer" : "Choose a state"}</option>
+                  {pool.filter((d) => !taken.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </Select>
+              </div>
+            );
+          })}
+        </div>
+      }
+      primary={<Why why={why}><button type="submit" className="button" disabled={!ok}>Start the Speeches</button></Why>} />
   );
 }
 
@@ -193,52 +194,50 @@ export function TrinityPick({ c, act }: { c: Chamber; act: Act }) {
   const name = (id: string | null) => ch.nameOf(c, id);
   const here = c.delegates.filter((x) => ch.isHere(c, x.id) && !ch.observing(c, x.id)); // a state not marked counts as present
   const pool = here.filter((x) => x.id !== c.roles.proposer && x.id !== c.roles.seconder);
+  const title = `Introduce the ${ch.resNoun(c).replace("resolution", "Resolution")}`;
   return (
-    <form className={`panel ${s.opening}`} onSubmit={(e) => { e.preventDefault(); act(ch.startSpeeches); }}>
-      <div className={s.head}>
-        <h2 className={`serif ${s.who}`}>Introduce the {ch.resNoun(c).replace("resolution", "Resolution")}</h2>
-        <Undo c={c} act={act} />
-      </div>
-      {d && (
-        <div className={s.resBox}>
-          <span className={s.tag}>{c.tr && !c.style ? `${d.seen ? "Seen" : "Unseen"} Resolution` : ch.resNoun(c)}</span>
-          <p className={`serif ${s.resText}`}>{d.title}</p>
-        </div>
-      )}
-      <div className={s.three}>
-        {d && !d.proposer ? (
-          <>
-            <div className="field">
-              <label htmlFor="pk-proposer">Proposer</label>
-              <Select id="pk-proposer" className="control" value={c.roles.proposer ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "proposer", e.target.value || null))}>
-                <option value="">Which state?</option>
-                {c.delegates.filter((x) => here.some((h) => h.id === x.id) && x.id !== c.roles.seconder && x.id !== c.roles.opposer).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </Select>
-            </div>
-            <div className="field">
-              <label htmlFor="pk-second">{ch.roleName(c, "seconder")}</label>
-              <Select id="pk-second" className="control" value={c.roles.seconder ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "seconder", e.target.value || null))}>
-                <option value="">Which state?</option>
-                {c.delegates.filter((x) => here.some((h) => h.id === x.id) && x.id !== c.roles.proposer && x.id !== c.roles.opposer).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </Select>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="field"><span>Proposer</span><p className={s.fixedVal}><Flag name={name(c.roles.proposer)} />{name(c.roles.proposer)}</p></div>
-            <div className="field"><span>{ch.roleName(c, "seconder")}</span><p className={s.fixedVal}><Flag name={name(c.roles.seconder)} />{name(c.roles.seconder)}</p></div>
-          </>
+    <Stage c={c} act={act} view="pick" as="form" onSubmit={(e) => { e.preventDefault(); act(ch.startSpeeches); }} label={title} title={title}
+      body={<>
+        {d && (
+          <div className={s.resBox}>
+            <span className={s.tag}>{c.tr && !c.style ? `${d.seen ? "Seen" : "Unseen"} Resolution` : ch.resNoun(c)}</span>
+            <p className={`serif ${s.resText}`}>{d.title}</p>
+          </div>
         )}
-        <div className="field">
-          <label htmlFor="pk-opposer">Opposer (optional)</label>
-          <Select id="pk-opposer" className="control" value={c.roles.opposer ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "opposer", e.target.value || null))}>
-            <option value="">No opposer</option>
-            {pool.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </Select>
+        <div className={s.three}>
+          {d && !d.proposer ? (
+            <>
+              <div className="field">
+                <label htmlFor="pk-proposer">Proposer</label>
+                <Select id="pk-proposer" className="control" value={c.roles.proposer ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "proposer", e.target.value || null))}>
+                  <option value="">Which state?</option>
+                  {c.delegates.filter((x) => here.some((h) => h.id === x.id) && x.id !== c.roles.seconder && x.id !== c.roles.opposer).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </Select>
+              </div>
+              <div className="field">
+                <label htmlFor="pk-second">{ch.roleName(c, "seconder")}</label>
+                <Select id="pk-second" className="control" value={c.roles.seconder ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "seconder", e.target.value || null))}>
+                  <option value="">Which state?</option>
+                  {c.delegates.filter((x) => here.some((h) => h.id === x.id) && x.id !== c.roles.proposer && x.id !== c.roles.opposer).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </Select>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="field"><span>Proposer</span><p className={s.fixedVal}><Flag name={name(c.roles.proposer)} />{name(c.roles.proposer)}</p></div>
+              <div className="field"><span>{ch.roleName(c, "seconder")}</span><p className={s.fixedVal}><Flag name={name(c.roles.seconder)} />{name(c.roles.seconder)}</p></div>
+            </>
+          )}
+          <div className="field">
+            <label htmlFor="pk-opposer">Opposer (optional)</label>
+            <Select id="pk-opposer" className="control" value={c.roles.opposer ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "opposer", e.target.value || null))}>
+              <option value="">No opposer</option>
+              {pool.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </Select>
+          </div>
         </div>
-      </div>
-      <Why why={!ch.has(c, c.roles.proposer) && !ch.has(c, c.roles.seconder) ? `Choose a proposer and ${ch.roleName(c, "seconder").toLowerCase()}` : !ch.has(c, c.roles.proposer) ? "Choose a proposer" : !ch.has(c, c.roles.seconder) && `Choose a ${ch.roleName(c, "seconder").toLowerCase()}`}><button type="submit" className="button lg block" disabled={!ch.has(c, c.roles.proposer) || !ch.has(c, c.roles.seconder)}>Start the Speeches</button></Why>
-      <button type="button" className="button secondary block" onClick={() => act(ch.cancelIntroduction)}>Back to the Resolutions</button>
-    </form>
+      </>}
+      primary={<Why why={!ch.has(c, c.roles.proposer) && !ch.has(c, c.roles.seconder) ? `Choose a proposer and ${ch.roleName(c, "seconder").toLowerCase()}` : !ch.has(c, c.roles.proposer) ? "Choose a proposer" : !ch.has(c, c.roles.seconder) && `Choose a ${ch.roleName(c, "seconder").toLowerCase()}`}><button type="submit" className="button" disabled={!ch.has(c, c.roles.proposer) || !ch.has(c, c.roles.seconder)}>Start the Speeches</button></Why>}
+      more={<button type="button" className="button secondary" onClick={() => act(ch.cancelIntroduction)}>Back to the Resolutions</button>} />
   );
 }

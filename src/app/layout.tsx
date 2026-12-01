@@ -18,6 +18,9 @@ import "./scoped-ui.css";
 
 // Before the first paint: if this browser holds a login, say so, so the top bar doesn't flash "Log In" while it checks.
 const authHint = `try{for(var i=0;i<localStorage.length;i++){if(/^sb-.+-auth-token$/.test(localStorage.key(i)||"")){document.documentElement.dataset.auth="in";break}}}catch(e){}`;
+// Before the first paint: the committee console keeps the site bar away unless the chair brought it back, so the page
+// doesn't open with the bar and then lose it. The console itself confirms this once it knows what it is showing.
+const barHint = `try{var p=new URLSearchParams(location.search);if(location.pathname.replace(/\\/$/,"")==="/chambers"&&!p.has("tab")&&(p.get("c")||localStorage.getItem("collex:chamber"))&&localStorage.getItem("collex:console-bar")!=="show")document.documentElement.dataset.bar="off"}catch(e){}`;
 // Fonts are downloaded at build time and served from collex.au, so visitors never contact Google.
 const sans = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-sans", display: "swap" });
 const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
@@ -43,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <script dangerouslySetInnerHTML={{ __html: authHint }} />
+        <script dangerouslySetInnerHTML={{ __html: barHint }} />
       </head>
       <body>
         <a href="#top" className="skip">Skip to content</a>

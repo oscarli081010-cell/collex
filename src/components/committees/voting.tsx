@@ -9,15 +9,20 @@ import { Why } from "../RoomChair";
 import { type Act, Seg, Stats } from "./shared";
 
 // A vote by placard: counts for, against and abstaining. More for than against passes; the President may overrule it.
-export function PollBox({ c, act }: { c: Chamber; act: Act }) {
-  const [overrule, setOverrule] = useState(false);
+// The stage shows the count (PollCount) with Record the Result first in its actions (PollRecord, then PollOverrule); a
+// vote taken state by state has its ballots in a card under the stage (PollBallots).
+function pollDecide(c: Chamber, p: NonNullable<Chamber["poll"]>) {
+  const id = p.kind === "motion" ? p.motion ?? "" : c.amend?.id ?? "";
+  const decide = p.kind === "motion" ? ch.decideMotion : p.kind === "debate" ? ch.decideAsk : ch.decideAmendment;
+  return { id, decide };
+}
+
+export function PollCount({ c, act }: { c: Chamber; act: Act }) {
   const p = c.poll;
   if (!p) return null;
   // The same rule the result is decided by: Standard and Custom motions need a majority (or two-thirds) of those present.
   const would = p.kind === "motion" ? ch.motionPasses(c, p) : ch.passes(p);
   const cast = p.yes + p.no + p.abstain;
-  const id = p.kind === "motion" ? p.motion ?? "" : c.amend?.id ?? "";
-  const decide = p.kind === "motion" ? ch.decideMotion : p.kind === "debate" ? ch.decideAsk : ch.decideAmendment;
   const byRoll = !!p.ballots;
   return (
     <>
@@ -35,36 +40,69 @@ export function PollBox({ c, act }: { c: Chamber; act: Act }) {
           </div>
         ))}
       </div>
-      {byRoll && (
-        <ul className={s.ballots}>
-          {c.delegates.filter((d) => ch.isHere(c, d.id)).map((d) => (
-            <li key={d.id} className={s.ballot}>
-              <span className={s.cname2}><Flag name={d.name} />{d.name}</span>
-              <Seg label={`Vote of ${d.name}`} value={p.ballots?.[d.id]} className={s.ballotSeg}
-                items={[{ id: "for", label: "For" }, { id: "against", label: "Against" }, { id: "abstain", label: "Abstain" }]}
-                onPick={(b) => act((x) => ch.pollCast(x, d.id, p.ballots?.[d.id] === b ? null : (b as Ballot)))} />
-            </li>
-          ))}
-        </ul>
-      )}
       {!byRoll && cast > ch.present(c) && <p className={s.hint} role="status" data-tone="warn">{cast} counted, {ch.present(c)} present. Count the placards again.</p>}
       {cast > 0 && <p className={s.verdict}><strong data-pass={would}>{would ? "Would pass" : "Would fail"}</strong></p>}
-      <button type="button" className="button" onClick={() => act((x) => decide(x, null, id))}>Record the Result</button>
-      {overrule ? (
-        <div className={s.btnRow} role="group" aria-label="Overrule the count">
-          <button type="button" className="button secondary sm" onClick={() => act((x) => decide(x, "for", id))}>For</button>
-          <button type="button" className="button secondary sm" onClick={() => act((x) => decide(x, "against", id))}>Against</button>
-        </div>
-      ) : (
-        <button type="button" className="button secondary sm" onClick={() => setOverrule(true)}>Overrule</button>
-      )}
     </>
+  );
+}
+
+export function PollRecord({ c, act }: { c: Chamber; act: Act }) {
+  const p = c.poll;
+  if (!p) return null;
+  const { id, decide } = pollDecide(c, p);
+  return <button type="button" className="button" onClick={() => act((x) => decide(x, null, id))}>Record the Result</button>;
+}
+
+export function PollOverrule({ c, act }: { c: Chamber; act: Act }) {
+  const [overrule, setOverrule] = useState(false);
+  const p = c.poll;
+  if (!p) return null;
+  const { id, decide } = pollDecide(c, p);
+  return overrule ? (
+    <div className={s.btnRow} role="group" aria-label="Overrule the count">
+      <button type="button" className="button secondary sm" onClick={() => act((x) => decide(x, "for", id))}>For</button>
+      <button type="button" className="button secondary sm" onClick={() => act((x) => decide(x, "against", id))}>Against</button>
+    </div>
+  ) : (
+    <button type="button" className="button secondary sm" onClick={() => setOverrule(true)}>Overrule</button>
+  );
+}
+
+export function PollBallots({ c, act }: { c: Chamber; act: Act }) {
+  const p = c.poll;
+  if (!p?.ballots) return null;
+  return (
+    <section className={`panel ${s.list}`} aria-labelledby="pl-ballots">
+      <div className={s.head}><h2 id="pl-ballots" className={s.h2}>Ballots</h2></div>
+      <ul className={s.ballots}>
+        {c.delegates.filter((d) => ch.isHere(c, d.id)).map((d) => (
+          <li key={d.id} className={s.ballot}>
+            <span className={s.cname2}><Flag name={d.name} />{d.name}</span>
+            <Seg label={`Vote of ${d.name}`} value={p.ballots?.[d.id]} className={s.ballotSeg}
+              items={[{ id: "for", label: "For" }, { id: "against", label: "Against" }, { id: "abstain", label: "Abstain" }]}
+              onPick={(b) => act((x) => ch.pollCast(x, d.id, p.ballots?.[d.id] === b ? null : (b as Ballot)))} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* The count of the vote on the resolution, on the stage. */
+export function VoteStats({ c }: { c: Chamber }) {
+  const n = ch.count(c);
+  return (
+    <Stats label="Votes So Far" bar items={[
+      { label: "For", value: n.yes, tone: "ok" },
+      { label: "Against", value: n.no, tone: "bad" },
+      { label: "Abstain", value: n.abstain },
+      { label: "Still to Vote", value: n.left },
+    ]} />
   );
 }
 
 /* The vote on the resolution, state by state. */
 export function RollCall({ c, act }: { c: Chamber; act: Act }) {
-  const n = ch.count(c);
   const closed = c.step === "closed" || c.step === "ended";
   return (
     <section className={`panel ${s.side}`}>
@@ -81,12 +119,6 @@ export function RollCall({ c, act }: { c: Chamber; act: Act }) {
       )}
       {c.style && !closed && !ch.quorum(c, "vote").met && <p className={s.hint} role="status" data-tone="warn">{ch.quorumText(ch.quorum(c, "vote"), "vote")}.</p>}
       {c.style && <Division c={c} act={act} closed={closed} />}
-      <Stats label="Votes So Far" bar items={[
-        { label: "For", value: n.yes, tone: "ok" },
-        { label: "Against", value: n.no, tone: "bad" },
-        { label: "Abstain", value: n.abstain },
-        { label: "Still to Vote", value: n.left },
-      ]} />
       {closed && <p className={s.hint}>The vote is recorded, so the ballots can&rsquo;t be changed.</p>}
       {c.style ? <Answers c={c} act={act} closed={closed} /> : (
       <ul className={s.ballots}>

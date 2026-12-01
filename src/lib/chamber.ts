@@ -363,11 +363,28 @@ const soundReply = (c: Chamber): Chamber => {
 // Whatever comes in from storage or the database is checked once here. A committee saved before this shape existed keeps
 // its name, resolution, states and minutes, and starts again at the welcome.
 const untagged = ({ by: _b, what: _w, ...x }: Chamber): Chamber => x;
-// A score's private notes are text or not there at all: anything else is let go, and the marks and feedback stay.
+// A score is checked whole: four whole-number marks out of 10, the feedback as text, and private notes that are text or
+// not there at all. Anything else (a score saved by hand into the database, say) is made sound rather than trusted, so
+// nothing but numbers and text ever reaches the console, Analytics or the report.
+const soundScore = (x: unknown): Score => {
+  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+  const sc = { ...emptyScore(), note: typeof o.note === "string" ? o.note : "" };
+  for (const k of SCORE_KEYS) sc[k] = clampScore(Number(o[k]) || 0);
+  return typeof o.memo === "string" && o.memo ? { ...sc, memo: o.memo } : sc;
+};
+const isSoundScore = (x: unknown): boolean => {
+  if (!x || typeof x !== "object") return false;
+  const o = x as Record<string, unknown>;
+  return typeof o.note === "string" && SCORE_KEYS.every((k) => typeof o[k] === "number" && o[k] === clampScore(o[k] as number))
+    && (!("memo" in o) || (typeof o.memo === "string" && !!o.memo));
+};
 const soundScores = (c: Chamber): Chamber => {
-  const sc = c.scores;
-  if (!sc || typeof sc !== "object" || Object.values(sc).every((x) => !x || typeof x !== "object" || !("memo" in x) || (typeof x.memo === "string" && x.memo))) return c;
-  return { ...c, scores: Object.fromEntries(Object.entries(sc).map(([id, x]) => { if (!x || typeof x !== "object") return [id, x]; const { memo, ...rest } = x; return [id, typeof memo === "string" && memo ? { ...rest, memo } : rest]; })) };
+  const sc = c.scores as unknown;
+  if (sc === undefined) return c;
+  if (!sc || typeof sc !== "object" || Array.isArray(sc)) { const { scores: _s, ...rest } = c; return rest; }
+  const all = Object.entries(sc as Record<string, unknown>);
+  if (all.every(([, x]) => isSoundScore(x))) return c; // already sound: the very same object, byte for byte
+  return { ...c, scores: Object.fromEntries(all.map(([id, x]) => [id, soundScore(x)])) };
 };
 export function normalise(x: unknown): Chamber | null {
   if (!x || typeof x !== "object") return null;
@@ -392,9 +409,11 @@ export const HISTORY = 12;
    together, the oldest go first. Each step is a whole copy, as it has always been, so every console (an older one left
    open included) restores it the same way. */
 export const LOG_MAX = 400;
-/** The most the committee and its steps for Back may come to, in characters of JSON: well under the database's 256 KB. */
+/** The most the committee and its steps for Back may come to, in bytes of JSON (UTF-8, as the database counts): well under
+    the database's 256 KB. Counted in bytes, not characters, so writing in Chinese, Arabic or accented letters is counted at its real size. */
 export const SIZE_BUDGET = 200_000;
-const size = (x: unknown) => JSON.stringify(x).length;
+const utf8 = new TextEncoder();
+const size = (x: unknown) => utf8.encode(JSON.stringify(x)).length;
 // A step kept for Back never changes, and the same one is carried from action to action, so its size is worked out once.
 const stepSizes = new WeakMap<Chamber, number>();
 const stepSize = (x: Chamber) => { let n = stepSizes.get(x); if (n === undefined) { n = size(x); stepSizes.set(x, n); } return n; };
@@ -1066,7 +1085,7 @@ export function closeDebate(c: Chamber): Chamber {
 /** Why the vote on the resolution can't be taken now, or null: a vote needs at least one state present. */
 export const voteBlock = (c: Chamber): string | null => (present(c) ? null : "No state is present. Mark the roll first: a vote needs at least one state present.");
 export function startVote(c: Chamber): Chamber {
-  if (c.step !== "closing" || c.speech || voteBlock(c)) return c;
+  if (c.step !== "closing" || c.speech || c.reply || voteBlock(c)) return c;
   return note({ ...plainVote(c), step: "vote", ballots: {} }, "Roll call vote");
 }
 /** The committee without what a Standard or Custom vote keeps besides the ballots (passes, rights, explanations, a division). */
@@ -1178,7 +1197,11 @@ export function setScore(c: Chamber, who: string, patch: Partial<Score>): Chambe
   const next: Score = { ...rest, note: clip(String(patch.note ?? cur.note ?? ""), FEEDBACK_MAX), ...(memo ? { memo } : {}) };
   for (const k of SCORE_KEYS) next[k] = clampScore(next[k]);
   if (c.scores?.[who] && SCORE_KEYS.every((k) => next[k] === cur[k]) && next.note === cur.note && memo === was) return c;
-  return { ...c, scores: { ...(c.scores ?? {}), [who]: next } };
+  const out = { ...c, scores: { ...(c.scores ?? {}), [who]: next } };
+  // The limits above are in characters, but the database counts bytes, and a character outside plain English takes two
+  // to four. Writing that grows is refused if it would take the committee past what can be saved; shortening never is.
+  const grew = size(memo + next.note) > size(was + (cur.note ?? ""));
+  return grew && size({ ...out, hist: undefined, background: null }) > SIZE_BUDGET ? c : out;
 }
 // One of the two pieces of writing, edited in a box that held `base` when the typing began and holds `text` now. If it
 // is still `base`, it becomes `text`. If it has changed meanwhile (another chair, or this change replayed on a newer
@@ -1759,7 +1782,7 @@ export function withdrawMotion(c: Chamber, id: string): Chamber {
 const MOTION_STEPS: Step[] = ["statements", "general", "caucus", "floor", "amend", "closing"];
 export function voteMotion(c: Chamber, id: string): Chamber {
   const m = c.tr?.motions.find((x) => x.id === id);
-  if (!c.tr || !m || m.status !== "waiting" || c.poll || c.speech || !MOTION_STEPS.includes(c.step) || motionError(c, m)) return c;
+  if (!c.tr || !m || m.status !== "waiting" || c.poll || c.speech || c.reply || !MOTION_STEPS.includes(c.step) || motionError(c, m)) return c;
   return note({ ...c, poll: { title: motionText(c, m), kind: "motion", yes: 0, no: 0, abstain: 0, motion: id } }, `Vote on the motion: ${motionText(c, m)}`);
 }
 export function decideMotion(c: Chamber, ruling: Ruling, id: string): Chamber {
