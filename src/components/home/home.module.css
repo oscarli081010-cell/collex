@@ -278,9 +278,10 @@
   transform: rotateX(calc(var(--pose-x) + var(--sway-x))) rotateY(calc(var(--pose-y) + var(--sway-y))) translateY(var(--pose-t)) scale(var(--pose-s));
   transition: --pose-x 1600ms var(--ease-smooth-out), --pose-y 1600ms var(--ease-smooth-out), --pose-t 1600ms var(--ease-smooth-out), --pose-s 1600ms var(--ease-smooth-out);
 }
-/* Each step swings the laptop round: square on for the calendar, well round to the left for the page, then across to
+/* Each step swings the laptop round: tipped towards you for the calendar (square on, its base reads as a flat bar), well round to the left for the page, then across to
    the right and in close for the Follow button. The 3D model reads this transform, so it turns with it (and its glass
    catches the light as it goes). */
+.tourSticky[data-pose="0"] .tourBody { --pose-x: -16deg; --pose-y: -12deg; }
 .tourSticky[data-pose="1"] .tourBody { --pose-x: -20deg; --pose-y: -38deg; --pose-t: -2%; }
 .tourSticky[data-pose="2"] .tourBody { --pose-x: -8deg; --pose-y: 14deg; --pose-t: -4%; --pose-s: 1.04; }
 .tourShot {
