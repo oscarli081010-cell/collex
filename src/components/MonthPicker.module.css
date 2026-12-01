@@ -1,8 +1,8 @@
 .picker {
   position: relative;
   display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px;
-  background: var(--wash); border: 0; border-radius: 999px;
+  padding: 3px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
 }
 .arrow, .trigger {
   height: 38px; border: 0; background: transparent; border-radius: 999px; cursor: pointer;
@@ -55,7 +55,7 @@
 /* The Month | Year switch: two equal halves with a thumb that slides between them. */
 .viewSwitch { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 0; isolation: isolate; }
 .thumb {
-  position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px);
+  position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px);
   border-radius: 999px; background: var(--accent);
   transition: transform var(--duration-fast) var(--ease-smooth-out);
 }
