@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx src/lib/evatt.test.mts && tsx src/lib/trinity.test.mts && tsx src/lib/standard.test.mts && tsx src/lib/ics.test.mts && tsx src/lib/allocate.test.mts && tsx src/lib/data.test.mts && tsx src/lib/dates.test.mts && tsx src/lib/printables.test.mts",
+    "test": "tsx src/lib/evatt.test.mts && tsx src/lib/trinity.test.mts && tsx src/lib/standard.test.mts && tsx src/lib/ics.test.mts && tsx src/lib/allocate.test.mts && tsx src/lib/data.test.mts && tsx src/lib/dates.test.mts && tsx src/lib/printables.test.mts && tsx src/lib/chamberReport.test.mts",
     "typecheck": "tsc --noEmit -p .",
     "prebuild": "npm test",
     "lint": "eslint .",

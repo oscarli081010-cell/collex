@@ -159,3 +159,65 @@ export function CardSide({ next, tag, first, last, label, move }: { next?: boole
     </span>
   );
 }
+
+/** Whether a state's name answers what the chair typed to find it: any part of the name, or its usual short form ("USA"). */
+export const findsState = (name: string, q: string) => {
+  const k = q.trim().toLowerCase();
+  return !k || name.toLowerCase().includes(k) || ch.shortName(name).toLowerCase().includes(k);
+};
+
+/** What the chairs write about one state, in a box that saves itself. There are two kinds, and they never mix:
+ *  - `private` (the default): the chairs' Private Notes, written while the state has the floor, from the attendance
+ *    list, or in Analytics. They are never released to the delegate and never leave the chairs.
+ *  - `feedback`: the Feedback for the Delegate, which the delegate reads once the marks are released. Only in Analytics.
+ *  The box saves a moment after the typing stops, and at once when it is left or goes away (the next speaker is called
+ *  mid-word), always for the state it was written for: give it `key={who}`. While the chair has words not yet saved the
+ *  box keeps their own text, and what they added is put on the end of the writing as it then stands, so another chair
+ *  writing on the same state at the same moment loses nothing either. Typing here never works the console's keys: they
+ *  are off in every text box. */
+export function NoteBox({ c, act, who, id, kind = "private", label, hint, rows = 3 }: { c: Chamber; act: Act; who: string; id: string; kind?: "private" | "feedback"; label?: string; hint?: string; rows?: number }) {
+  const feedback = kind === "feedback";
+  const value = feedback ? ch.scoreOf(c, who).note : ch.memoOf(c, who);
+  const [text, setText] = useState(value);
+  const [saved, setSaved] = useState<"" | "saving" | "saved">("");
+  const base = useRef(value); // what the writing was when the words not yet saved were begun
+  const unsent = useRef<string | null>(null);
+  const actRef = useRef(act);
+  useEffect(() => { actRef.current = act; });
+  // The writing as it now stands (this chair's own save, another chair's, the other box for it) shows here unless there are words still to save.
+  useEffect(() => { if (unsent.current === null) { base.current = value; setText(value); } }, [value]);
+  const live = useRef(true);
+  const flush = () => {
+    const t = unsent.current;
+    if (t === null) return;
+    unsent.current = null;
+    const from = base.current;
+    base.current = t;
+    const sent = actRef.current((x) => (feedback ? ch.editNote(x, who, from, t) : ch.editMemo(x, who, from, t)), false);
+    void Promise.resolve(sent).then(() => { if (live.current && unsent.current === null) setSaved("saved"); });
+  };
+  useEffect(() => {
+    if (unsent.current === null) return;
+    const t = setTimeout(flush, 500);
+    return () => clearTimeout(t);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    live.current = true;
+    const hidden = () => { if (document.visibilityState === "hidden") flush(); }; // the tab is put away or closed mid-word
+    document.addEventListener("visibilitychange", hidden);
+    return () => { live.current = false; document.removeEventListener("visibilitychange", hidden); flush(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Feedback is 400 characters, as the released copy is. Private notes have room for the longest this committee allows;
+  // ones already longer than that are never cut, they only can't grow.
+  const max = feedback ? ch.FEEDBACK_MAX : Math.max(ch.noteLimit(c), value.length);
+  return (
+    <div className={`field ${s.noteBox}`}>
+      <label htmlFor={id}>{label ?? (feedback ? "Feedback for the Delegate" : `Private Notes on ${ch.nameOf(c, who)}`)}<span className={s.noteSaved} role="status">{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : ""}</span></label>
+      <textarea id={id} className="control" rows={rows} value={text} maxLength={max} placeholder={feedback ? "What they did well, and what to work on" : "What stood out"}
+        onChange={(e) => { unsent.current = e.target.value; setText(e.target.value); setSaved("saving"); }}
+        onBlur={flush} />
+      {text.length >= max && <p className={s.hint} role="status" data-tone="warn">{feedback ? "This feedback is full." : "These notes are full."}</p>}
+      {hint && <p className={s.hint}>{hint}</p>}
+    </div>
+  );
+}

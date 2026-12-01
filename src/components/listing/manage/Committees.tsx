@@ -49,9 +49,12 @@ export default function Committees({ ctx }: { ctx: ListingCtx }) {
           <div className={h.wall}>
             {parsed.map(({ r, s }) => {
               const fresh = Date.now() + skew.current - Date.parse(r.updated_at) < 120000;
-              const sp = s?.speech;
-              const who = s && sp ? ch.nameOf(s, sp.phase === "ask" ? sp.asker : sp.who) : "";
-              const left = s?.timer ? ch.remaining(s.timer, now + skew.current) : null;
+              // A right of reply being heard is what the room is on: its state and its own clock.
+              const rp = s?.reply;
+              const sp = rp ? null : s?.speech;
+              const who = s && rp ? ch.nameOf(s, rp.by) : s && sp ? ch.nameOf(s, sp.phase === "ask" ? sp.asker : sp.who) : "";
+              const tm = rp ? rp.timer : s?.timer;
+              const left = tm ? ch.remaining(tm, now + skew.current) : null;
               return (
                 <div key={r.id} className={h.room}>
                   <div className={h.roomTop}>

@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber } from "@/lib/chamber";
+import { hasActivity, repliesOf, reportCss, reportData, reportHtml } from "@/lib/chamberReport";
+import { printHtml } from "@/lib/printables";
 import { supabase } from "@/lib/supabase";
 import { ICONS } from "../IconButton";
 import PanelTabs from "../PanelTabs";
@@ -12,11 +14,11 @@ import Flag from "../Flag";
 import { ArmedButton, Why } from "../RoomChair";
 import { Bars } from "../Drawings";
 import board from "../board.module.css";
-import { type Act, Stats } from "./shared";
+import { type Act, Stats, NoteBox } from "./shared";
 
 const PER_PAGE = 10;
 // The activity can be narrowed to what is worth looking at when marking; the three opening speeches and the closing ones are already in the table.
-const FILTERS: ch.StatKind[] = ["speaker", "amender", "poi", "reply", "amendment"];
+const FILTERS: ch.StatKind[] = ["speaker", "amender", "poi", "reply", "right", "amendment"];
 
 /* Analytics: what each state did and for how long, to help with marking. */
 export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: string) => void; act: Act; cloudId?: string | null }) {
@@ -28,6 +30,8 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
   const name = (id: string) => ch.nameOf(c, id) || "A removed state";
   const roleOf = (id: string) => (["proposer", "seconder", "opposer"] as const).filter((k) => c.roles[k] === id).map((k) => ch.roleName(c, k));
   const rows = ch.summary(c).sort((a, b) => b.secs - a.secs || b.speeches - a.speeches || a.name.localeCompare(b.name));
+  // Rights of reply are counted as the report counts them: a committee run before every procedure recorded them kept them in a list of its own.
+  const replied = repliesOf(c).reduce((m, r) => m.set(r.by, (m.get(r.by) ?? 0) + 1), new Map<string, number>());
   const feed = [...c.stats].reverse().filter((x) => (!kind || x.kind === kind));
   const sPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   const aPages = Math.max(1, Math.ceil(feed.length / PER_PAGE));
@@ -40,6 +44,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
     <section id="chv-panel-analytics" role="tabpanel" aria-labelledby="chv-tab-analytics" className={`panel ${s.log}`}>
       <div className={s.head}>
         <h2 className={s.h2}>Analytics</h2>
+        <ExportPdf c={c} say={say} cloudId={cloudId} />
       </div>
       <PanelTabs idPrefix="cha" label="Analytics Views" tab={tab} setTab={setTab}
         tabs={[{ id: "states", label: "By State", icon: ICONS.chart }, { id: "activity", label: "Activity", icon: ICONS.clock }, { id: "scores", label: "Scores", icon: ICONS.verify }]} />
@@ -48,7 +53,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
           <div className={s.tableWrap}>
             <table className={s.aTable}>
               <thead>
-                <tr><th scope="col">State</th><th scope="col">Speeches</th><th scope="col">Speaking time</th><th scope="col">POI asked</th><th scope="col">POI answered</th><th scope="col">Amendments</th><th scope="col">Signed</th></tr>
+                <tr><th scope="col">State</th><th scope="col">Speeches</th><th scope="col">Speaking time</th><th scope="col">POI asked</th><th scope="col">POI answered</th><th scope="col">Rights of reply</th><th scope="col">Amendments</th><th scope="col">Signed</th></tr>
               </thead>
               <tbody>
                 {rows.slice(sp * PER_PAGE, (sp + 1) * PER_PAGE).map((r) => (
@@ -61,6 +66,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
                     <td className="num">{ch.clock(r.secs * 1000)}</td>
                     <td>{r.asked}</td>
                     <td>{r.answered}</td>
+                    <td>{replied.get(r.id) ?? 0}</td>
                     <td>{r.amendments}</td>
                     <td>{r.signed}</td>
                   </tr>
@@ -110,7 +116,37 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
   );
 }
 
-/* The chairs' own marks for each state, out of 10 for each of four things. Only chairs see these. */
+/* Everything in Analytics, the marks, the private notes and the feedback included, as a report to print or save as a PDF (the browser's print
+   window does both). Built in a frame of its own, so only the report is on the paper, the same in light or dark. */
+function ExportPdf({ c, say, cloudId }: { c: Chamber; say: (t: string) => void; cloudId?: string | null }) {
+  const [busy, setBusy] = useState(false);
+  // The latest committee when the report is built: a note typed just before the click is saved as its box loses focus.
+  const cur = useRef(c);
+  useEffect(() => { cur.current = c; }, [c]);
+  const why = busy ? "Preparing the report…" : !hasActivity(c) ? "Nothing has happened in this committee yet" : "";
+  const run = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await new Promise((r) => setTimeout(r, 0));
+      // A committee linked to a conference names it; a committee only in this browser, or one not linked, doesn't.
+      let conference: string | null = null;
+      if (cloudId && supabase) {
+        const link = await Promise.race([supabase.rpc("chamber_link", { cid: cloudId }).then(({ data }) => data as { name: string | null } | null, () => null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+        conference = link?.name ?? null;
+      }
+      const r = reportData(cur.current, { conference });
+      await printHtml(`${r.title} Analytics`, reportCss(r), reportHtml(r));
+    } catch { say("The report couldn’t be made. Try again."); }
+    setBusy(false);
+  };
+  const b = <button type="button" className="button secondary sm" disabled={!!why} onClick={() => void run()}>Export PDF</button>;
+  return why ? <span className="tip" data-tip={why} tabIndex={0}>{b}</span> : b;
+}
+
+/* The chairs' own marks for each state, out of 10 for each of four things, their private notes on it, and the feedback
+   they write for its delegate. Only chairs see these, until they release the marks: the delegate is then sent their own
+   mark and feedback, never the private notes. */
 function Scores({ c, act, cloudId, say }: { c: Chamber; act: Act; cloudId?: string | null; say: (t: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const stats = new Map(ch.summary(c).map((r) => [r.id, r]));
@@ -149,10 +185,9 @@ function Scores({ c, act, cloudId, say }: { c: Chamber; act: Act; cloudId?: stri
                 </div>
               ))}
             </div>
-            <div className="field">
-              <label htmlFor="sc-note">Chair&rsquo;s Note</label>
-              <textarea id="sc-note" className="control" rows={2} maxLength={400} defaultValue={sc.note} key={open} onBlur={(e) => { if (e.target.value !== sc.note) act((x) => ch.setScore(x, open, { note: e.target.value }), false); }} placeholder="What stood out" />
-            </div>
+            {/* Two boxes, and only the second ever reaches the delegate: Release Marks copies the four marks and the feedback. */}
+            <NoteBox key={`m-${open}`} c={c} act={act} who={open} id="sc-memo" label="Private Notes" hint="Only the chairs see these. They are never released." />
+            <NoteBox key={`f-${open}`} c={c} act={act} who={open} id="sc-note" kind="feedback" rows={2} label="Feedback for the Delegate" hint="The delegate sees this when you release marks." />
           </section>
         );
       })()}
@@ -162,7 +197,7 @@ function Scores({ c, act, cloudId, say }: { c: Chamber; act: Act; cloudId?: stri
 }
 
 /* For a committee linked to a conference: the chairs can release their marks, so each delegate sees their own mark
-   (out of 10) and note, privately, on their account page. A copy is taken at that moment; it can be taken back. */
+   (out of 10) and the feedback written for them, privately, on their account page. The chairs' private notes are never part of it. A copy is taken at that moment; it can be taken back. */
 function ReleaseMarks({ cid, act, say }: { cid: string; act: Act; say: (t: string) => void }) {
   const [linked, setLinked] = useState(false);
   const [out, setOut] = useState<{ released_at: string | null; states: number } | null>(null);
@@ -209,7 +244,7 @@ function ReleaseMarks({ cid, act, say }: { cid: string; act: Act; say: (t: strin
   return (
     <section className={`${s.procedure} ${s.scoreBox}`} aria-labelledby="rm-h">
       <h3 id="rm-h" className={s.h2}>Release Marks to Delegates</h3>
-      <p className={s.hint}>Each delegate sees only their own mark out of 10 and your note for them, privately on their account page. They&rsquo;re matched by their accepted application or their seat. No one sees anyone else&rsquo;s.</p>
+      <p className={s.hint}>Each delegate sees only their own mark out of 10 and your feedback for them, privately on their account page. Your private notes are never sent. They&rsquo;re matched by their accepted application or their seat. No one sees anyone else&rsquo;s.</p>
       {released && <p className={s.hint} role="status">Released {new Date(out!.released_at!).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })} to {out!.states} {out!.states === 1 ? "state" : "states"}. Changes since then stay with the chairs until you release again.</p>}
       <ArmedButton className="button block" disabled={busy} label={released ? "Release the Latest Marks" : "Release Marks to Delegates"} again="Press Again to Release" onConfirm={() => void release()} />
       {released && <ArmedButton className="button secondary block" disabled={busy} label="Take Marks Back" again="Press Again to Take Them Back" onConfirm={() => void withdraw()} />}

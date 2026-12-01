@@ -8,7 +8,8 @@ import s from "../Chambers.module.css";
 import Select from "../Select";
 import Flag from "../Flag";
 import { ArmedButton, Why } from "../RoomChair";
-import { type Act, Undo, Seg, Stats } from "./shared";
+import IconButton from "../IconButton";
+import { type Act, Undo, Seg, Stats, NoteBox, findsState } from "./shared";
 
 /* The three parts of the debate, and the step inside the one we're in. */
 export function Rail({ c }: { c: Chamber }) {
@@ -72,7 +73,7 @@ export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
         { label: "Absent", value: n.absent, tone: "warn" },
         { label: "Not Marked Yet", value: n.unmarked },
       ]} />
-      <div className={s.btnRow}>
+      <div className={`${s.btnRow} ${s.btnRowWide}`}>
         <button type="button" className="button secondary" onClick={() => act((x) => ch.markAllRoll(x, "present"))}>Everyone Present</button>
         <button type="button" className="button secondary" onClick={() => act((x) => ch.markAllRoll(x, "voting"))}>Everyone Present & Voting</button>
       </div>
@@ -90,6 +91,67 @@ export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
       {!q || q.met
         ? <button type="button" className="button lg block" onClick={() => act(ch.beginDebate)}>Begin Debate</button>
         : <ArmedButton className="button lg block" label="Continue Without Quorum" again="Press Again to Begin Debate" onConfirm={() => act(ch.beginDebate)} />}
+    </section>
+  );
+}
+
+/* After the roll call, at every step: who is here, and the way to change it (a late arrival, a state that has left)
+   without leaving the step the committee is on. The chairs' private notes on each state can be opened from here too. During a vote the roll is
+   closed, so the choices are shown but can't be changed. */
+const ROLL_SHUT = "The roll can\u2019t be changed during a vote";
+export function Attendance({ c, act }: { c: Chamber; act: Act }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [noteFor, setNoteFor] = useState<string | null>(null);
+  const n = ch.rollCount(c);
+  const shut = !ch.rollOpen(c);
+  const here = ch.present(c);
+  const members = c.delegates.length;
+  const found = c.delegates.filter((d) => findsState(d.name, q));
+  const noteWho = noteFor && ch.has(c, noteFor) ? noteFor : null;
+  // What the attendance changes, which is different in each procedure.
+  const vq = c.style ? ch.quorum(c, "vote") : null;
+  const effect = c.style
+    ? `A motion needs ${ch.motionNeeds(c, "mod")} For, and closing the debate ${ch.motionNeeds(c, "close")}, of the ${here} present.`
+    : c.tr
+      ? `${here} of ${members} present. A vote passes with more For than Against.`
+      : `${here} of ${members} present. A resolution needs ${ch.needed(members)} For, three-fifths of all ${members} members.`;
+  return (
+    <section className={`panel ${s.list}`} aria-labelledby="at-h">
+      <div className={s.head}>
+        <h2 id="at-h" className={s.h2}>Attendance</h2>
+        <button type="button" className="button secondary sm" aria-expanded={open} aria-controls="at-list" onClick={() => setOpen((v) => !v)}>{open ? "Done" : "Change Attendance"}</button>
+      </div>
+      <Stats label="Attendance" bar items={[
+        { label: "Present & Voting", value: n.voting, tone: "ok" },
+        { label: "Present", value: n.present, tone: "accent" },
+        { label: "Absent", value: n.absent, tone: "warn" },
+        ...(n.unmarked ? [{ label: "Not Marked", value: n.unmarked }] : []),
+      ]} />
+      {vq && <p className={s.hint} role="status" data-tone={vq.met ? undefined : "warn"}>{ch.quorumText(vq, "vote")}.</p>}
+      <p className={s.hint} role="status">{effect}</p>
+      {open && (
+        <div id="at-list" className={s.panelBody}>
+          <div className="field">
+            <label htmlFor="at-find">Find a State</label>
+            <input id="at-find" className="control" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name" autoComplete="off" autoFocus />
+          </div>
+          {noteWho && <NoteBox key={noteWho} c={c} act={act} who={noteWho} id="at-note" />}
+          {found.length ? (
+            <ul className={s.ballots}>
+              {found.map((d) => (
+                <li key={d.id} className={`${s.ballot} ${s.attRow}`}>
+                  <span className={s.cname2}><Flag name={d.name} />{d.name}</span>
+                  <Seg label={`Attendance: ${d.name}`} value={c.roll[d.id]} className={`${s.ballotSeg} ${s.rollSeg}`}
+                    items={ATTEND.map((a) => ({ id: a, label: ch.ATTEND_LABEL[a], off: shut, why: ROLL_SHUT }))}
+                    onPick={(a) => { if (c.roll[d.id] !== a) act((x) => ch.markRoll(x, d.id, a)); }} />
+                  <IconButton label={`Private Notes on ${d.name}`} icon={ICONS.edit} pressed={noteWho === d.id} onClick={() => setNoteFor(noteWho === d.id ? null : d.id)} />
+                </li>
+              ))}
+            </ul>
+          ) : <p className={s.empty}>No state by that name.</p>}
+        </div>
+      )}
     </section>
   );
 }

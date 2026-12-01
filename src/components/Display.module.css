@@ -35,148 +35,198 @@
 }
 @keyframes stageGlobe { from { opacity: 0; } }
 
-/* ---------- Top strip: the committee at the left, the step and the time of day at the right ---------- */
+/* ---------- Top strip: a band of Collex navy across the whole width, as on the site's own bar, with everything on it in
+   white: the committee at the left, the step and the time of day at the right. In the dark theme the navy is the
+   deeper one of the site's stage, since the accent there is a pale blue. ---------- */
 .top {
   display: flex; align-items: center; gap: calc(var(--u) * 2.4);
-  padding-block: calc(var(--u) * 2) calc(var(--u) * 1.6); border-bottom: 1px solid var(--line);
-  font-size: clamp(14px, calc(var(--u) * 1.6), 52px); line-height: 1.3; color: var(--muted);
+  margin-inline: calc(var(--m) * -1); padding: calc(var(--u) * 1.2) var(--m);
+  background: var(--accent); color: var(--on-bar-muted);
+  --on-bar: #ffffff; --on-bar-muted: rgba(255, 255, 255, 0.8); --on-bar-soft: rgba(255, 255, 255, 0.16); --on-bar-line: rgba(255, 255, 255, 0.32);
+  font-size: clamp(16px, calc(var(--u) * 2.2), 104px); line-height: 1.25;
 }
+:global(:root[data-theme="dark"]) .top { background: var(--stage-2); }
+@media (prefers-color-scheme: dark) { :global(:root[data-theme="system"]) .top { background: var(--stage-2); } }
+.top :focus-visible { outline-color: var(--on-bar); }
 .ident { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.9em; overflow: hidden; white-space: nowrap; }
-.ident b { flex: none; font-weight: 600; color: var(--ink); }
-.ident span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ident b { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--on-bar); }
+.ident span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .where { flex: none; display: flex; align-items: baseline; gap: 0.9em; white-space: nowrap; }
-.where span + span::before { content: ""; display: inline-block; width: 1px; height: 0.9em; margin-right: 0.9em; vertical-align: -0.1em; background: var(--line-strong); }
-/* The display's own controls stay faint until a pointer or the keyboard reaches them. */
-.tools { flex: none; display: flex; align-items: center; gap: 4px; opacity: 0.5; transition: opacity var(--duration-quick) var(--ease-smooth-out); }
+.where span:last-child { color: var(--on-bar); font-weight: 500; }
+.where span + span::before { content: ""; display: inline-block; width: 1px; height: 0.9em; margin-right: 0.9em; vertical-align: -0.1em; background: var(--on-bar-line); }
+/* The display's own controls stay quieter until a pointer or the keyboard reaches them, and grow with the bar. */
+.tools { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 0.3); opacity: 0.8; transition: opacity var(--duration-quick) var(--ease-smooth-out); }
 .tools:hover, .tools:focus-within { opacity: 1; }
-.tools :global(.button) { color: var(--muted); }
-.tools :global(.button):hover { color: var(--ink); }
-.brand { display: inline-flex; align-items: center; margin-right: 8px; color: var(--muted); }
+.tools :global(.button.iconbtn) { width: clamp(36px, calc(var(--u) * 3.2), 150px); height: clamp(36px, calc(var(--u) * 3.2), 150px); color: var(--on-bar-muted); }
+.tools :global(.button.iconbtn) svg { width: 50%; height: 50%; }
+.tools :global(.button.iconbtn):hover, .tools :global(.button.iconbtn):focus-visible { background: var(--on-bar-soft); color: var(--on-bar); }
+.brand { display: inline-flex; align-items: center; margin-right: calc(var(--u) * 0.6); color: var(--on-bar); }
+.brand svg { width: clamp(16px, calc(var(--u) * 2), 90px); height: auto; }
 /* The same hairline as between the step and the time, then the mark alone. */
-.brand::before { content: ""; width: 1px; height: 1.1em; margin-right: 0.9em; background: var(--line-strong); }
+.brand::before { content: ""; width: 1px; height: 1.1em; margin-right: 0.9em; background: var(--on-bar-line); }
 /* At the top of the screen, a tooltip opens below its button. */
 .tools :global(.tip)::after { bottom: auto; top: 100%; border-bottom: 0; border-top: 6px solid transparent; translate: 0 -4px; }
 
 /* ---------- The main moment ---------- */
-.main { display: grid; align-content: safe center; min-height: 0; padding-block: calc(var(--u) * 3); }
-.main[data-kind="board"] { align-content: start; padding-top: calc(var(--u) * 2.4); }
-.moment { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--u) * 1.6); min-width: 0; animation: stageIn var(--duration-fast) var(--ease-smooth-out) both; }
+.main { display: grid; align-content: safe center; min-height: 0; padding-block: calc(var(--u) * 1.5); }
+.moment { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--u) * 1.3); min-width: 0; animation: stageIn var(--duration-fast) var(--ease-smooth-out) both; }
+/* A board (the roll call, the roll call vote) fills the stage: the heading and the figures share the first row, the
+   figures at the right, and the tiles take all the height left under them. */
+.main[data-kind="board"] { align-content: stretch; padding-block: calc(var(--u) * 2) calc(var(--u) * 1.6); }
+.main[data-kind="board"] > .moment {
+  display: grid; grid-template-columns: fit-content(46%) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+  column-gap: calc(var(--u) * 4); row-gap: 0; align-items: end; min-height: 0;
+}
+.main[data-kind="board"] > .moment > * { grid-column: 1 / -1; }
+.main[data-kind="board"] .kicker { grid-column: 1; grid-row: 1; margin-bottom: calc(var(--u) * 0.6); }
+.main[data-kind="board"] .heading { grid-column: 1; grid-row: 2; }
+.main[data-kind="board"] .votes { display: contents; }
+.main[data-kind="board"] .figures { grid-column: 2; grid-row: 1 / span 3; align-self: end; }
+.main[data-kind="board"] .band { grid-column: 1; grid-row: 3; margin-top: calc(var(--u) * 1.2); }
+.main[data-kind="board"] .split { grid-column: 2; grid-row: 4; margin-top: calc(var(--u) * 1.4); }
+.main[data-kind="board"] .oneLine { grid-row: 5; margin-top: calc(var(--u) * 1.2); }
+.main[data-kind="board"] .boardWrap { grid-row: 6; align-self: stretch; min-height: 0; margin-top: calc(var(--u) * 1.6); }
 @keyframes stageIn { from { opacity: 0; transform: translateY(6px); } }
 
 /* The quiet line above the name: the role, the side, the motion. A side is a dot and a colour as well as a word. */
-.kicker { display: flex; align-items: center; gap: 0.5em; font-size: clamp(16px, calc(var(--u) * 2.1), 64px); font-weight: 500; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
+.kicker { display: flex; align-items: center; gap: 0.5em; font-size: clamp(18px, calc(var(--u) * 3), 150px); font-weight: 500; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
 .kicker i { flex: none; width: 0.5em; height: 0.5em; border-radius: var(--r-full); background: currentColor; }
 .kicker[data-side="for"] { color: var(--ok); }
 .kicker[data-side="against"] { color: var(--danger); }
 
 /* Who has the floor: the site's .display serif (as on the console and devices), sized for the room, with the flag at
    three-quarters of the name's height. */
-.name, .heading {
+/* The extra specificity (.stage) beats the site's own .display size, which otherwise wins a tie inside the display. */
+.stage .name, .stage .heading {
   font-family: var(--serif); font-weight: 400; letter-spacing: var(--tracking-tight); line-height: 1.02;
-  font-size: clamp(36px, calc(var(--u) * 7.6 * var(--k, 1)), 520px); overflow-wrap: anywhere; text-wrap: balance; min-width: 0;
+  font-size: clamp(32px, calc(var(--u) * 10 * var(--k, 1)), 1100px); overflow-wrap: anywhere; text-wrap: balance; min-width: 0;
 }
-.name :global(.flag), .heading :global(.flag) { width: auto; height: 0.75em; margin-right: 0.26em; vertical-align: 0.02em; border-radius: var(--r-sm); }
+/* Who has the floor is the biggest thing in the room: a short name like "China" is a fifth of the screen's width high.
+   It wraps at the word rather than shrinking past the step its length gives it. */
+.stage .name { font-size: clamp(40px, calc(var(--u) * 20 * var(--k, 1)), 2200px); line-height: 1.02; padding-bottom: 0.04em; overflow-wrap: break-word; }
+.name :global(.flag), .heading :global(.flag) { width: auto; height: 0.72em; margin-right: 0.24em; vertical-align: 0.02em; border-radius: var(--r-sm); }
 
-/* The name and its clock side by side, the clock at the right, both standing on the same line. */
-.floor { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(var(--u) * 4); }
-/* The state's name beside its clock: about twice the size it was, and wrapping at the word rather than shrinking. The extra
-   specificity beats the site's own .display size, which otherwise wins a tie inside the display. */
-.floor .name { font-size: clamp(52px, calc(var(--u) * 7.6 * var(--k, 1)), 520px); line-height: 1.04; padding-bottom: 0.04em; overflow-wrap: normal; }
-.floor .name :global(.flag) { height: 0.7em; }
+/* The name, then its clock under it on the same left margin. */
+.floor { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 0.8); min-width: 0; }
+.floor > * { max-width: 100%; }
 .clock {
   font-family: var(--sans); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); line-height: 1;
-  font-size: clamp(88px, calc(var(--u) * 18), 960px); white-space: nowrap; margin-bottom: -0.06em;
+  font-size: clamp(80px, calc(var(--u) * 13), 1600px); white-space: nowrap; margin-bottom: -0.06em;
   transition: color var(--duration-quick) var(--ease-smooth-out);
 }
-.clock[data-dominant] { font-size: clamp(110px, calc(var(--u) * 19), 1040px); margin-top: calc(var(--u) * -0.6); }
+.clock[data-dominant] { font-size: clamp(100px, calc(var(--u) * 18), 2000px); margin-top: calc(var(--u) * -0.6); }
 .clock[data-state="paused"] { color: var(--muted); }
 .clock[data-state="low"] { color: var(--warn); }
 .clock[data-state="up"], .clock[data-state="over"] { color: var(--danger); }
 /* The line under it sweeps down with the time left. Over time it fills in red. */
-.track { height: clamp(6px, calc(var(--u) * 0.7), 28px); border-radius: var(--r-full); background: var(--surface); overflow: hidden; }
+.track { height: clamp(6px, calc(var(--u) * 0.8), 40px); border-radius: var(--r-full); background: var(--surface); overflow: hidden; }
 .track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--duration-fast) linear, background-color var(--duration-quick) var(--ease-smooth-out); }
 .track[data-state="low"] i { background: var(--warn); }
 .track[data-state="up"] i, .track[data-state="over"] i { background: var(--danger); }
 
-.lines { display: flex; flex-direction: column; gap: 0.3em; font-size: clamp(18px, calc(var(--u) * 2.3), 72px); line-height: 1.3; color: var(--muted); max-width: 52em; }
+.lines { display: flex; flex-direction: column; gap: 0.3em; font-size: clamp(18px, calc(var(--u) * 3), 140px); line-height: 1.3; color: var(--muted); max-width: 52em; }
 .lines p { overflow-wrap: anywhere; white-space: pre-wrap; }
 /* The chair's own words during an unmoderated caucus. */
-.note { font-size: clamp(20px, calc(var(--u) * 2.8), 88px); line-height: 1.3; color: var(--ink); max-width: 40em; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
-.oneLine { font-size: clamp(15px, calc(var(--u) * 1.8), 56px); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note { font-size: clamp(20px, calc(var(--u) * 3.4), 160px); line-height: 1.3; color: var(--ink); max-width: 40em; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.oneLine { font-size: clamp(15px, calc(var(--u) * 2.4), 110px); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .act { margin-top: calc(var(--u) * 1.6); }
 
 /* An amendment's own words: plain and readable, at a reading size that steps down as the text gets longer. */
 .quote { margin: 0; }
-.quoteText { max-width: 30em; font-size: clamp(20px, calc(var(--u) * 2.6 * var(--k, 1)), 200px); font-weight: 400; line-height: 1.3; letter-spacing: var(--tracking-tight); color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; white-space: pre-wrap; }
-.quote figcaption { font-size: clamp(15px, calc(var(--u) * 1.8), 56px); color: var(--muted); margin-bottom: 0.5em; }
+.quoteText { max-width: 30em; font-size: clamp(20px, calc(var(--u) * 3 * var(--k, 1)), 300px); font-weight: 400; line-height: 1.3; letter-spacing: var(--tracking-tight); color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; white-space: pre-wrap; }
+.quote figcaption { font-size: clamp(15px, calc(var(--u) * 2.4), 110px); color: var(--muted); margin-bottom: 0.5em; }
 
 /* ---------- Votes: three big figures on ruled columns, a flat split bar, then the verdict as a band ---------- */
 .votes { display: flex; flex-direction: column; gap: calc(var(--u) * 1.6); margin-top: calc(var(--u) * 1); }
 .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 3); margin: 0; }
 .figure { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.3em; padding-top: calc(var(--u) * 1.2); border-top: 1px solid var(--line-strong); min-width: 0; }
-.figure dt { display: flex; align-items: center; gap: 0.5em; font-size: clamp(14px, calc(var(--u) * 1.8), 56px); font-weight: 500; line-height: 1.25; color: var(--muted); }
+.figure dt { display: flex; align-items: center; gap: 0.5em; font-size: clamp(14px, calc(var(--u) * 2.4), 110px); font-weight: 500; line-height: 1.25; color: var(--muted); }
 .figure dt::before { content: ""; flex: none; width: 0.55em; height: 0.55em; border-radius: var(--r-full); background: var(--line-strong); }
 .figure[data-k="for"] dt::before { background: var(--ok); }
 .figure[data-k="against"] dt::before { background: var(--danger); }
-.figureN { margin: 0; font-size: clamp(64px, calc(var(--u) * 11), 640px); font-weight: 400; line-height: 1; letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; color: var(--ink); }
-.votes[data-small] .figureN { font-size: clamp(40px, calc(var(--u) * 6), 360px); }
-.split { display: flex; height: clamp(8px, calc(var(--u) * 0.9), 32px); border-radius: var(--r-full); background: var(--surface); overflow: hidden; }
+.figureN { margin: 0; font-size: clamp(64px, calc(var(--u) * 12), 1300px); font-weight: 400; line-height: 1; letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; color: var(--ink); }
+.votes[data-small] .figureN { font-size: clamp(40px, calc(var(--u) * 7), 760px); }
+/* Off the boards each figure stands on one line, the number then its label, to leave the heading and the words room. */
+.main:not([data-kind="board"]) .figure { flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 0.5em; }
+.main:not([data-kind="board"]) .figure dt { min-width: 0; }
+.main:not([data-kind="board"]) .votes:has(.band) .figureN { font-size: clamp(56px, calc(var(--u) * 10), 1100px); }
+/* With the verdict in its band, which gives the count too, the three figures of a small vote step aside for the words. */
+.main:not([data-kind="board"]) .votes[data-small]:has(.band) .figures { display: none; }
+.main:not([data-kind="board"]) .votes[data-small] .band b { font-size: clamp(24px, calc(var(--u) * 4.4), 220px); }
+.main:not([data-kind="board"]) .votes[data-small] .band span { font-size: clamp(16px, calc(var(--u) * 3), 140px); font-weight: 500; }
+.moment:has(.votes) .quoteText { font-size: clamp(18px, calc(var(--u) * 2.4 * var(--k, 1)), 240px); }
+.main[data-kind="board"] .figureN { font-size: clamp(40px, calc(var(--u) * 8), 860px); }
+.split { display: flex; height: clamp(8px, calc(var(--u) * 0.9), 44px); border-radius: var(--r-full); background: var(--surface); overflow: hidden; }
 .split i { display: block; height: 100%; transition: width var(--duration-fast) var(--ease-smooth-out); }
 .split i[data-k="for"] { background: var(--ok); }
 .split i[data-k="against"] { background: var(--danger); }
 .split i[data-k="abstain"] { background: var(--line-strong); }
 .band {
   display: flex; align-items: baseline; justify-content: space-between; gap: 0.6em 1.4em; flex-wrap: wrap;
-  padding: calc(var(--u) * 1.4) calc(var(--u) * 2.2); border-radius: var(--r-lg);
-  background: var(--ok-soft); color: var(--ok); font-size: clamp(16px, calc(var(--u) * 2), 64px); line-height: 1.2;
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 2); border-radius: var(--r-lg);
+  background: var(--ok-soft); color: var(--ok); font-size: clamp(16px, calc(var(--u) * 2.4), 110px); line-height: 1.2;
 }
-.band b { font-size: clamp(24px, calc(var(--u) * 3.4), 120px); font-weight: 600; letter-spacing: var(--tracking-tight); }
+.band b { font-size: clamp(24px, calc(var(--u) * 4), 200px); font-weight: 600; letter-spacing: var(--tracking-tight); }
 .band[data-pass="false"] { background: var(--danger-soft); color: var(--danger); }
 
 /* ---------- Boards: the roll call and the roll call vote, as tiles that fill in ---------- */
-.boardWrap { display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); margin-top: calc(var(--u) * 0.6); }
-.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * 0.8); }
+/* The page of 15 is always five across and three down, so a state keeps its place from page to page and a short last
+   page doesn't stretch. The tiles share whatever height the stage has left, and their type follows the tile's own size
+   (the board is a container), so they are as big as the screen allows and still fit when the board is short. */
+.boardWrap { display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); min-height: 0; }
+.board {
+  flex: 1 1 auto; min-height: 0; container-type: size;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 0.8);
+}
+.main:not([data-kind="board"]) .board { min-height: calc(var(--u) * 24); }
 .tile {
-  display: flex; align-items: center; gap: 0.55em; min-width: 0; padding: 0.6em 0.8em; border-radius: var(--r-md);
-  border: 1px solid var(--line-strong); color: var(--muted); font-size: clamp(13px, calc(var(--u) * 1.55), 52px); font-weight: 500; line-height: 1.2;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "flag tag" "name name"; align-content: space-between; gap: 0.3em 0.5em;
+  min-width: 0; min-height: 0; padding: 0.5em 0.65em 0.55em; border-radius: var(--r-md); overflow: hidden;
+  border: 1px solid var(--line-strong); background: var(--panel); color: var(--muted); font-weight: 500; line-height: 1.12;
+  font-size: clamp(12px, min(3cqw, 6.6cqh), 120px);
   transition: background-color var(--duration-quick) var(--ease-smooth-out), color var(--duration-quick) var(--ease-smooth-out), border-color var(--duration-quick) var(--ease-smooth-out);
 }
-.tile :global(.flag) { width: auto; height: 0.85em; margin: 0; }
-.noFlag { flex: none; width: 0.5em; height: 0.5em; border-radius: var(--r-full); background: var(--line-strong); }
-.tileName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile em { flex: none; margin-left: auto; font-style: normal; font-size: clamp(11px, calc(var(--u) * 1.15), 40px); white-space: nowrap; }
+.tile :global(.flag) { grid-area: flag; width: auto; height: 1.2em; margin: 0; border-radius: 0.08em; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.noFlag { grid-area: flag; align-self: center; flex: none; width: 0.5em; height: 0.5em; border-radius: var(--r-full); background: var(--line-strong); }
+.tileName {
+  grid-area: name; min-width: 0; overflow: hidden; overflow-wrap: break-word; color: var(--ink); font-size: calc(1em * var(--k, 1)); line-height: 1.1;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+}
+.tile em { grid-area: tag; justify-self: end; align-self: center; font-style: normal; font-size: 0.62em; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .tile[data-a="voting"], .tile[data-b="for"] { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .tile[data-a="present"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
 .tile[data-a="absent"] { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
 .tile[data-b="against"] { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
 .tile[data-b="abstain"] { background: var(--surface); border-color: transparent; color: var(--ink); }
-.pages { align-self: flex-end; font-size: clamp(13px, calc(var(--u) * 1.4), 44px); color: var(--muted); font-variant-numeric: tabular-nums; }
+.tile[data-a] .tileName, .tile[data-b] .tileName { color: inherit; }
+.pages { align-self: flex-end; font-size: clamp(13px, calc(var(--u) * 2), 90px); color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* The speakers chosen for a resolution, and the closing speeches: one ruled column each. */
 .roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 3); margin: calc(var(--u) * 1) 0 0; }
 .role { display: flex; flex-direction: column; gap: 0.4em; padding-top: calc(var(--u) * 1.2); border-top: 1px solid var(--line-strong); min-width: 0; }
-.role dt { font-size: clamp(14px, calc(var(--u) * 1.8), 56px); font-weight: 500; color: var(--muted); }
-.role dd { margin: 0; font-size: clamp(22px, calc(var(--u) * 3.6), 120px); font-weight: 500; line-height: 1.15; letter-spacing: var(--tracking-tight); overflow-wrap: anywhere; }
+.role dt { font-size: clamp(14px, calc(var(--u) * 2.6), 120px); font-weight: 500; color: var(--muted); }
+.role dd { margin: 0; font-family: var(--serif); font-size: clamp(22px, calc(var(--u) * 7.2 * var(--k, 1)), 800px); font-weight: 400; line-height: 1.05; letter-spacing: var(--tracking-tight); overflow-wrap: break-word; text-wrap: balance; }
 .role dd :global(.flag) { width: auto; height: 0.72em; margin-right: 0.3em; vertical-align: 0.02em; }
 .role dd[data-empty="true"] { color: var(--faint); }
 
 /* The states that signed an amendment. */
-.sigs { display: flex; align-items: baseline; gap: 0.5em 1.2em; flex-wrap: wrap; font-size: clamp(15px, calc(var(--u) * 1.9), 60px); margin-top: calc(var(--u) * 0.6); }
+.sigs { display: flex; align-items: baseline; gap: 0.5em 1.2em; flex-wrap: wrap; font-size: clamp(15px, calc(var(--u) * 2.4), 110px); margin-top: calc(var(--u) * 0.6); }
 .sigsLabel { color: var(--muted); }
 .sigs ul { display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; }
 .sigs li { display: inline-flex; align-items: center; gap: 0.4em; font-weight: 500; }
 .sigs li :global(.flag) { width: auto; height: 0.8em; margin: 0; }
 
 /* Welcome and thank you: the committee's name alone, as big as it goes. */
-.welcomeTo, .welcomeTopic { font-size: clamp(18px, calc(var(--u) * 2.6), 84px); line-height: 1.3; color: var(--muted); max-width: 40em; }
+.welcomeTo, .welcomeTopic { font-size: clamp(18px, calc(var(--u) * 3.6), 170px); line-height: 1.3; color: var(--muted); max-width: 40em; }
 .main[data-kind="welcome"] .moment { gap: calc(var(--u) * 1.2); }
 
 /* ---------- Bottom strip: who is next at the left; what is open, a caucus's time and the join code at the right ---------- */
 .lower {
   display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 1.6) calc(var(--u) * 3); flex-wrap: wrap;
-  padding-block: calc(var(--u) * 1.6) calc(var(--u) * 2); border-top: 1px solid var(--line);
-  font-size: clamp(16px, calc(var(--u) * 2), 64px); line-height: 1.25;
+  padding-block: calc(var(--u) * 1.3) calc(var(--u) * 1.5); border-top: 1px solid var(--line);
+  font-size: clamp(16px, calc(var(--u) * 2.6), 120px); line-height: 1.25;
 }
+.lower[data-dense] { font-size: clamp(15px, calc(var(--u) * 2), 96px); }
 .lowerLabel { color: var(--muted); font-weight: 400; }
 .next { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 0.4em 1em; }
 .next ol { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; min-width: 0; }
@@ -187,22 +237,23 @@
 .next li :global(.flag) { width: auto; height: 0.78em; margin: 0; }
 .nextName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .end { display: flex; align-items: flex-end; gap: calc(var(--u) * 1.4) calc(var(--u) * 3); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
-.open { font-size: clamp(14px, calc(var(--u) * 1.6), 52px); color: var(--muted); text-align: right; }
+.open { font-size: clamp(14px, calc(var(--u) * 2), 100px); color: var(--muted); text-align: right; }
 .caucLeft { display: inline-flex; align-items: baseline; gap: 0.4em; white-space: nowrap; color: var(--muted); }
 .caucLeft b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* The code to join: the QR on its own white ground, the code big and tabular, one line of instruction. */
 .join { display: flex; align-items: center; gap: calc(var(--u) * 1.6); }
 .qr { flex: none; display: block; border-radius: var(--r-md); overflow: hidden; }
-.qr svg { display: block; width: clamp(96px, calc(var(--u) * 11), 420px); height: auto; }
-.joinText { display: flex; flex-direction: column; gap: 0.2em; font-size: clamp(13px, calc(var(--u) * 1.4), 48px); color: var(--muted); }
-.joinCode { font-size: clamp(30px, calc(var(--u) * 4.6), 160px); font-weight: 500; line-height: 1; letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; color: var(--ink); }
+.qr svg { display: block; width: clamp(96px, calc(var(--u) * 12), 720px); height: auto; }
+.joinText { display: flex; flex-direction: column; gap: 0.2em; font-size: clamp(13px, calc(var(--u) * 1.9), 90px); color: var(--muted); }
+.joinCode { font-size: clamp(30px, calc(var(--u) * 5.6), 300px); font-weight: 500; line-height: 1; letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; color: var(--ink); }
 
 /* A phone or a narrow window: the clock goes under the name and the boards get fewer columns. */
 @media (max-width: 760px) {
   .stage { --u: 1.9vw; }
-  .floor { grid-template-columns: minmax(0, 1fr); }
-  .board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .board { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); min-height: 120vw; }
+  .main[data-kind="board"] > .moment { display: flex; flex-direction: column; }
+  .main[data-kind="board"] .votes { display: flex; }
   .roles { grid-template-columns: minmax(0, 1fr); }
   .top { flex-wrap: wrap; }
   .where { order: 3; width: 100%; }

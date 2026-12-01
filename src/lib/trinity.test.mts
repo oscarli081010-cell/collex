@@ -1,5 +1,6 @@
 // Run with: npx tsx src/lib/trinity.test.mts
 import * as ch from "./chamber.ts";
+import { checkFeatures, checkNotesFit } from "./chamber.features.mts";
 import assert from "node:assert/strict";
 
 const names = ["Australia", "Brazil", "China", "Denmark", "Egypt", "France", "Germany", "India", "Japan", "Kenya", "Mexico", "Russia", "Sweden", "UK", "USA", "Vietnam"];
@@ -282,10 +283,11 @@ assert.equal((ch as unknown as Record<string, unknown>).nextWeek, undefined, "20
   const gf = { ...g, step: "floor" as const }; let x = ch.callSpeaker(ch.addToList(gf, id("Japan"), "for"), id("Japan"), "for");
   x = ch.startTimer(x, AT);
   x = ch.startReply(x, id("Brazil"), id("Japan"));
-  assert.equal(x.timer!.total, 20_000); assert.equal(x.tr!.stash!.endsAt, null, "the speech's clock waits");
+  // The reply has a clock of its own; the speech's waits underneath, paused, and is never set aside.
+  assert.equal(x.reply!.timer.total, 20_000); assert.equal(x.timer!.total, 90_000); assert.equal(x.timer!.endsAt, null, "the speech's clock waits");
   assert.equal(ch.startReply(x, id("India"), null), x, "one at a time");
   x = ch.finishReply(x, "apologised");
-  assert.equal(x.tr!.reply, null); assert.equal(x.timer!.total, 90_000, "the speech's clock comes back"); assert.equal(x.tr!.replies.length, 1);
+  assert.equal(x.reply, undefined); assert.equal(x.tr!.reply, null); assert.equal(x.timer!.total, 90_000, "the speech's clock is still there"); assert.equal(x.tr!.replies.length, 1);
 }
 // points
 assert.equal(ch.logPoint(g, "order").tr!.points.length, 1);
@@ -453,7 +455,8 @@ assert.equal(ch.logPoint(g, "order").tr!.points.length, 1);
   const replyKeeps = (x: ch.Chamber, what: string) => {
     x = ch.startTimer(x, T0);
     const r = ch.startReply(x, id("Brazil"), id("China"), T0 + 30_000);
-    assert.equal(r.timer!.label, "Right of reply", what);
+    assert.equal(r.reply!.timer.label, "Brazil replies", what);
+    assert.equal(r.timer!.endsAt, null, `${what}: paused during the reply`);
     const back = ch.finishReply(r, "apologised");
     assert.equal(back.timer!.endsAt, null, `${what}: paused`);
     assert.equal(back.timer!.left, x.timer!.total - 30_000, `${what}: the time left is kept`);
@@ -468,6 +471,7 @@ assert.equal(ch.logPoint(g, "order").tr!.points.length, 1);
   sp = ch.startTimer(sp, T0);
   const rp = ch.startTimer(ch.startReply(sp, id("Japan"), null, T0 + 10_000), T0 + 10_000);
   assert.equal(rp.tr!.cauc!.clock!.endsAt, null, "the caucus clock waits during the reply");
+  assert.equal(rp.timer!.endsAt, null, "and so does the speaker's"); assert.notEqual(rp.reply!.timer.endsAt, null, "only the reply's clock runs");
 
   // 5. The roll can change after roll call, except during a vote; an absent state can't be listed or vote.
   let r5 = ch.markRoll(f, id("Kenya"), "absent");
@@ -552,6 +556,22 @@ assert.equal(ch.logPoint(g, "order").tr!.points.length, 1);
   assert.equal(ch.running(m.tr!.cauc!.clock), false, "restarting a speaker in overtime doesn't restart the caucus");
   m = ch.pauseTimer(m, 105_000);
   assert.equal(ch.remaining(m.tr!.cauc!.clock!, 0), 540_000, "and pausing again gives the caucus no time back");
+}
+
+/* ---------- attendance after the roll call, a right of reply at any point, and the chair's notes ---------- */
+{
+  const kit = ["Australia", "Brazil", "Canada", "China", "Egypt", "France", "Germany", "India", "Japan", "Kenya"];
+  const n = checkFeatures(() => ch.createTrinity("UNSC", "Removal of Nuclear Weapons", 90, kit, kit.map((_, i) => `k${i}`), [{ title: "Seen one", week: 1, seen: true }]), "Trinity");
+  const m = checkNotesFit((all, ids) => ch.createTrinity("General Assembly", "Removal of Nuclear Weapons", 90, all, ids, [{ title: "Seen one", week: 1, seen: true }]), "Trinity");
+  console.log(`Trinity features: ${n + m} checks passed`);
+  // A committee saved mid-reply in the old shape (the reply's clock in `timer`, the speech's set aside in `tr.stash`)
+  // opens with the speech's clock back and no reply, as it has since the old console's reply buttons were taken away.
+  const t = ch.createTrinity("UNSC", "T", 90, kit, kit.map((_, i) => `k${i}`));
+  const speech = { label: "Japan", total: 90_000, endsAt: null, left: 61_000 };
+  const oldShape = { ...t, timer: { label: "Right of reply", total: 20_000, endsAt: null, left: 20_000 }, tr: { ...t.tr!, stash: speech, reply: { by: "k1", to: "k8" } } };
+  const opened = ch.normalise(JSON.parse(JSON.stringify(oldShape)))!;
+  assert.deepEqual(opened.timer, speech, "old shape: the speech's clock comes back");
+  assert.equal(opened.tr!.reply, null); assert.equal(opened.tr!.stash, null); assert.equal(opened.reply, undefined, "old shape: no reply is left hanging");
 }
 
 console.log("ALL TRINITY CHECKS PASSED");

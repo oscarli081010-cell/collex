@@ -41,7 +41,8 @@ export type Amendment = { id: string; by: string; how?: AmendHow; /** Trinity: t
 /** Standard and Custom: an amendment to the amendment being debated, debated and voted on first. `held` is the amendment's own speakers' list, set aside meanwhile. */
 export type SubAmend = { id: string; stage: "debate" | "vote"; held: Debate };
 /** What a state did, for the analytics: a speech of each kind, a Point of Information asked or answered, an amendment handed in or signed. */
-export type StatKind = "proposer" | "seconder" | "opposer" | "amender" | "speaker" | "closing" | "poi" | "reply" | "amendment" | "signatory" | "statement";
+/** `reply` is a Point of Information answered; `right` is a right of reply. */
+export type StatKind = "proposer" | "seconder" | "opposer" | "amender" | "speaker" | "closing" | "poi" | "reply" | "right" | "amendment" | "signatory" | "statement";
 /** `wk` is the week of a Trinity committee the entry was made in. */
 export type Stat = { at: number; who: string; kind: StatKind; secs: number; with?: string; res: string; wk?: 1 | 2 };
 export type AmendStage = "read" | "ask" | "debate" | "vote";
@@ -88,7 +89,8 @@ export type Trin = {
   observers: Record<string, number>;
   /** The roll call of each week once it is over. */
   rolls: Record<string, Record<string, Attend>>;
-  /** A speech's own timer, kept while a right of reply is heard. */
+  /** How a right of reply was kept before every procedure had one (see Chamber.reply). Both are always null now; a
+      committee saved mid-reply in the old shape gets its clock back when it is opened (see normalise). */
   stash: Timer | null;
   reply: { by: string; to: string | null } | null;
   /** Whether the final unmoderated caucus before the closing speeches has been held. */
@@ -99,12 +101,21 @@ export type Trin = {
 
 // Times are milliseconds. A running timer has `endsAt`; a paused one keeps what is left in `left`. The time on screen
 // is always worked out from the clock, never counted down, so a throttled background tab can't drift.
-/** A chair's marks for one state: points out of 10 for each of the four things chairs look for, and a private note. */
-export type Score = { speaking: number; diplomacy: number; knowledge: number; procedure: number; note: string };
+/** A chair's marks for one state: points out of 10 for each of the four things chairs look for, and two pieces of writing.
+    `note` is the feedback for the delegate: Release Marks copies it (and the marks) to the delegate's account, so it is
+    only what the chair means them to read, 400 characters at most. `memo` is the chairs' Private Notes, written on the
+    floor while the state speaks: it is never released, never sent to delegates' devices or the conference's organisers
+    (the database takes the whole of `scores` out of what it sends them), and never goes in the minutes. A state with no
+    private notes has no `memo` at all, as every score saved before there were any. */
+export type Score = { speaking: number; diplomacy: number; knowledge: number; procedure: number; note: string; memo?: string };
 export const SCORE_KEYS = ["speaking", "diplomacy", "knowledge", "procedure"] as const;
 export const SCORE_LABEL: Record<(typeof SCORE_KEYS)[number], string> = { speaking: "Speaking", diplomacy: "Diplomacy", knowledge: "Knowledge", procedure: "Procedure" };
 /** `over`: how far past zero a timer was when it was paused in overtime. */
 export type Timer = { label: string; total: number; endsAt: number | null; left: number; over?: number };
+/** A right of reply being heard, in any procedure: the state replying, the state it answers (if any) and the reply's own
+    clock. The committee's timer (a speech's, a caucus's) is left exactly as it was, paused, underneath: nothing is set
+    aside, so whatever else happens meanwhile acts on the right clock, and the timer buttons work the reply's until it is over. */
+export type Reply = { by: string; to: string | null; timer: Timer };
 
 export type Chamber = {
   v: 1;
@@ -175,13 +186,16 @@ export type Chamber = {
   explain?: Explain;
   /** Standard and Custom: the question on the resolution divided into parts. */
   divide?: Division;
+  /** A right of reply being heard now. */
+  reply?: Reply;
 };
 
 /** The times a committee can set for itself, in the order the settings show them. */
-export type TimeKey = "speaker" | "statement" | "proposer" | "seconder" | "opposer" | "closer" | "amender" | "poi" | "amendPer" | "amendTotal";
+export type TimeKey = "speaker" | "statement" | "proposer" | "seconder" | "opposer" | "closer" | "amender" | "poi" | "amendPer" | "amendTotal" | "reply";
 /** What each time is when the chair has not set it: Evatt gives every speech the committee's one time; Trinity fixes most of them. */
 export function defaultTime(c: Chamber, k: TimeKey): number {
   if (k === "poi") return POI_SECS;
+  if (k === "reply") return REPLY_SECS;
   if (c.tr) {
     switch (k) {
       case "statement": return TR.statement;
@@ -333,9 +347,28 @@ const isTrin = (t: unknown): t is Trin => {
     && Array.isArray(o.points) && Array.isArray(o.replies) && !!o.observers && typeof o.observers === "object" && !!o.rolls && typeof o.rolls === "object";
 };
 
+const isTimer = (t: unknown): t is Timer => {
+  const o = t as Partial<Timer> | null;
+  return !!o && typeof o === "object" && typeof o.label === "string" && typeof o.total === "number" && typeof o.left === "number" && (o.endsAt === null || typeof o.endsAt === "number");
+};
+// A right of reply that isn't whole (no such state, no clock) is let go, and the committee carries on as it was underneath.
+const soundReply = (c: Chamber): Chamber => {
+  if (!("reply" in c)) return c;
+  const r = c.reply as Partial<Reply> | null | undefined;
+  if (r && typeof r === "object" && has(c, r.by) && (r.to === null || has(c, r.to)) && isTimer(r.timer)) return c;
+  const { reply: _r, ...rest } = c;
+  return rest;
+};
+
 // Whatever comes in from storage or the database is checked once here. A committee saved before this shape existed keeps
 // its name, resolution, states and minutes, and starts again at the welcome.
 const untagged = ({ by: _b, what: _w, ...x }: Chamber): Chamber => x;
+// A score's private notes are text or not there at all: anything else is let go, and the marks and feedback stay.
+const soundScores = (c: Chamber): Chamber => {
+  const sc = c.scores;
+  if (!sc || typeof sc !== "object" || Object.values(sc).every((x) => !x || typeof x !== "object" || !("memo" in x) || (typeof x.memo === "string" && x.memo))) return c;
+  return { ...c, scores: Object.fromEntries(Object.entries(sc).map(([id, x]) => { if (!x || typeof x !== "object") return [id, x]; const { memo, ...rest } = x; return [id, typeof memo === "string" && memo ? { ...rest, memo } : rest]; })) };
+};
 export function normalise(x: unknown): Chamber | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Record<string, unknown> & Partial<Chamber> & { resolution?: { title?: string } };
@@ -344,7 +377,7 @@ export function normalise(x: unknown): Chamber | null {
     && o.roll && typeof o.roll === "object" && o.roles && Array.isArray(o.closers) && Array.isArray(o.amendments) && o.ballots && typeof o.ballots === "object";
   const fixRoll = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === "abstain" ? "present" : v])) as Record<string, Attend>;
   // `by` and `what` belong only on the steps kept for Back (see remember): never on the committee itself.
-  if (ok) return { ...untagged(o as Chamber), roll: fixRoll(o.roll as Record<string, string>), ...(o.rules === "trinity" && (o.tr as Trin).reply ? { timer: (o.tr as Trin).stash ?? null } : {}), tr: o.rules === "trinity" ? { ...(o.tr as Trin), cauc: (o.tr as Trin).cauc ?? null, saved: (o.tr as Trin).saved ?? null, current: (o.tr as Trin).current ?? null, bonus: (o.tr as Trin).bonus ?? null, stash: null, reply: null, observers: {}, finalDone: !!(o.tr as Trin).finalDone } : null, stats: Array.isArray(o.stats) ? o.stats : [], background: validBackground(o.background) ? o.background : null, backgroundStrength: typeof o.backgroundStrength === "number" ? Math.min(100, Math.max(20, o.backgroundStrength)) : 55, ...("backgroundAt" in o ? { backgroundAt: Array.isArray(o.backgroundAt) && o.backgroundAt.length === 2 && o.backgroundAt.every((n) => typeof n === "number" && n >= 0 && n <= 100) ? [o.backgroundAt[0] as number, o.backgroundAt[1] as number] as [number, number] : undefined } : {}), amendments: (o.amendments as Amendment[]).map((a, i) => ({ ...a, at: a.at ?? i })) };
+  if (ok) return soundScores(soundReply({ ...untagged(o as Chamber), roll: fixRoll(o.roll as Record<string, string>), ...(o.rules === "trinity" && (o.tr as Trin).reply ? { timer: (o.tr as Trin).stash ?? null } : {}), tr: o.rules === "trinity" ? { ...(o.tr as Trin), cauc: (o.tr as Trin).cauc ?? null, saved: (o.tr as Trin).saved ?? null, current: (o.tr as Trin).current ?? null, bonus: (o.tr as Trin).bonus ?? null, stash: null, reply: null, observers: {}, finalDone: !!(o.tr as Trin).finalDone } : null, stats: Array.isArray(o.stats) ? o.stats : [], background: validBackground(o.background) ? o.background : null, backgroundStrength: typeof o.backgroundStrength === "number" ? Math.min(100, Math.max(20, o.backgroundStrength)) : 55, ...("backgroundAt" in o ? { backgroundAt: Array.isArray(o.backgroundAt) && o.backgroundAt.length === 2 && o.backgroundAt.every((n) => typeof n === "number" && n >= 0 && n <= 100) ? [o.backgroundAt[0] as number, o.backgroundAt[1] as number] as [number, number] : undefined } : {}), amendments: (o.amendments as Amendment[]).map((a, i) => ({ ...a, at: a.at ?? i })) }));
   const old = o.delegates as { id: string; name: string }[];
   const resolution = String(o.topic ?? "").trim() || String(o.resolution?.title ?? "").trim();
   const fresh = create(String(o.name ?? "Committee"), resolution, Number(o.speakSecs) || 120, [], []);
@@ -378,12 +411,15 @@ function within(c: Chamber, kept: Chamber[]): Chamber[] {
 /** The committee after `fn`, with the one before it kept for Back. A change that does nothing keeps nothing. `by` is the
     chair who made the change (their user id), so another chair's Back can't take it away; the step also keeps what the
     change was, in the words the minutes used, so Back can say what it will undo. */
+const unmarked = (step: Chamber): Chamber => { if (!step.scores) return step; const { scores: _s, ...rest } = step; return rest; };
 export function remember(before: Chamber, after: Chamber, by?: string): Chamber {
   if (after === before) return after;
-  const { hist, by: _by, what: _what, ...rest } = before;
+  // The chairs' marks and notes are never taken back (goBack keeps the ones in place), so a step doesn't carry a copy:
+  // twelve copies of every note would crowd the steps themselves out of the budget.
+  const { hist, by: _by, what: _what, scores: _sc, ...rest } = before;
   const last = after.log[after.log.length - 1];
   const what = last && last !== before.log[before.log.length - 1] ? last.text.slice(0, 120) : undefined;
-  const kept = [...(hist ?? []).slice(-(HISTORY - 1)), { ...rest, background: null, ...(by ? { by } : {}), ...(what ? { what } : {}) }];
+  const kept = [...(hist ?? []).slice(-(HISTORY - 1)).map(unmarked), { ...rest, background: null, ...(by ? { by } : {}), ...(what ? { what } : {}) }];
   // `by` and `what` belong on kept steps only. A console still on the last build copies them onto the committee when it
   // goes back; left there they would tag the next step with the wrong chair.
   const { by: _b, what: _w, ...live } = after;
@@ -414,10 +450,14 @@ export function goBack(c: Chamber, at: number, by?: string): Chamber {
   if (!top || backIsOthers(c, by)) return c;
   const { by: _by, what: _what, ...prev } = top;
   const stop = (t: Timer | null) => (t && t.endsAt !== null ? { ...t, endsAt: null, left: remaining(t, at), ...(overtime(t, at) ? { over: overtime(t, at) } : {}) } : t);
-  const tr = prev.tr ? { ...prev.tr, cauc: prev.tr.cauc ? { ...prev.tr.cauc, clock: stop(prev.tr.cauc.clock) } : prev.tr.cauc } : prev.tr;
+  // Going back over the start of a right of reply: the clock underneath was running in the step kept, and has waited,
+  // paused, ever since. It comes back as it waits now, so the reply's time isn't taken off the speech (or the caucus).
+  const overReply = !!c.reply && !prev.reply;
+  const caucClock = (k: Caucus) => (overReply && c.tr?.cauc?.clock && k.clock ? c.tr.cauc.clock : stop(k.clock));
+  const tr = prev.tr ? { ...prev.tr, cauc: prev.tr.cauc ? { ...prev.tr.cauc, clock: caucClock(prev.tr.cauc) } : prev.tr.cauc } : prev.tr;
   const { scores: _scores, showJoin: _showJoin, chime: _chime, ...base } = prev;
   return note({
-    ...base, tr, timer: stop(prev.timer), background: c.background, backgroundStrength: c.backgroundStrength, ...(c.backgroundAt ? { backgroundAt: c.backgroundAt } : {}),
+    ...base, tr, timer: overReply && prev.timer ? c.timer : stop(prev.timer), ...(prev.reply ? { reply: { ...prev.reply, timer: stop(prev.reply.timer)! } } : {}), background: c.background, backgroundStrength: c.backgroundStrength, ...(c.backgroundAt ? { backgroundAt: c.backgroundAt } : {}),
     ...(c.scores ? { scores: c.scores } : {}), ...(c.showJoin ? { showJoin: true } : {}), ...(c.chime ? { chime: c.chime } : {}), hist: hist.slice(0, -1),
   }, "Went back one step");
 }
@@ -564,7 +604,7 @@ export function markAllRoll(c: Chamber, a: Attend): Chamber {
   return c.step === "roll" ? next : note(next, `Every state marked ${ATTEND_LABEL[a].toLowerCase()}`);
 }
 /** Trinity and Standard: the roll is taken again at the start of a new session, from the general debate between resolutions. The last roll is kept. */
-export const canRetakeRoll = (c: Chamber) => !!c.tr && c.step === "general" && !c.speech && !c.poll && !c.tr.reply;
+export const canRetakeRoll = (c: Chamber) => !!c.tr && c.step === "general" && !c.speech && !c.poll && !c.reply;
 export function retakeRoll(c: Chamber, at = now()): Chamber {
   if (!canRetakeRoll(c)) return c;
   const t = c.tr!;
@@ -692,7 +732,8 @@ export function callNextSpeaker(c: Chamber): Chamber {
 export function endSpeech(c: Chamber, at: number, who: string): Chamber {
   const sp = c.speech;
   if (!sp || sp.who !== who || sp.phase !== "speech") return c;
-  const logged = record(pauseTimer(c, at), sp.who, SPEECH_KIND[sp.role], used(c, at), at);
+  // Under a right of reply the speech's clock is already paused, and the timer buttons are the reply's: its clock is left running.
+  const logged = record(c.reply ? c : pauseTimer(c, at), sp.who, SPEECH_KIND[sp.role], used(c, at), at);
   if (sp.role === "closer") return finish(logged); // no Points of Information in the closing
   return { ...logged, speech: { ...sp, phase: "after", left: Math.floor((logged.timer?.left ?? 0) / 1000) } };
 }
@@ -1099,19 +1140,76 @@ const clampScore = (n: number) => Math.min(10, Math.max(0, Math.round(n)));
 export const emptyScore = (): Score => ({ speaking: 0, diplomacy: 0, knowledge: 0, procedure: 0, note: "" });
 export const scoreOf = (c: Chamber, who: string): Score => c.scores?.[who] ?? emptyScore();
 export const scoreTotal = (sc: Score) => SCORE_KEYS.reduce((n, k) => n + sc[k], 0);
+/* What the chairs write about a state. Two things, kept apart because one of them is sent to the delegate:
+   - Feedback for the Delegate (`note`): what Release Marks copies to the delegate's account. FEEDBACK_MAX characters,
+     as it has always been (the database keeps no more).
+   - Private Notes (`memo`): written on the floor while the state speaks, from the attendance list, or in Analytics.
+     Never released. They can be long, but all of them together are kept small enough that the committee can always be
+     saved: they share MEMOS_TOTAL characters evenly, so how long one may be depends only on how many states the
+     committee has (2,000 each up to 20 states, 1,000 at 40, 400 at 100). A very large committee has less still, because
+     the room has to be there for every state's feedback at its full length as well (TEXT_TOTAL for the two together:
+     226 each at 150 states, 70 at the most a committee can have, 200). One state's notes never take room from
+     another's. Notes already longer than they could now be (states were added since) are never cut: they only can't
+     grow. Counted the way a text box counts (UTF-16), so `maxLength` agrees. */
+export const FEEDBACK_MAX = 400;
+export const MEMO_MAX = 2000;
+export const MEMOS_TOTAL = 40_000;
+export const TEXT_TOTAL = 94_000;
+/** How long a state's Private Notes may be in this committee. */
+export const noteLimit = (c: Chamber): number => {
+  const n = Math.max(1, c.delegates.length);
+  return Math.max(0, Math.min(MEMO_MAX, Math.floor(MEMOS_TOTAL / n), Math.floor(TEXT_TOTAL / n) - FEEDBACK_MAX));
+};
+/** A state's Private Notes ("" when it has none). */
+export const memoOf = (c: Chamber, who: string): string => { const m = c.scores?.[who]?.memo; return typeof m === "string" ? m : ""; };
+// Cut to length without splitting a character in two (an emoji is two units).
+const clip = (text: string, max: number) => {
+  if (text.length <= max) return text;
+  const code = text.charCodeAt(max - 1);
+  return text.slice(0, code >= 0xd800 && code <= 0xdbff ? max - 1 : max);
+};
 export function setScore(c: Chamber, who: string, patch: Partial<Score>): Chamber {
   if (!has(c, who)) return c;
   const cur = scoreOf(c, who);
-  const next: Score = { ...cur, ...patch, note: (patch.note ?? cur.note).slice(0, 400) };
+  const was = memoOf(c, who);
+  // Private notes that are not being changed are kept whole, whatever their length.
+  const memo = typeof patch.memo !== "string" || patch.memo === was ? was : clip(patch.memo, Math.max(noteLimit(c), Math.min(was.length, patch.memo.length)));
+  const { memo: _m, ...rest } = { ...cur, ...patch };
+  const next: Score = { ...rest, note: clip(String(patch.note ?? cur.note ?? ""), FEEDBACK_MAX), ...(memo ? { memo } : {}) };
   for (const k of SCORE_KEYS) next[k] = clampScore(next[k]);
+  if (c.scores?.[who] && SCORE_KEYS.every((k) => next[k] === cur[k]) && next.note === cur.note && memo === was) return c;
   return { ...c, scores: { ...(c.scores ?? {}), [who]: next } };
 }
+// One of the two pieces of writing, edited in a box that held `base` when the typing began and holds `text` now. If it
+// is still `base`, it becomes `text`. If it has changed meanwhile (another chair, or this change replayed on a newer
+// copy of the committee), nothing either chair wrote is lost while there is room: what was added to the end of `base`
+// is added to the end of the writing as it now stands, and an edit anywhere else is kept whole on a line of its own after it.
+function editText(c: Chamber, who: string, field: "note" | "memo", base: string, text: string): Chamber {
+  if (!has(c, who) || text === base) return c;
+  const cur = field === "memo" ? memoOf(c, who) : scoreOf(c, who).note;
+  if (cur === base || cur === text) return setScore(c, who, { [field]: text });
+  if (text.startsWith(base)) return setScore(c, who, { [field]: cur + text.slice(base.length) });
+  return text.trim() && !cur.includes(text.trim()) ? setScore(c, who, { [field]: cur.trim() ? `${cur.replace(/\s+$/, "")}\n${text}` : text }) : c;
+}
+/** The chairs' Private Notes on a state (never released to the delegate), edited without losing another chair's words. */
+export const editMemo = (c: Chamber, who: string, base: string, text: string): Chamber => editText(c, who, "memo", base, text);
+/** The feedback for the delegate (what Release Marks sends them), edited the same way. */
+export const editNote = (c: Chamber, who: string, base: string, text: string): Chamber => editText(c, who, "note", base, text);
 
 /* Timer */
 
 /** In a moderated caucus (and an amendment's debate) every speech is taken out of the whole caucus's time: its clock runs when a speaker's does. */
-const drains = (c: Chamber) => !!c.speech && !c.tr?.reply && !!c.tr?.cauc?.clock && (c.tr.cauc.kind === "mod" || c.tr.cauc.kind === "amend") && (c.step === "caucus" || c.step === "amend");
+const drains = (c: Chamber) => !!c.speech && !c.reply && !!c.tr?.cauc?.clock && (c.tr.cauc.kind === "mod" || c.tr.cauc.kind === "amend") && (c.step === "caucus" || c.step === "amend");
+// While a right of reply is heard the timer buttons work its clock: the same rules, on the reply's own timer. The
+// committee's timer and a caucus's clock stay as they are until the reply is over.
+const onReply = (c: Chamber, f: (x: Chamber) => Chamber): Chamber => {
+  const r = c.reply!;
+  const { reply: _r, ...rest } = c;
+  const t = f({ ...rest, speech: null, tr: null, timer: r.timer }).timer;
+  return !t || t === r.timer ? c : { ...c, reply: { ...r, timer: t } };
+};
 export function startTimer(c: Chamber, at: number): Chamber {
+  if (c.reply) return onReply(c, (x) => startTimer(x, at));
   if (!c.timer || running(c.timer) || (c.timer.left <= 0 && !c.timer.over)) return c;
   const { over: _over, ...t } = c.timer; // a timer paused in overtime carries on counting up from where it was
   const next = { ...c, timer: { ...t, endsAt: at + signedLeft(c.timer, at) } };
@@ -1122,21 +1220,25 @@ export function startTimer(c: Chamber, at: number): Chamber {
     out, so the overtime isn't taken from the caucus (and can't run the caucus out early). The console calls this once
     the speaker's time is up. */
 export function overrun(c: Chamber, at: number): Chamber {
+  if (c.reply) return c;
   if (!c.timer || !running(c.timer) || !drains(c) || signedLeft(c.timer, at) > 0) return c;
   return pauseCauc(c, Math.min(at, c.timer.endsAt!));
 }
 export function pauseTimer(c: Chamber, at: number): Chamber {
+  if (c.reply) return onReply(c, (x) => pauseTimer(x, at));
   if (!c.timer || !running(c.timer)) return c;
   const next = { ...c, timer: { ...c.timer, endsAt: null, left: remaining(c.timer, at), ...(overtime(c.timer, at) ? { over: overtime(c.timer, at) } : {}) } };
   // The caucus stops with the speaker, or when the speaker's time ran out if the chair was slow to stop it.
   return drains(c) ? pauseCauc(next, Math.min(at, c.timer.endsAt ?? at)) : next;
 }
 export function resetTimer(c: Chamber): Chamber {
+  if (c.reply) return onReply(c, resetTimer);
   if (!c.timer) return c;
   const { over: _over, ...t } = c.timer;
   return { ...c, timer: { ...t, endsAt: null, left: t.total } };
 }
 export function nudgeTimer(c: Chamber, secs: number, at: number): Chamber {
+  if (c.reply) return onReply(c, (x) => nudgeTimer(x, secs, at));
   const t = c.timer;
   if (!t) return c;
   // Overtime counts as time below zero, so adding 15 seconds to a speech 10 seconds over leaves 5.
@@ -1160,7 +1262,7 @@ export const record = (c: Chamber, who: string, kind: StatKind, secs: number, at
 const SPEECH_KIND: Record<Role, StatKind> = { proposer: "proposer", seconder: "seconder", opposer: "opposer", speaker: "speaker", amender: "amender", closer: "closing", statement: "statement" };
 export const STAT_LABEL: Record<StatKind, string> = {
   proposer: "Proposer", seconder: "Seconder", opposer: "Opposer", amender: "Amendment Speech", speaker: "Speaker", closing: "Closing Speech",
-  poi: "Point of Information Asked", reply: "Point of Information Answered", amendment: "Amendment Submitted", signatory: "Amendment Signed", statement: "Opening Statement",
+  poi: "Point of Information Asked", reply: "Point of Information Answered", right: "Right of Reply", amendment: "Amendment Submitted", signatory: "Amendment Signed", statement: "Opening Statement",
 };
 /** What a state did, in the committee's own words: a Trinity committee has a co-proposer or co-sponsor, not a seconder. */
 export const statLabel = (c: Chamber, k: StatKind) => (k === "seconder" && c.tr ? roleName(c, "seconder") : STAT_LABEL[k]);
@@ -1180,7 +1282,7 @@ export function summary(c: Chamber, wk?: 1 | 2) {
       id: d.id, name: d.name,
       secs: mine.reduce((sum, s) => sum + s.secs, 0),
       speeches: mine.filter((s) => isSpeech(s.kind)).length,
-      asked: n("poi"), answered: n("reply"), amendments: n("amendment"), signed: n("signatory"),
+      asked: n("poi"), answered: n("reply"), replies: n("right"), amendments: n("amendment"), signed: n("signatory"),
     };
   });
 }
@@ -1500,6 +1602,7 @@ const clockOf = (c: Chamber) => c.tr?.cauc?.clock ?? null;
 const withClock = (c: Chamber, f: (t: Timer) => Timer): Chamber => (c.tr?.cauc?.clock ? { ...c, tr: { ...c.tr, cauc: { ...c.tr.cauc, clock: f(c.tr.cauc.clock) } } } : c);
 /** The whole caucus's clock (a moderated caucus, an amendment's debate), apart from each speaker's. */
 export function startCauc(c: Chamber, at: number): Chamber {
+  if (c.reply) return c; // nothing else runs while a right of reply is heard
   const k = clockOf(c);
   return k && !running(k) && k.left > 0 ? withClock(c, (t) => ({ ...t, endsAt: at + t.left })) : c;
 }
@@ -1696,20 +1799,47 @@ export function logPoint(c: Chamber, kind: PointKind): Chamber {
   return c.tr ? note({ ...c, tr: { ...c.tr, points: [...c.tr.points, { at: now(), kind, wk: c.tr.week }] } }, `Point of ${POINT_LABEL[kind]}`) : c;
 }
 export const REPLY_SECS = 20;
-/** Whatever clock is running (a speech's, a caucus's) waits, paused, while a state is heard, and comes back when it is done. */
-export function startReply(c: Chamber, by: string, to: string | null, at = now()): Chamber {
-  const t = c.tr;
-  if (!t || t.reply || !has(c, by) || (to !== null && !has(c, to)) || by === to) return c;
-  const paused = c.timer ? pauseTimer(c, at) : c; // pauses a moderated caucus's own clock with its speaker's, too
-  const stash = paused.timer;
-  return note({ ...paused, timer: timerFor("Right of reply", REPLY_SECS), tr: { ...paused.tr!, reply: { by, to }, stash } }, `${nameOf(c, by)} claims a right of reply${to ? ` against ${nameOf(c, to)}` : ""}`);
+/** Why a right of reply can't be given now, or null. One at a time, and never while a vote is being taken. */
+export function replyBlock(c: Chamber): string | null {
+  if (c.reply) return "A right of reply is already being heard.";
+  if (c.step === "vote" || c.poll) return "Not during a vote.";
+  if (c.step === "welcome" || c.step === "roll") return "The debate hasn't started yet.";
+  if (c.step === "ended") return "The committee has ended.";
+  return null;
 }
-export function finishReply(c: Chamber, outcome: "apologised" | "withdrew" | "refused" | null): Chamber {
-  const t = c.tr;
-  if (!t?.reply) return c;
-  const r = t.reply;
-  const text = outcome ? `${r.to ? nameOf(c, r.to) : "The speaker"} ${outcome}` : "No answer taken";
-  return note({ ...c, timer: t.stash, tr: { ...t, reply: null, stash: null, replies: [...t.replies, { at: now(), by: r.by, to: r.to, outcome, wk: t.week }] } }, `Right of reply by ${nameOf(c, r.by)}: ${text}`);
+/** The state speaking now, or the last one to give a speech: who a right of reply most likely answers. */
+export function lastSpeaker(c: Chamber): string | null {
+  if (c.speech) return c.speech.who;
+  for (let i = c.stats.length - 1; i >= 0; i--) if (isSpeech(c.stats[i].kind) && has(c, c.stats[i].who)) return c.stats[i].who;
+  return null;
+}
+/** A state is given a right of reply, in any procedure and at any point but a vote. Whatever clock is running (a
+    speech's, a Point of Information's, a caucus's, and a moderated caucus's own with its speaker's) is paused where it
+    stands and stays put; the reply has a clock of its own (`secs`, or the committee's time for a reply), which the
+    chair starts. */
+export function startReply(c: Chamber, by: string, to: string | null, at = now(), secs?: number): Chamber {
+  if (replyBlock(c) || !has(c, by) || (to !== null && !has(c, to)) || by === to) return c;
+  const s = secs ?? timeOf(c, "reply");
+  if (!Number.isInteger(s) || s < 5 || s > 600) return c;
+  const paused = pauseTimer(c, at); // pauses a moderated caucus's own clock with its speaker's, too
+  return note({ ...paused, reply: { by, to, timer: timerFor(`${nameOf(c, by)} replies`, s) } }, `Right of reply: ${nameOf(c, by)}${to ? `, to ${nameOf(c, to)}` : ""}`);
+}
+/** The reply is over: it goes in the minutes and the analytics with the time it took, and the clock underneath is where it
+    was left. `outcome` is what the state replied to then did, where a committee's rules ask (Trinity). */
+export function finishReply(c: Chamber, outcome: "apologised" | "withdrew" | "refused" | null = null, at = now()): Chamber {
+  const r = c.reply;
+  if (!r) return c;
+  const secs = Math.max(0, Math.round((r.timer.total - remaining(r.timer, at) + overtime(r.timer, at)) / 1000));
+  const { reply: _r, ...rest } = c;
+  const t = rest.tr;
+  const done: Chamber = t ? { ...rest, tr: { ...t, replies: [...t.replies, { at, by: r.by, to: r.to, outcome, wk: t.week }] } } : rest;
+  return note(record(done, r.by, "right", secs, at, r.to ?? undefined), `Right of reply by ${nameOf(c, r.by)} finished (${clock(secs * 1000)})${outcome ? `: ${r.to ? nameOf(c, r.to) : "the speaker"} ${outcome}` : ""}`);
+}
+/** Given by mistake: the reply is taken away, with nothing recorded but a line in the minutes. */
+export function cancelReply(c: Chamber): Chamber {
+  if (!c.reply) return c;
+  const { reply: r, ...rest } = c;
+  return note(rest, `Right of reply by ${nameOf(c, r.by)} cancelled`);
 }
 export function setObserver(c: Chamber, who: string): Chamber {
   if (!c.tr || !has(c, who) || c.speech?.who === who || observing(c, who)) return c;

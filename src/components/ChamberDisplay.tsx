@@ -35,10 +35,15 @@ const fit = (text: string, solo: boolean) => {
   if (solo) return n <= 12 ? 1.3 : n <= 20 ? 1.1 : n <= 32 ? 0.9 : n <= 60 ? 0.7 : 0.55;
   return n <= 10 ? 1 : n <= 16 ? 0.9 : n <= 24 ? 0.78 : n <= 40 ? 0.64 : 0.5;
 };
-// A state beside its clock is set larger than a lone name: it wraps onto a second or third line rather than shrink to nothing.
-const fitFloor = (text: string) => {
+// Who has the floor is set as large as the stage's width allows: a short name on one line, a long one on two at most.
+const fitName = (text: string) => {
   const n = text.length;
-  return n <= 8 ? 0.8 : n <= 12 ? 0.74 : n <= 18 ? 0.64 : n <= 26 ? 0.54 : n <= 34 ? 0.48 : 0.4;
+  return n <= 6 ? 0.72 : n <= 8 ? 0.68 : n <= 12 ? 0.56 : n <= 18 ? 0.46 : n <= 26 ? 0.4 : n <= 34 ? 0.36 : 0.3;
+};
+// A state named in one of three columns (the speakers chosen, the closing speeches) steps down sooner, its column being narrow.
+const fitRole = (text: string) => {
+  const n = text.length;
+  return n <= 8 ? 1 : n <= 12 ? 0.8 : n <= 18 ? 0.64 : n <= 26 ? 0.56 : 0.48;
 };
 // An amendment's own words: big while short, a reading size once long.
 const fitQuote = (text: string) => {
@@ -59,8 +64,16 @@ function usePage(n: number, first: number) {
   return { pages, at: pages < 2 ? 0 : first !== -1 ? Math.floor(first / PER) : turn % pages };
 }
 const Pages = ({ at, pages }: { at: number; pages: number }) => (pages > 1 ? <p className={d.pages} aria-live="polite">Page {at + 1} of {pages}</p> : null);
-/** A state's name on a tile: its flag first (a dot where it has none), the short form of the name where there is one, the full name on hover, and an ellipsis if it is still too long. */
-const Seat = ({ name }: { name: string }) => <>{flagCode(name) ? <Flag name={name} size={28} /> : <i className={d.noFlag} />}<span className={d.tileName} title={name}>{ch.shortName(name)}</span></>;
+/** A state's name on a tile: its flag first (a dot where it has none), the short form of the name where there is one, the full name on hover. A long name steps down in size and takes up to three lines, so it is never cut short. */
+const fitTile = (text: string) => {
+  const n = text.length;
+  const word = Math.max(...text.split(/\s+/).map((w) => w.length)); // the longest word must fit across the tile, unbroken
+  return Math.min(n <= 10 ? 1 : n <= 14 ? 0.86 : n <= 20 ? 0.76 : n <= 26 ? 0.66 : n <= 40 ? 0.58 : 0.46, 8 / Math.max(8, word));
+};
+const Seat = ({ name }: { name: string }) => {
+  const short = ch.shortName(name);
+  return <>{flagCode(name) ? <Flag name={name} size={64} /> : <i className={d.noFlag} />}<span className={d.tileName} title={name} style={{ "--k": fitTile(short) } as React.CSSProperties}>{short}</span></>;
+};
 /** How a state was marked, short enough for a tile: the tallies above spell the letters out. */
 const ATTEND_SHORT: Record<ch.Attend, string> = { voting: "P & V", present: "P", absent: "A" };
 
@@ -162,17 +175,17 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
   const text = (kicker ?? []).filter(Boolean).join(" · ");
   const rows = (lines ?? []).filter(Boolean);
   const big = name ?? heading;
-  const hk = k ?? (big ? fit(big, !clock && !children && !rows.length) : 1);
-  const floorK = k ?? (name ? fitFloor(name) : hk);
+  const hk = k ?? (name ? fitName(name) : big ? fit(big, !clock && !children && !rows.length) : 1);
+  const floorK = hk;
   return (
     <>
       {text && <p className={d.kicker} data-side={side}>{side && <i aria-hidden="true" />}{text}</p>}
       {clock && !dominant ? (
         <div className={d.floor}>
-          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={96} />}{big}</h1>}
+          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
           <ClockFace k={clock} />
         </div>
-      ) : big && <h1 className={`display ${name ? d.name : d.heading}`} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={64} />}{big}</h1>}
+      ) : big && <h1 className={`display ${name ? d.name : d.heading}`} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
       {quote && (
         <figure className={d.quote}>
           {quoteLabel && <figcaption>{quoteLabel}</figcaption>}
@@ -234,10 +247,12 @@ function useChime(c: ch.Chamber | null, now: number) {
     o.start(t0);
     o.stop(t0 + len + 0.05);
   };
-  // Each speech's clock is followed on its own; a tone plays when the time left crosses a mark while it runs.
+  // Each speech's clock is followed on its own; a tone plays when the time left crosses a mark while it runs. A right of
+  // reply is followed the same way on its own clock, and the speech underneath (paused) is left until the reply is over.
   const sp = c?.speech;
-  const timer = c?.timer ?? null;
-  const key = sp && sp.phase === "speech" && timer ? `${sp.who}|${sp.role}|${timer.label}|${timer.total}` : "";
+  const rp = c?.reply ?? null;
+  const timer = rp ? rp.timer : c?.timer ?? null;
+  const key = rp ? `reply|${rp.by}|${rp.to ?? ""}|${rp.timer.total}` : sp && sp.phase === "speech" && timer ? `${sp.who}|${sp.role}|${timer.label}|${timer.total}` : "";
   const rem = timer ? ch.remaining(timer, now) - ch.overtime(timer, now) : 0;
   useEffect(() => {
     const prev = last.current;
@@ -283,7 +298,7 @@ export default function ChamberDisplay() {
     return () => document.removeEventListener("fullscreenchange", onFull);
   }, []);
 
-  const now = useNow(ch.running(c?.timer ?? null) || ch.running(c?.tr?.cauc?.clock ?? null));
+  const now = useNow(ch.running(c?.reply?.timer ?? null) || ch.running(c?.timer ?? null) || ch.running(c?.tr?.cauc?.clock ?? null));
   const wall = useWallClock();
   const left = c?.timer ? ch.remaining(c.timer, now) : 0;
   useChime(c ?? null, now);
@@ -312,6 +327,14 @@ export default function ChamberDisplay() {
     text: ch.timerText(c.timer, now),
     state: ch.overtime(c.timer, now) > 0 ? "over" : left === 0 ? "up" : c.timer.endsAt === null ? "paused" : left <= 10_000 ? "low" : "running",
     pct: Math.min(100, (left / c.timer.total) * 100),
+  } : null;
+  // A right of reply has a clock of its own; the committee's (a speech's, a caucus's) waits, paused, underneath it.
+  const rt = c?.reply?.timer ?? null;
+  const rLeft = rt ? ch.remaining(rt, now) : 0;
+  const replyClock: Clock | null = rt ? {
+    text: ch.timerText(rt, now),
+    state: ch.overtime(rt, now) > 0 ? "over" : rLeft === 0 ? "up" : rt.endsAt === null ? "paused" : rLeft <= 10_000 ? "low" : "running",
+    pct: Math.min(100, (rLeft / rt.total) * 100),
   } : null;
   // The states that signed an amendment, as one quiet line of flags and names.
   const signatories = (a?: ch.Amendment) => a && a.backers.length > 0 && (
@@ -355,6 +378,9 @@ export default function ChamberDisplay() {
     ) : status === "loading" || cloudId ? null : (
       <Screen heading="Nothing to show yet" lines={["Open a committee in the console, then keep this window open beside it."]} />
     );
+  } else if (c.reply) {
+    // A right of reply takes the stage from whatever it interrupted (a speech, a point, a caucus) until the chair ends it.
+    mid = <Screen kicker={["Right of reply", c.reply.to && `to ${name(c.reply.to)}`]} name={name(c.reply.by)} clock={replyClock} />;
   } else if (c.speech) {
     const sp = c.speech;
     const kLine = c.tr && k?.kind === "mod" && c.step === "caucus" ? k.topic : null; // the caucus's time left is in the bottom strip
@@ -387,7 +413,7 @@ export default function ChamberDisplay() {
       <Screen heading={c.tr && doc ? doc.title : "Choosing the speakers"} kicker={c.tr ? [resNoun] : undefined}>
         <dl className={d.roles}>
           {([["proposer", "Proposer"], ["seconder", c.tr ? ch.roleName(c, "seconder") : "Seconder"], ["opposer", "Opposer"]] as const).map(([r, label]) => (
-            <div key={r} className={d.role}><dt>{label}</dt><dd data-empty={!c.roles[r]}>{c.roles[r] ? <><Flag name={name(c.roles[r])} size={40} />{name(c.roles[r])}</> : r === "opposer" ? "None" : "\u2014"}</dd></div>
+            <div key={r} className={d.role}><dt>{label}</dt><dd data-empty={!c.roles[r]} style={{ "--k": fitRole(name(c.roles[r])) } as React.CSSProperties}>{c.roles[r] ? <><Flag name={name(c.roles[r])} size={96} />{name(c.roles[r])}</> : r === "opposer" ? "None" : "\u2014"}</dd></div>
           ))}
         </dl>
       </Screen>
@@ -396,7 +422,7 @@ export default function ChamberDisplay() {
     const n = ch.rollCount(c);
     kind = "board";
     mid = (
-      <Screen heading="Roll call" k={0.62}>
+      <Screen heading="Roll call" k={0.8}>
         <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Present and voting (P & V)", "Present (P)", "Absent (A)"]} small />
         <RollBoard c={c} tag={obsTag} />
       </Screen>
@@ -455,7 +481,7 @@ export default function ChamberDisplay() {
     const note = o ? struck : ch.partText(c) ?? struck;
     kind = "board";
     mid = (
-      <Screen kicker={c.tr && doc ? [doc.title] : undefined} heading={o ? undefined : "Roll call vote"} k={0.62}>
+      <Screen kicker={c.tr && doc ? [doc.title] : undefined} heading={o ? undefined : "Roll call vote"} k={0.72}>
         <Votes r={o ?? n} verdict={o ? { passed: o.passed, text: o.passed ? `${resNoun} passes` : `${resNoun} does not pass` } : undefined} />
         {note && <p className={d.oneLine} title={note}>{note}</p>}
         <VoteBoard c={c} tag={obsTag} />
@@ -477,7 +503,7 @@ export default function ChamberDisplay() {
     mid = shown.length ? (
       <Screen kicker={[c.tr ? "Closing" : "Closing speeches"]}>
         <dl className={d.roles}>
-          {shown.map((r) => <div key={r.id} className={d.role}><dt>{sentence(ch.roleName(c, r.role))}</dt><dd><Flag name={name(r.id)} size={40} />{name(r.id)}</dd></div>)}
+          {shown.map((r) => <div key={r.id} className={d.role}><dt>{sentence(ch.roleName(c, r.role))}</dt><dd style={{ "--k": fitRole(name(r.id)) } as React.CSSProperties}><Flag name={name(r.id)} size={96} />{name(r.id)}</dd></div>)}
           {none && <div className={d.role}><dt>Opposer</dt><dd data-empty="true">None</dd></div>}
         </dl>
       </Screen>
@@ -506,7 +532,7 @@ export default function ChamberDisplay() {
   }
 
   // While someone speaks in a caucus (a moderated one, or the debate on an amendment), its own time left sits in the bottom strip.
-  const kBottom = c?.speech && c.tr && k?.clock && ((k.kind === "mod" && c.step === "caucus") || c.step === "amend") ? ch.clock(kLeft) : null;
+  const kBottom = c?.speech && !c.reply && c.tr && k?.clock && ((k.kind === "mod" && c.step === "caucus") || c.step === "amend") ? ch.clock(kLeft) : null;
   if (!upNext) {
     const listed = !!c && ch.listOpen(c);
     const first = c && listed ? ch.nextCandidate(c) : null;
@@ -516,7 +542,7 @@ export default function ChamberDisplay() {
   }
   const step = c ? [ch.stagesOf(c)[ch.stageIndex(c)], ch.substep(c)].map((x) => x && sentence(x)).filter((x, i, a) => x && a.indexOf(x) === i).join(" · ") : "";
   // A fresh composition rises in when the floor changes hands or the step moves on; a ticking clock or a new ballot doesn't move it.
-  const moment = c ? [c.step, c.speech?.who, c.speech?.phase, c.speech?.asker, c.explain?.who?.id, c.poll?.title, c.result?.title, c.amend?.stage, c.amend?.sub?.id].join("|") : status;
+  const moment = c ? [c.step, c.reply?.by, c.reply?.to, c.speech?.who, c.speech?.phase, c.speech?.asker, c.explain?.who?.id, c.poll?.title, c.result?.title, c.amend?.stage, c.amend?.sub?.id].join("|") : status;
   const photo = c?.background ? ({ "--photo": `url("${c.background}")`, "--bgw": `${100 - c.backgroundStrength}%`, "--photo-pos": c.backgroundAt ? `${c.backgroundAt[0]}% ${c.backgroundAt[1]}%` : "center" } as React.CSSProperties) : undefined;
   const body = (
     <div className={d.stage} data-ui="display" data-photo={photo ? "" : undefined} style={photo}>
@@ -528,7 +554,7 @@ export default function ChamberDisplay() {
       <main id="top" className={d.main} data-kind={kind}>
         <div key={moment} className={d.moment}>{mid}</div>
       </main>
-      {((c && upNext.length > 0) || openNow || kBottom || (c?.showJoin && cloudId)) && <footer className={d.lower}>
+      {((c && upNext.length > 0) || openNow || kBottom || (c?.showJoin && cloudId)) && <footer className={d.lower} data-dense={upNext.reduce((n, x) => n + ch.shortName(name(x.id)).length, 0) > 56 || undefined}>
         <div className={d.next}>
           {c && upNext.length > 0 && (
             <>

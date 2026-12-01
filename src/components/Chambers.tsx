@@ -42,7 +42,7 @@ import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
 import { MONITOR, SLIDERS, LEFT, useNow, chime, BackCtx } from "./committees/shared";
 import { Setup } from "./committees/setup";
-import { Rail, Welcome, RollCallOpen, Pick, TrinityPick } from "./committees/opening";
+import { Rail, Welcome, RollCallOpen, Pick, TrinityPick, Attendance } from "./committees/opening";
 import { Floor } from "./committees/floor";
 import { Lists, AmendmentForm, AmendmentQueue, DecidedAmendments } from "./committees/amendments";
 import { RollCall } from "./committees/voting";
@@ -72,13 +72,15 @@ export default function Chambers() {
   const offline = useOfflineReady();
 
   const clockRun = ch.running(c?.tr?.cauc?.clock ?? null);
-  const now = useNow(ch.running(c?.timer ?? null) || clockRun);
-  const left = c?.timer ? ch.remaining(c.timer, now) : 0;
-  const state = !c?.timer ? "none" : left === 0 ? "up" : c.timer.endsAt !== null ? "running" : "paused";
+  // The clock on show: a right of reply's own while one is heard, otherwise the committee's.
+  const tm = c?.reply?.timer ?? c?.timer ?? null;
+  const now = useNow(ch.running(tm) || clockRun);
+  const left = tm ? ch.remaining(tm, now) : 0;
+  const state = !tm ? "none" : left === 0 ? "up" : tm.endsAt !== null ? "running" : "paused";
 
   // A timer that reaches zero keeps running and shows the overtime ("+0:12"). The chime sounds once for each timer.
   const chimed = useRef("");
-  const timerKey = c?.timer && c.timer.endsAt !== null ? `${c.timer.label}|${c.timer.total}|${c.timer.endsAt}` : "";
+  const timerKey = tm && tm.endsAt !== null ? `${tm.label}|${tm.total}|${tm.endsAt}` : "";
   useEffect(() => {
     if (state !== "up" || !timerKey || chimed.current === timerKey) return;
     chimed.current = timerKey;
@@ -101,19 +103,21 @@ export default function Chambers() {
   const sp = c?.speech;
   useEffect(() => {
     if (!c) return;
-    setLive(sp ? `${ch.ROLE_LABEL[sp.role]} ${ch.nameOf(c, sp.who)}: ${sp.phase === "speech" ? "speech" : sp.phase === "after" ? (ch.takingPoints(sp) ? "Points of Information" : "choosing how to yield") : sp.phase === "ask" ? `Point of Information from ${ch.nameOf(c, sp.asker)}` : "reply"}` : ch.substep(c));
+    setLive(c.reply ? `Right of reply: ${ch.nameOf(c, c.reply.by)}` : sp ? `${ch.ROLE_LABEL[sp.role]} ${ch.nameOf(c, sp.who)}: ${sp.phase === "speech" ? "speech" : sp.phase === "after" ? (ch.takingPoints(sp) ? "Points of Information" : "choosing how to yield") : sp.phase === "ask" ? `Point of Information from ${ch.nameOf(c, sp.asker)}` : "reply"}` : ch.substep(c));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sp?.who, sp?.phase, sp?.asker, c?.step, c?.amend?.stage]);
+  }, [sp?.who, sp?.phase, sp?.asker, c?.step, c?.amend?.stage, c?.reply?.by]);
 
   // Between a speech and a Point of Information there is no clock to run: the speech is over, and its time is only kept
   // in case the chair goes back to it.
-  const toggle = () => { if (c?.speech?.phase !== "after") act((x) => (ch.running(x.timer) ? ch.pauseTimer(x, ch.now()) : ch.startTimer(x, ch.now())), false); };
+  // During a right of reply the clock is the reply's, whatever the speech underneath is doing.
+  const toggle = () => { if (c?.reply || c?.speech?.phase !== "after") act((x) => (ch.running(x.reply?.timer ?? x.timer) ? ch.pauseTimer(x, ch.now()) : ch.startTimer(x, ch.now())), false); };
   // Space starts or pauses the timer. N calls the next speaker (or the proposer, co-sponsor or opposer at their step),
   // and only when no one is speaking, so a stray key can't end a speech. E ends the speech, Y yields it to the chair,
   // and Ctrl or Cmd with Z goes Back one step.
-  const callNext = () => { if (c && ch.callNextSpeaker(c) !== c) act(ch.callNextSpeaker); };
-  const endNow = () => { const sp = c?.speech; if (sp?.phase === "speech") act((x) => ch.endSpeech(x, ch.now(), sp.who)); };
-  const yieldNow = () => { const sp = c?.speech; if (sp?.phase === "after") act((x) => ch.yieldToChair(x, sp.who, sp.pois)); };
+  // While a right of reply is heard, N, E and Y do nothing: the speech underneath is out of sight, and a stray key mustn't end it.
+  const callNext = () => { if (c && !c.reply && ch.callNextSpeaker(c) !== c) act(ch.callNextSpeaker); };
+  const endNow = () => { const sp = c?.speech; if (!c?.reply && sp?.phase === "speech") act((x) => ch.endSpeech(x, ch.now(), sp.who)); };
+  const yieldNow = () => { const sp = c?.speech; if (!c?.reply && sp?.phase === "after") act((x) => ch.yieldToChair(x, sp.who, sp.pois)); };
   const backNow = () => {
     if (!c || !ch.canGoBack(c)) return;
     if (ch.backIsOthers(c, me())) { say(ch.BACK_OTHERS); return; }
@@ -272,7 +276,9 @@ export default function Chambers() {
         <div id="chv-panel-manage" role="tabpanel" aria-labelledby="chv-tab-manage" className={s.manage}>
           <Rail c={c} />
           {devOn && rm.data && cloudId && <Inbox c={c} cid={cloudId} act={act} room={rm.data} say={say} refresh={rm.refresh} />}
-          {c.step === "welcome" ? <Welcome c={c} act={act} />
+          {/* A right of reply being heard is always on show, whatever step the committee has moved to underneath it. */}
+          {c.reply ? <Floor c={c} act={act} left={left} now={now} state={state} toggle={toggle} />
+            : c.step === "welcome" ? <Welcome c={c} act={act} />
             : c.step === "roll" ? <RollCallOpen c={c} act={act} />
             : c.step === "pick" ? (t ? <TrinityPick c={c} act={act} /> : <Pick c={c} act={act} />)
             : <Floor c={c} act={act} left={left} now={now} state={state} toggle={toggle} />}
@@ -282,6 +288,7 @@ export default function Chambers() {
           {trWork && (ch.motionsOpen(c) || c.poll?.kind === "motion" || t.motions.some((m) => m.status === "waiting")) && <Motions c={c} act={act} />}
           {c.step !== "welcome" && c.step !== "roll" && <DecidedAmendments c={c} />}
           {trWork && c.step !== "statements" && <Documents c={c} act={act} />}
+          {c.step !== "welcome" && c.step !== "roll" && <Attendance c={c} act={act} />}
           {c.step !== "welcome" && c.step !== "roll" && <RollPanel c={c} act={act} />}
         </div>
       ) : view === "share" ? (

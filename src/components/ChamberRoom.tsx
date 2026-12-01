@@ -123,7 +123,7 @@ type Tab = "floor" | "vote" | "notes" | "files";
 function Seat({ cid, userId, say }: { cid: string; userId: string; say: (t: string) => void }) {
   const { data, c, status, refresh } = useDelegateRoom(cid, true);
   const [tab, setTab] = useState<Tab>("floor");
-  const run = ch.running(c?.timer ?? null) || ch.running(c?.tr?.cauc?.clock ?? null);
+  const run = ch.running(c?.reply?.timer ?? null) || ch.running(c?.timer ?? null) || ch.running(c?.tr?.cauc?.clock ?? null);
   const now = useNow(run);
 
   if (status === "denied") return <Shell title={<>You don't have a <em>seat</em> here</>}><Link href="/chambers?join=" className="button">Type a Code</Link></Shell>;
@@ -167,20 +167,23 @@ function Seat({ cid, userId, say }: { cid: string; userId: string; say: (t: stri
 
 /* What is happening now: who has the floor, the time left, and who is next. */
 function Now({ c, now, me }: { c: Chamber; now: number; me: string }) {
-  const sp = c.speech;
+  // A right of reply being heard is what the room is watching: its state and its own clock, whatever it interrupted.
+  const rp = c.reply ?? null;
+  const sp = rp ? null : c.speech;
   const k = c.tr?.cauc ?? null;
-  const left = c.timer ? ch.remaining(c.timer, now) : 0;
-  const state = !c.timer ? "none" : left === 0 ? "up" : c.timer.endsAt !== null ? "running" : "paused";
-  const who = sp ? (sp.phase === "ask" ? sp.asker : sp.who) : null;
+  const tm = rp ? rp.timer : c.timer;
+  const left = tm ? ch.remaining(tm, now) : 0;
+  const state = !tm ? "none" : left === 0 ? "up" : tm.endsAt !== null ? "running" : "paused";
+  const who = rp ? rp.by : sp ? (sp.phase === "ask" ? sp.asker : sp.who) : null;
   const title = who ? ch.nameOf(c, who) : c.poll ? "Vote" : k?.kind === "mod" ? k.topic : c.step === "caucus" ? "Caucus" : ch.substep(c);
-  const sub = sp ? (sp.phase === "ask" ? `Point of Information for ${ch.nameOf(c, sp.who)}` : sp.phase === "answer" ? `Replying to ${ch.nameOf(c, sp.asker)}` : sp.phase === "after" ? (ch.takingPoints(sp) ? "Points of Information" : "Choosing how to yield") : ch.roleName(c, sp.role)) : c.poll ? c.poll.title : "";
+  const sub = rp ? (rp.to ? `Right of Reply to ${ch.nameOf(c, rp.to)}` : "Right of Reply") : sp ? (sp.phase === "ask" ? `Point of Information for ${ch.nameOf(c, sp.who)}` : sp.phase === "answer" ? `Replying to ${ch.nameOf(c, sp.asker)}` : sp.phase === "after" ? (ch.takingPoints(sp) ? "Points of Information" : "Choosing how to yield") : ch.roleName(c, sp.role)) : c.poll ? c.poll.title : "";
   const list = c.debate.list;
   return (
     <section className={`panel ${r.now}`} aria-label="Now">
       <span className={r.nowStep}>{ch.stagesOf(c)[ch.stageIndex(c)] ?? ""} · {ch.substep(c)}</span>
       <h2 className={`serif ${r.nowWho}`}>{who && <Flag name={title} em />}{title}</h2>
       {sub && <p className={s.sub}>{sub}</p>}
-      {c.timer && c.step !== "closed" && c.step !== "ended" && <div className={r.nowTime} data-state={state} role="timer">{ch.clock(left)}</div>}
+      {tm && c.step !== "closed" && c.step !== "ended" && <div className={r.nowTime} data-state={state} role="timer">{ch.clock(left)}</div>}
       {k?.clock && <p className={s.sub}>Whole caucus: {ch.clock(ch.remaining(k.clock, now))} left</p>}
       {c.result && !c.poll && <p className={s.result} data-pass={c.result.passed}><strong>{c.result.passed ? "Passed" : "Failed"}:</strong> {c.result.yes} For, {c.result.no} Against, {c.result.abstain} Abstaining</p>}
       {c.outcome && (c.step === "closed" || c.step === "ended") && <p className={s.result} data-pass={c.outcome.passed}><strong>{c.outcome.passed ? "Approved" : "Not approved"}:</strong> {c.outcome.yes} For, {c.outcome.no} Against, {c.outcome.abstain} Abstaining</p>}

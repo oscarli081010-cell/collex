@@ -54,7 +54,7 @@ export function RollPanel({ c, act }: { c: Chamber; act: Act }) {
 /* The keys a chair can use on the console. None of them work while typing in a box. */
 export function Shortcuts() {
   const rows: [string, string][] = [
-    ["Space", "Start or pause the timer"],
+    ["Space", "Start or pause the timer (the reply\u2019s own, during a right of reply)"],
     ["N", "Call the next speaker (or the proposer, co-sponsor or opposer at their turn)"],
     ["E", "End the speech"],
     ["Y", "Yield to the chair"],
@@ -122,6 +122,7 @@ export function Times({ c, act }: { c: Chamber; act: Act }) {
     { k: "speaker", label: t ? "Speaker from the List" : "Speaker from the List", min: 5, max: 3600 },
     ...(t ? [{ k: "amendPer" as const, label: "Amendment Debate, per Speaker", min: 5, max: ch.TR.maxCaucus }, { k: "amendTotal" as const, label: "Amendment Debate, Total", min: 10, max: ch.TR.maxCaucus }] : [{ k: "amender" as const, label: "Amendment Proposer\u2019s Speech", min: 5, max: 3600 }]),
     { k: "poi", label: "POI, Question & Reply", min: 5, max: 300 },
+    { k: "reply", label: "Right of Reply", min: 5, max: 300 },
   ];
   const set = Object.keys(c.times ?? {}).length > 0;
   return (

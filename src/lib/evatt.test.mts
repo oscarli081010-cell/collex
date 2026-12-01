@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import * as ch from "./chamber.ts";
+import { checkFeatures, checkNotesFit } from "./chamber.features.mts";
 
 // Evatt: what is open during the opening, and how a speaker yields. Run with: npx tsx src/lib/evatt.test.mts
 const names = ["China", "Colombia", "DRC", "France", "UK"];
@@ -119,6 +120,14 @@ assert.deepEqual(ch.normalise(JSON.parse(JSON.stringify(c))), c);
   assert.equal(ch.backIsOthers(untagged, "chairC"), false);
   assert.notEqual(ch.goBack(untagged, ch.now(), "chairC"), untagged);
   assert.equal(ch.goBack(next, ch.now(), "chairC"), next, "another chair's step is left alone");
+}
+
+/* ---------- attendance after the roll call, a right of reply at any point, and the chair's notes ---------- */
+{
+  const kit = ["Australia", "Brazil", "Canada", "China", "Egypt", "France", "Germany", "India", "Japan", "Kenya"];
+  const n = checkFeatures(() => ch.create("UNSC", "Removal of Nuclear Weapons", 120, kit, kit.map((_, i) => `k${i}`)), "Evatt");
+  const m = checkNotesFit((all, ids) => ch.create("General Assembly", "Removal of Nuclear Weapons", 120, all, ids), "Evatt");
+  console.log(`Evatt features: ${n + m} checks passed`);
 }
 
 console.log("EVATT OK");

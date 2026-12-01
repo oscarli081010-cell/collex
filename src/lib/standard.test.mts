@@ -1,4 +1,5 @@
 import * as ch from "./chamber.ts";
+import { checkFeatures, checkNotesFit } from "./chamber.features.mts";
 import { flagCode } from "./flags.ts";
 import { writeFileSync } from "node:fs";
 const ok = (v: unknown, m: string) => { if (!v) { console.error("FAIL", m); process.exit(1); } };
@@ -338,5 +339,25 @@ const toVote = (custom?: { pass: "simple" | "twothirds" }) => {
   const old = ch.addDelegate({ ...ch.create("E", "R", 60, ["USA", "DPRK"], ["u", "k"]), step: "roll" } as ch.Chamber, "n", "United States of America");
   ok(old.delegates.length === 2 && old.delegates.some((d) => d.name === "DPRK"), "no second USA; an old short name is left as it is");
   ok(ch.parseNames("UK, United Kingdom, Great Britain, France").join() === "UK,France", "pasted repeats dropped: " + ch.parseNames("UK, United Kingdom, Great Britain, France").join());
+}
+/* ---------- attendance after the roll call, a right of reply at any point, and the chair's notes ---------- */
+{
+  const kit = ["Australia", "Brazil", "Canada", "China", "Egypt", "France", "Germany", "India", "Japan", "Kenya"];
+  const mk = (custom?: { pass: "simple" | "twothirds" }) => () => ch.createStandard("DISEC", "Autonomous weapons", 60, kit, kit.map((_, i) => `k${i}`), ["Draft 1.1"], custom);
+  const n = checkFeatures(mk(), "Standard") + checkFeatures(mk({ pass: "twothirds" }), "Custom");
+  const m = checkNotesFit((all, ids) => ch.createStandard("General Assembly", "Autonomous weapons", 60, all, ids, ["Draft 1.1"]), "Standard");
+  console.log(`Standard and Custom features: ${n + m} checks passed`);
+  // Standard only: a state that voted with rights is marked absent before it explains its vote. The chair skips it.
+  let x = ch.introduceDraft(ch.endStatements(ch.beginDebate(ch.markAllRoll(ch.startRoll(mk()()), "present"))), "res0");
+  x = ch.startSpeeches(ch.pickRole(ch.pickRole(x, "proposer", "k0"), "seconder", "k1"));
+  x = { ...x, step: "closing" as const };
+  x = ch.startVote(x);
+  for (const d of x.delegates) x = ch.answer(x, d.id, d.id === "k4" ? "forRights" : "for");
+  x = ch.finishVote(x);
+  ok(x.explain?.queue.length === 1, "one explanation of vote owed");
+  x = ch.markRoll(x, "k4", "absent");
+  ok(x.explain?.queue[0].id === "k4" && x.roll.k4 === "absent", "the state owed an explanation is marked absent");
+  ok(ch.startReply(x, "k5", null) !== x, "a right of reply can be given after the result");
+  ok(!ch.skipExplain(x, "k4").explain, "and its explanation is skipped, so the committee isn't stuck");
 }
 console.log("STD ADD OK");

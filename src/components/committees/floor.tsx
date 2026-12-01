@@ -7,7 +7,7 @@ import s from "../Chambers.module.css";
 import Select from "../Select";
 import Flag from "../Flag";
 import { ArmedButton, Why } from "../RoomChair";
-import { SIDE, type Act, Duration, Undo, SideSwitch, Stats } from "./shared";
+import { SIDE, type Act, Duration, Undo, SideSwitch, Stats, Seg, NoteBox, findsState } from "./shared";
 
 /** The chair's words for the room during an unmoderated caucus. Sent a moment after the typing stops (and at once when
  *  the box is left or closed), so the display follows without every key being a change of its own. While the chair is
@@ -45,10 +45,59 @@ function CaucusNote({ value, act }: { value: string; act: Act }) {
 import { HOW, SubAmend } from "./amendments";
 import { PollBox } from "./voting";
 
+/* A right of reply, given in two clicks: open this, then click the state. Its clock starts at once. It answers whoever
+   is speaking or has just spoken unless the chair says otherwise, for the committee's time for a reply or 20, 30 or 60 seconds. */
+function ReplyPicker({ c, act, close }: { c: Chamber; act: Act; close: () => void }) {
+  const std = ch.timeOf(c, "reply");
+  const times = [...new Set([std, 20, 30, 60])].sort((a, b) => a - b);
+  const [secs, setSecs] = useState(std);
+  const [to, setTo] = useState(ch.lastSpeaker(c) ?? "");
+  const [q, setQ] = useState("");
+  const toId = ch.has(c, to) ? to : "";
+  const found = c.delegates.filter((d) => d.id !== toId && findsState(d.name, q));
+  const grant = (by: string) => { act((x) => ch.startTimer(ch.startReply(x, by, toId || null, ch.now(), secs), ch.now())); close(); };
+  return (
+    <div className={s.replyBox} role="group" aria-labelledby="rp-h">
+      <div className={s.head}>
+        <h3 id="rp-h" className={s.h2}>Right of Reply</h3>
+        <button type="button" className="button secondary sm" onClick={close}>Cancel</button>
+      </div>
+      <div className={s.two}>
+        <div className="field">
+          <label htmlFor="rp-to">Replying To</label>
+          <Select id="rp-to" className="control" value={toId} onChange={(e) => setTo(e.target.value)}>
+            <option value="">No one in particular</option>
+            {c.delegates.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </Select>
+        </div>
+        <div className="field" role="group" aria-labelledby="rp-t">
+          <span id="rp-t">Time</span>
+          <Seg label="Time for the reply" value={String(secs)} onPick={(v) => setSecs(Number(v))} className={s.sideSeg} items={times.map((t) => ({ id: String(t), label: `${t}s` }))} />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="rp-find">Who Replies?</label>
+        <input id="rp-find" className="control" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name, then click the state" autoComplete="off" autoFocus />
+      </div>
+      {found.length ? (
+        <div className={s.replyStates}>
+          {found.map((d) => <button key={d.id} type="button" className="button secondary" onClick={() => grant(d.id)}><Flag name={d.name} />{d.name}</button>)}
+        </div>
+      ) : <p className={s.empty}>No state by that name.</p>}
+    </div>
+  );
+}
+
 /* The floor: who has it, the time, and the one thing the chair does next. */
 export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: Act; left: number; now: number; state: string; toggle: () => void }) {
   const sp = c.speech;
   const name = (id: string | null) => ch.nameOf(c, id);
+  // A right of reply being heard takes the floor: its name, its clock and its buttons, until the chair ends it. The
+  // speech or caucus underneath waits as it was.
+  const rp = c.reply ?? null;
+  const tm = rp ? rp.timer : c.timer; // the clock on show
+  const [replyOpen, setReplyOpen] = useState(false);
+  const replyWhy = ch.replyBlock(c);
   const [asker, setAsker] = useState("");
   const [callSecs, setCallSecs] = useState<number | null>(null);
   const [callBad, setCallBad] = useState(false);
@@ -64,7 +113,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const amendment = c.amend ? c.amendments.find((a) => a.id === c.amend!.id) : undefined;
   const debateOpen = c.step === "amend" && c.amend?.stage === "debate";
   const waiting = ch.waitingAmendments(c);
-  const pct = c.timer ? Math.min(100, (left / c.timer.total) * 100) : 0;
+  const pct = tm ? Math.min(100, (left / tm.total) * 100) : 0;
   const askers = sp ? c.delegates.filter((d) => d.id !== sp.who && c.roll[d.id] !== "absent" && !ch.observing(c, d.id)) : []; // a state that is away, or only observing, has no point to ask
   const askerId = asker && askers.some((d) => d.id === asker) ? asker : "";
   const spokeFromList = c.debate.run.length > 1;
@@ -96,14 +145,15 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const sm = "button secondary sm";
   // After a speech the chair asks how the speaker yields. Once they yield to Points of Information, those are taken one at a time.
   const points = !!sp && ch.takingPoints(sp);
-  const between = sp?.phase === "after"; // no clock is shown: the speech's own has stopped, and a point's has not started
+  const between = !rp && sp?.phase === "after"; // no clock is shown: the speech's own has stopped, and a point's has not started
 
   // What the floor is showing: a name or title, and a line under it.
   let title: React.ReactNode = "";
   let sub: React.ReactNode = "";
   const ex = c.explain?.who ?? null;
   const subA = c.amend?.sub ? c.amendments.find((a) => a.id === c.amend!.sub!.id) : undefined;
-  if (sp) {
+  if (rp) { title = name(rp.by); sub = rp.to ? `Right of reply to ${name(rp.to)}` : "Right of reply"; }
+  else if (sp) {
     if (sp.phase === "ask") { title = name(sp.asker); sub = `Point of Information for ${name(sp.who)}`; }
     else { title = name(sp.who); sub = sp.phase === "speech" ? "" : sp.phase === "answer" ? `Replying to ${name(sp.asker)}` : ""; }
   }
@@ -138,7 +188,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   }
 
   const sideless = !!t && sp && !sp.stance && !ch.sided(c) && (sp.role === "speaker" || sp.role === "statement"); // a general speaker or a statement takes no side
-  const chipSide: Side | null = sp ? (sideless ? null : sp.side) : debateOpen && !sp && c.debate.run.length && next ? next.side : null;
+  const chipSide: Side | null = rp ? null : sp ? (sideless ? null : sp.side) : debateOpen && !sp && c.debate.run.length && next ? next.side : null;
 
   // Down to the speakers' list, with its picker ready, for a chair who isn't sure where states are added.
   const toList = () => {
@@ -151,7 +201,21 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
     pick.focus({ preventScroll: true });
   };
 
+  // Whoever has the floor (a speech or statement, the answer to a point, a reply, an explanation of vote) has the chairs'
+  // private notes on them open under it, and it stays open after they sit down until someone else has the floor, so a thought can be finished.
+  const holder = rp?.by ?? sp?.who ?? ex?.id ?? null;
+  const [lastHolder, setLastHolder] = useState<string | null>(holder);
+  if (holder && holder !== lastHolder) setLastHolder(holder);
+  const noteWho = holder ?? (lastHolder && ch.has(c, lastHolder) && c.step !== "vote" && !poll ? lastHolder : null);
+
   const actions = (() => {
+    if (rp) return (
+      <>
+        {timerBtn("button")}
+        <button type="button" className="button secondary" onClick={() => act((x) => ch.finishReply(x, null, ch.now()))}>End Reply</button>
+        <button type="button" className={sm} onClick={() => act(ch.cancelReply)}>Cancel Reply</button>
+      </>
+    );
     if (sp) {
       if (sp.phase === "speech") return (
         <>
@@ -449,9 +513,9 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
     <section className={`panel ${s.floor}`} aria-label="The floor" data-up={state === "up" || undefined}>
       <Undo c={c} act={act} />
       <div className={s.floorMain}>
-        {(sp || chipSide) && (
+        {(rp || sp || chipSide) && (
           <div className={s.chips}>
-            {sp && <span className={s.chip} data-tone="accent">{ch.roleName(c, sp.role)}</span>}
+            {rp ? <span className={s.chip} data-tone="accent">Right of Reply</span> : sp && <span className={s.chip} data-tone="accent">{ch.roleName(c, sp.role)}</span>}
             {chipSide && <span className={s.chip} data-side={chipSide}>{SIDE[chipSide]}</span>}
           </div>
         )}
@@ -467,7 +531,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         })()}
         {amendment && c.step === "amend" && <p className={s.subBox}>{amendment.text}</p>}
         {c.result && !c.poll && <p className={s.result} data-pass={c.result.passed}><strong>{c.result.passed ? "Passed" : "Failed"}:</strong> {c.result.yes} For, {c.result.no} Against, {c.result.abstain} Abstaining</p>}
-        {c.timer && !between && (c.explain?.who || (c.step !== "closed" && c.step !== "ended")) && <div className={s.time} data-state={state} data-over={ch.overtime(c.timer, now) > 0 || undefined} role="timer">{ch.timerText(c.timer, now)}</div>}
+        {tm && !between && (rp || c.explain?.who || (c.step !== "closed" && c.step !== "ended")) && <div className={s.time} data-state={state} data-over={ch.overtime(tm, now) > 0 || undefined} role="timer">{ch.timerText(tm, now)}</div>}
         {k?.clock && (
           <div className={s.caucClock} data-state={kUp ? "up" : kRun ? "running" : "paused"}>
             <span>Whole caucus</span>
@@ -476,17 +540,23 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         )}
       </div>
       <div className={s.actions}>{actions}</div>
-      {c.timer && !between && (c.explain?.who || (c.step !== "closed" && c.step !== "ended")) && <div className={s.track} aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>}
-      {c.timer && !between && (
+      {tm && !between && (rp || c.explain?.who || (c.step !== "closed" && c.step !== "ended")) && <div className={s.track} aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>}
+      {tm && !between && (
         <div className={s.floorFoot}>
           <div className={s.nudges}>
-            {!sp && c.step !== "caucus" && timerBtn("button secondary")}
+            {!rp && !sp && c.step !== "caucus" && timerBtn("button secondary")}
             <button type="button" className="button secondary" onClick={() => act((x) => ch.nudgeTimer(x, -15, ch.now()), false)} aria-label="Take 15 seconds off">−15s</button>
             <button type="button" className="button secondary" onClick={() => act((x) => ch.nudgeTimer(x, 15, ch.now()), false)} aria-label="Add 15 seconds">+15s</button>
             <button type="button" className="button secondary" onClick={() => act(ch.resetTimer, false)}>Reset</button>
           </div>
         </div>
       )}
+      <div className={s.floorMore}>
+        {noteWho && <NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" />}
+        {replyOpen && !replyWhy
+          ? <ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} />
+          : <Why why={rp ? "A right of reply is being heard now" : replyWhy}><button type="button" className="button secondary block" disabled={!!replyWhy} onClick={() => setReplyOpen(true)}>Right of Reply</button></Why>}
+      </div>
     </section>
   );
 }
