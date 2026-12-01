@@ -265,12 +265,24 @@
 .stepShot { display: none; }
 .tourStage { position: relative; }
 .tourSticky { position: sticky; top: calc(36px + 50svh - 14vw); width: 100%; margin-top: clamp(56px, 11vw, 160px); } /* starts well below the heading */
-.tourBody { width: 86%; transition: transform 1600ms var(--ease-smooth-out); }
+/* The laptop's angle is a pose for the step (eased over 1600ms when the step changes) plus a sway the scroll drives the
+   whole time, so it keeps turning between steps instead of sitting still. */
+@property --pose-x { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --pose-y { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --pose-t { syntax: "<length-percentage>"; inherits: false; initial-value: 0%; }
+@property --pose-s { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --sway-x { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --sway-y { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.tourBody {
+  width: 86%;
+  transform: rotateX(calc(var(--pose-x) + var(--sway-x))) rotateY(calc(var(--pose-y) + var(--sway-y))) translateY(var(--pose-t)) scale(var(--pose-s));
+  transition: --pose-x 1600ms var(--ease-smooth-out), --pose-y 1600ms var(--ease-smooth-out), --pose-t 1600ms var(--ease-smooth-out), --pose-s 1600ms var(--ease-smooth-out);
+}
 /* Each step swings the laptop round: square on for the calendar, well round to the left for the page, then across to
    the right and in close for the Follow button. The 3D model reads this transform, so it turns with it (and its glass
    catches the light as it goes). */
-.tourSticky[data-pose="1"] .tourBody { transform: rotateX(-20deg) rotateY(-38deg) translateY(-2%); }
-.tourSticky[data-pose="2"] .tourBody { transform: rotateX(-8deg) rotateY(14deg) translateY(-4%) scale(1.04); }
+.tourSticky[data-pose="1"] .tourBody { --pose-x: -20deg; --pose-y: -38deg; --pose-t: -2%; }
+.tourSticky[data-pose="2"] .tourBody { --pose-x: -8deg; --pose-y: 14deg; --pose-t: -4%; --pose-s: 1.04; }
 .tourShot {
   position: absolute; inset: 0; opacity: 0; transform: scale(1.04);
   transition: opacity 600ms var(--ease-smooth-out), transform 900ms var(--ease-smooth-out);
@@ -398,7 +410,8 @@
   100% { opacity: 0; background-position: 0% 0; }
 }
 @keyframes duoTurn { from { transform: rotateX(-40deg) rotateY(46deg); } to { transform: rotateX(-12deg) rotateY(6deg); } }
-@keyframes tourDrift { from { translate: 0 3%; } to { translate: 0 -3%; } }
+@keyframes tourDrift { from { translate: 0 5%; } to { translate: 0 -5%; } }
+@keyframes tourSway { from { --sway-x: 5deg; --sway-y: 16deg; } to { --sway-x: -5deg; --sway-y: -16deg; } }
 
 @media (prefers-reduced-motion: no-preference) {
   .search:focus-within .searchShine::before { animation: sheen 1100ms var(--ease-smooth-out) 80ms; }
@@ -447,8 +460,10 @@
     .duoScreen { animation: screenIn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
     .duoLaptop { animation: laptopIn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
     .duoBody { animation: duoTurn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
-    /* The tour laptop stays pinned beside the steps, but floats up a little as they pass so it never sits frozen. */
+    /* The tour laptop stays pinned beside the steps, but floats up as they pass so it never sits frozen… */
     .tourSticky { animation: tourDrift linear both; animation-timeline: --tour; animation-range: cover 0% cover 100%; }
+    /* …and keeps turning slowly the whole way, on top of each step's pose. */
+    .tourSticky .tourBody { animation: tourSway linear both; animation-timeline: --tour; animation-range: cover 0% cover 100%; }
     /* Once the projector is fully lit (screenIn ends at 45%), a glint sweeps across it. */
     .duoScreen .screen::after { animation: displayGlint linear both; animation-timeline: --duo; animation-range: cover 45% cover 64%; }
     /* The tour laptop opens as the steps come up and closes as they go: two angles added together, each on its own
