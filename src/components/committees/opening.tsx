@@ -12,21 +12,6 @@ import IconButton from "../IconButton";
 import { type Act, Seg, Stats, NoteBox, Stage, findsState } from "./shared";
 
 /* The three parts of the debate, and the step inside the one we're in: one slim line beside the tabs. */
-export function Rail({ c }: { c: Chamber }) {
-  const idx = ch.stageIndex(c);
-  return (
-    <ol className={s.steps} aria-label="Where the council is">
-      {ch.stagesOf(c).map((label, i) => (
-        <li key={label} data-state={i < idx ? "done" : i === idx ? "now" : "next"} aria-current={i === idx ? "step" : undefined}>
-          <span className={s.stepDot}>{i < idx ? ICONS.check : i + 1}</span>
-          <span className={s.stepLabel}>{label}</span>
-          {i === idx && <span className={s.stepSub} title={ch.substep(c)}>{ch.substep(c)}</span>}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 /* Opening, 1: the welcome, with the resolution. */
 export function Welcome({ c, act }: { c: Chamber; act: Act }) {
   const [text, setText] = useState("");
@@ -62,8 +47,8 @@ export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
         <Stats label="Roll Call So Far" bar items={[
           { label: "Present & Voting", value: n.voting, tone: "ok" },
           { label: "Present", value: n.present, tone: "accent" },
-          { label: "Absent", value: n.absent, tone: "warn" },
-          { label: "Not Marked Yet", value: n.unmarked },
+          { label: "Absent", value: n.absent, tone: "bad" },
+          { label: "Not Marked Yet", value: n.unmarked, tone: "none" },
         ]} />
         {q && <p className={s.hint} role="status" data-tone={q.met ? undefined : "warn"}>{ch.quorumText(q, "debate")}{q.met ? "" : ". Mark more states present, or continue without quorum."}</p>}
       </>}
@@ -129,8 +114,8 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
       <Stats label="Attendance" bar items={[
         { label: "Present & Voting", value: n.voting, tone: "ok" },
         { label: "Present", value: n.present, tone: "accent" },
-        { label: "Absent", value: n.absent, tone: "warn" },
-        ...(n.unmarked ? [{ label: "Not Marked", value: n.unmarked }] : []),
+        { label: "Absent", value: n.absent, tone: "bad" },
+        ...(n.unmarked ? [{ label: "Not Marked", value: n.unmarked, tone: "none" as const }] : []),
       ]} />
       {vq && <p className={s.hint} role="status" data-tone={vq.met ? undefined : "warn"}>{ch.quorumText(vq, "vote")}.</p>}
       <p className={s.hint} role="status">{effect}</p>

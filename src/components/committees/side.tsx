@@ -1,102 +1,145 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber } from "@/lib/chamber";
 import s from "../Chambers.module.css";
-import board from "../board.module.css";
-import PanelTabs from "../PanelTabs";
-import { Placard } from "../Drawings";
-import { type Act } from "./shared";
-import { Lists, AmendmentForm, AmendmentQueue, DecidedAmendments } from "./amendments";
+import Flag from "../Flag";
+import { type Act, SIDE } from "./shared";
+import { Lists, AddToList, listHeading, AmendmentForm, AmendmentQueue, DecidedAmendments } from "./amendments";
 import { Motions, Documents } from "./motions";
 
 export type SidePanel = "list" | "amend" | "motions" | "docs";
-const ORDER: SidePanel[] = ["list", "amend", "motions", "docs"];
-const LABEL: Record<SidePanel, string> = { list: "List", amend: "Amendments", motions: "Motions", docs: "Resolutions" };
 
-/* The column beside the stage: the speakers' list, the amendments, the motions and the resolutions, whichever this step
-   has open. With more than one, a row of tabs switches between them; the one that matters for the step is chosen as
-   the step changes, but never while the chair is typing in the column. Every panel stays mounted, so a half-typed
-   amendment or motion is kept when the chair looks at another. */
+/* Under the stage, one after the other as before: the speakers' list, the amendments, the motions and the resolutions,
+   whichever this step has open. Each has an id the column beside the stage can jump to. */
+export function Sections({ c, act, show }: { c: Chamber; act: Act; show: Record<SidePanel, boolean> }) {
+  const opened = c.step !== "welcome" && c.step !== "roll";
+  return (
+    <>
+      {show.list && <div id="sec-list" className={s.section}><Lists c={c} act={act} /></div>}
+      {show.amend && (
+        <div id="sec-amend" className={s.section}>
+          <div className={s.pair}><AmendmentForm c={c} act={act} /><AmendmentQueue c={c} act={act} /></div>
+        </div>
+      )}
+      {show.motions && <div id="sec-motions" className={s.section}><Motions c={c} act={act} /></div>}
+      {show.docs && <div id="sec-docs" className={s.section}><Documents c={c} act={act} /></div>}
+      {opened && <DecidedAmendments c={c} />}
+    </>
+  );
+}
+
+/* The column beside the stage, which the chair fills with what they reach for most. Adding to the speakers' list and
+   jumping down the page are there to begin with; the choice is kept in this browser. */
+type Widget = "add" | "jump" | "next" | "attend";
+const WIDGETS: { id: Widget; label: string }[] = [
+  { id: "add", label: "Add to Speakers’ List" },
+  { id: "jump", label: "Jump To" },
+  { id: "next", label: "Next Up" },
+  { id: "attend", label: "Attendance" },
+];
+const KEY = "collex:console-side";
+const DEFAULT: Widget[] = ["add", "jump"];
+
+function load(): Widget[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (Array.isArray(v)) return WIDGETS.map((w) => w.id).filter((id) => v.includes(id));
+  } catch { /* nothing kept, or storage is off */ }
+  return DEFAULT;
+}
+
+const smooth = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") as ScrollBehavior;
+const go = (id: string) => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: smooth() });
+
 export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<SidePanel, boolean> }) {
-  const ids = ORDER.filter((p) => show[p]);
-  const k = c.tr?.cauc?.kind ?? null;
-  const want: SidePanel | undefined =
-    c.poll?.kind === "motion" && show.motions ? "motions"
-    : c.step === "amend" && c.amend?.stage !== "debate" && show.amend ? "amend"
-    : c.step === "caucus" && (k === "unmod" || k === "final") && show.motions ? "motions"
-    : ids[0];
-  const key = [c.step, c.amend?.stage ?? "", k ?? "", c.poll?.kind ?? ""].join("|");
-  const box = useRef<HTMLElement>(null);
-  const [tab, setTab] = useState<SidePanel | undefined>(want);
-  const [seen, setSeen] = useState(key);
-  if (seen !== key) {
-    setSeen(key);
-    // eslint-disable-next-line react-hooks/refs -- read once as the step changes: the chair's focus decides whether the column may switch
-    if (typeof document === "undefined" || !box.current?.contains(document.activeElement)) setTab(want);
-  }
-  const cur = tab && ids.includes(tab) ? tab : want;
+  // The console is drawn only once a committee has loaded in the browser, so the saved choice can be read straight away.
+  const [on, setOn] = useState<Widget[]>(() => (typeof window === "undefined" ? DEFAULT : load()));
+  const [edit, setEdit] = useState(false);
+  const toggle = (id: Widget) => setOn((cur) => {
+    const next = WIDGETS.map((w) => w.id).filter((w) => (w === id ? !cur.includes(w) : cur.includes(w)));
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* kept for this visit only */ }
+    return next;
+  });
 
-  // "Add States to Speakers' List" on the stage: the list's tab, with its picker ready.
+  // "Add States to Speakers' List" on the stage: the quickest picker in reach, ready to type into.
   useEffect(() => {
     const toList = () => {
-      setTab("list");
-      setTimeout(() => {
-        const el = document.getElementById("ch-add");
-        if (!el) return;
-        el.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-        el.focus({ preventScroll: true });
-      }, 40);
+      const quick = document.getElementById("ch-add-side");
+      const el = quick && quick.offsetParent ? quick : document.getElementById("ch-add");
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: smooth() });
+      el.focus({ preventScroll: true });
     };
-    const toMotion = () => setTab("motions");
+    const toMotion = () => go("sec-motions");
     window.addEventListener("chambers:list", toList);
     window.addEventListener("chambers:motion", toMotion);
     return () => { window.removeEventListener("chambers:list", toList); window.removeEventListener("chambers:motion", toMotion); };
   }, []);
 
-  const count: Record<SidePanel, number> = {
-    list: c.debate.list.length,
-    amend: ch.waitingAmendments(c).length,
-    motions: c.tr ? ch.waitingMotions(c).length : 0,
-    docs: c.tr ? c.tr.docs.filter((d) => !d.result).length : 0,
-  };
-  const tabs = ids.length > 1;
-  const opened = c.step !== "welcome" && c.step !== "roll"; // decided amendments are shown from the debate on, as before
-  const decided = c.amendments.some((a) => a.status !== "waiting" && a.status !== "entertained");
-  const voting = c.step === "vote" || c.step === "closed" || c.step === "ended";
-  const panel = (id: SidePanel, node: React.ReactNode) => !show[id] ? null : (
-    <div key={id} id={tabs ? `rl-panel-${id}` : undefined} role={tabs ? "tabpanel" : undefined} aria-labelledby={tabs ? `rl-tab-${id}` : undefined}
-      hidden={cur !== id} className={s.sidePanel}>
-      {node}
-    </div>
-  );
+  const opened = c.step !== "welcome" && c.step !== "roll";
+  const jumps: { id: string; label: string; n?: number }[] = [
+    { id: "chv-panel-manage", label: "The Floor" },
+    ...(show.list ? [{ id: "sec-list", label: listHeading(c), n: c.debate.list.length }] : []),
+    ...(show.amend ? [{ id: "sec-amend", label: "Amendments", n: ch.waitingAmendments(c).length }] : []),
+    ...(show.motions ? [{ id: "sec-motions", label: "Motions", n: c.tr ? ch.waitingMotions(c).length : 0 }] : []),
+    ...(show.docs ? [{ id: "sec-docs", label: "Resolutions", n: c.tr ? c.tr.docs.filter((d) => !d.result).length : 0 }] : []),
+    ...(opened ? [{ id: "sec-attend", label: "Attendance" }] : []),
+  ];
+  const queue = ch.speakingOrder(c).slice(0, 3);
+  const n = ch.rollCount(c);
 
   return (
-    <aside ref={box} className={s.sideRail} aria-label="Lists, amendments and motions">
-      {tabs && cur && (
-        <div className={s.sideTabs}>
-          <PanelTabs idPrefix="rl" label="Beside the floor" tab={cur} setTab={setTab}
-            tabs={ids.map((id) => ({ id, label: LABEL[id], icon: null, badge: count[id] || undefined, badgeNote: id === "list" ? "on the list" : "waiting" }))} />
-        </div>
+    <aside className={s.sideRail} aria-label="Quick tools">
+      {on.includes("add") && (
+        <section className={`panel ${s.widget}`} aria-labelledby="w-add">
+          <h2 id="w-add" className={s.wTitle}>{show.list ? `Add to ${listHeading(c)}` : "Add to Speakers’ List"}</h2>
+          {show.list
+            ? <AddToList c={c} act={act} id="ch-add-side" compact />
+            : <p className={s.wNone}>{c.step === "vote" || c.step === "closed" || c.step === "ended" ? "No list during the vote" : "A list opens with the debate"}</p>}
+        </section>
       )}
-      {ids.length === 0 && !(opened && decided) && (
-        <div className={`${board.empty} ${s.emptyCard} ${s.sideEmpty}`}>
-          <Placard />
-          {voting
-            ? <p className={board.emptyTitle}>No Lists <em>During the Vote</em></p>
-            : <p className={board.emptyTitle}>Lists Open <em>With the Debate</em></p>}
-        </div>
+      {on.includes("next") && (
+        <section className={`panel ${s.widget}`} aria-labelledby="w-next">
+          <h2 id="w-next" className={s.wTitle}>Next Up</h2>
+          {queue.length
+            ? <ol className={s.wQueue}>{queue.map((x, i) => {
+                const d = c.delegates.find((y) => y.id === x.id);
+                return <li key={`${x.id}-${i}`}><Flag name={d?.name ?? ""} /><span>{d?.name ?? "Unknown"}</span>{ch.sided(c) && <em data-side={x.side}>{SIDE[x.side]}</em>}</li>;
+              })}</ol>
+            : <p className={s.wNone}>No one on the list</p>}
+        </section>
       )}
-      {panel("list", <Lists c={c} act={act} />)}
-      {panel("amend", <>
-        <AmendmentForm c={c} act={act} />
-        <AmendmentQueue c={c} act={act} />
-        <DecidedAmendments c={c} />
-      </>)}
-      {panel("motions", <Motions c={c} act={act} />)}
-      {panel("docs", <Documents c={c} act={act} />)}
-      {!show.amend && opened && <DecidedAmendments c={c} />}
+      {on.includes("attend") && opened && (
+        <section className={`panel ${s.widget}`} aria-labelledby="w-att">
+          <h2 id="w-att" className={s.wTitle}>Attendance</h2>
+          <dl className={s.wCounts}>
+            <div data-tone="ok"><dt>Present &amp; Voting</dt><dd className="num">{n.voting}</dd></div>
+            <div data-tone="accent"><dt>Present</dt><dd className="num">{n.present}</dd></div>
+            <div data-tone="danger"><dt>Absent</dt><dd className="num">{n.absent}</dd></div>
+          </dl>
+        </section>
+      )}
+      {on.includes("jump") && (
+        <nav className={`panel ${s.widget}`} aria-labelledby="w-jump">
+          <h2 id="w-jump" className={s.wTitle}>Jump To</h2>
+          <ul className={s.wJump}>
+            {jumps.map((j) => <li key={j.id}><button type="button" onClick={() => go(j.id)}><span>{j.label}</span>{!!j.n && <b className="num">{j.n}</b>}</button></li>)}
+          </ul>
+        </nav>
+      )}
+      <div className={s.wEdit}>
+        <button type="button" className="button secondary sm" aria-expanded={edit} aria-controls="w-pick" onClick={() => setEdit((v) => !v)}>{edit ? "Done" : "Customise"}</button>
+        {edit && (
+          <fieldset id="w-pick" className={s.wPick}>
+            <legend className="sr-only">Show in this column</legend>
+            {WIDGETS.map((w) => (
+              <label key={w.id}><input type="checkbox" checked={on.includes(w.id)} onChange={() => toggle(w.id)} /> {w.label}</label>
+            ))}
+          </fieldset>
+        )}
+      </div>
     </aside>
   );
 }

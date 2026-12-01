@@ -33,7 +33,7 @@ const COLUMNS: { head: string; links: { href: string; label: string; mail?: bool
 // itself and the links, all centred.
 export default function Footer() {
   return (
-    <footer className={styles.footer}>
+    <footer className={`${styles.footer} siteFooter`}>
       <div className={`container ${styles.inner}`}>
         <div className={styles.close}>
           <p className={`serif ${styles.line}`}>Sydney Model UN, <em>in one place.</em></p>

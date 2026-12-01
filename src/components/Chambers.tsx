@@ -13,7 +13,6 @@ import IconButton, { ConfirmIconButton, ICONS } from "./IconButton";
 import { PageSkeleton } from "./Skeleton";
 import { Gavel } from "./Drawings";
 import board from "./board.module.css";
-import PanelTabs from "./PanelTabs";
 
 /** Back to the top of the page in about a quarter of a second, easing out; straight there when motion is reduced.
     With the smooth scroller running, it does the scrolling: a page scrolled behind its back is pulled back to where the
@@ -40,12 +39,12 @@ import { DevicesCard, Inbox, RoomSettings } from "./RoomChair";
 import { useOfflineReady } from "./Offline";
 import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
-import { MONITOR, SLIDERS, LEFT, useNow, chime, BackCtx } from "./committees/shared";
+import { MONITOR, LEFT, useNow, chime, BackCtx } from "./committees/shared";
 import { Setup } from "./committees/setup";
-import { Rail, Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "./committees/opening";
+import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "./committees/opening";
 import { Floor } from "./committees/floor";
 import { RollCall } from "./committees/voting";
-import { Side } from "./committees/side";
+import { Side, Sections } from "./committees/side";
 import { Resolutions, RollPanel, Shortcuts, OfflineNote, Sound, DisplaySounds, Times, Background, Share } from "./committees/settings";
 import { Analytics } from "./committees/analytics";
 
@@ -155,7 +154,8 @@ export default function Chambers() {
     // The head script's guess stands while the committee loads; a sign-in or "not shared" page has the bar back.
     if (page === "loading" && status !== "signin" && status !== "denied") return;
     const el = document.documentElement;
-    if (!consoleOn) { delete el.dataset.bar; return; }
+    if (!consoleOn) { delete el.dataset.bar; delete el.dataset.console; return; }
+    el.dataset.console = "on"; // the site's footer stays off the console
     let shown = barShown;
     if (shown === null) {
       try { shown = localStorage.getItem(BAR_KEY) === "show"; } catch { shown = false; }
@@ -163,7 +163,7 @@ export default function Chambers() {
     }
     if (shown) delete el.dataset.bar; else el.dataset.bar = "off";
   }, [page, status, consoleOn, barShown]);
-  useEffect(() => () => { delete document.documentElement.dataset.bar; }, []);
+  useEffect(() => () => { delete document.documentElement.dataset.bar; delete document.documentElement.dataset.console; }, []);
   const flipBar = () => {
     const next = !barShown;
     setBarShown(next);
@@ -261,11 +261,17 @@ export default function Chambers() {
   const t = c.tr;
   const trWork = !!t && c.step !== "welcome" && c.step !== "roll" && c.step !== "ended"; // the motions and documents
   const amendOpen = t ? ch.amendmentsOpen(c) : inDebate; // the same rule as the pill on the display
+  const sideShow = {
+    list: t ? ch.listOpen(c) : inDebate && ch.listOpen(c),
+    amend: amendOpen,
+    motions: trWork && (ch.motionsOpen(c) || c.poll?.kind === "motion" || t.motions.some((m) => m.status === "waiting")),
+    docs: trWork && c.step !== "statements",
+  };
 
   return (
     <BackCtx.Provider value={{ me, say }}>
     <main id="top" className={`container ${s.page} ${s.console}`}>
-      <header className={s.deskTop}>
+      <header className={s.deskBar}>
         <div className={s.deskId}>
           <h1 className={`serif ${s.deskName}`}>
             {c.name}
@@ -276,10 +282,12 @@ export default function Chambers() {
             {c.topic && <div className={s.deskTopic}><dt className="sr-only">{t ? "Topic" : "Resolution"}</dt><dd title={c.topic}>{c.topic}</dd></div>}
           </dl>
         </div>
+        <DeskTabs tab={view} setTab={setView}
+          tabs={[{ id: "manage", label: "Manage", badge: (devOn && (rm.data ? rm.data.asks.length + rm.data.seats.filter((x) => x.approved === false).length : 0)) || undefined }, ...(devOn ? [{ id: "room" as const, label: "Room" }] : []), { id: "analytics", label: "Analytics" }, { id: "share", label: "Share" }, { id: "settings", label: status === "offline" ? "Settings (offline)" : "Settings" }]} />
         <div className={s.deskActions}>
-          <Link className={`button secondary ${s.deskBtn}`} href="/chambers?tab=yours">{LEFT}<span><span className={s.topLong}>Back to </span>Committees</span></Link>
-          <a className={`button secondary ${s.deskBtn}`} href={display} target="_blank" rel="noopener">{MONITOR}Open Display</a>
-          <button type="button" className={`button secondary ${s.deskBtn}`} onClick={flipBar}>{barShown ? "Hide Collex Bar" : "Show Collex Bar"}</button>
+          <Link className={s.deskBtn} href="/chambers?tab=yours">{LEFT}<span>Committees</span></Link>
+          <a className={s.deskBtn} href={display} target="_blank" rel="noopener">{MONITOR}<span>Open Display</span></a>
+          <button type="button" className={s.deskBtn} onClick={flipBar} aria-pressed={!!barShown}>{barShown ? "Hide Collex Bar" : "Collex Bar"}</button>
           <ConfirmIconButton label={cloudId && !owner ? "Leave this committee" : cloudId ? "Delete this committee" : "Close this committee"}
             confirm="Click again to confirm" icon={cloudId && !owner ? ICONS.leave : ICONS.trash} onConfirm={() => void remove()} />
         </div>
@@ -294,11 +302,6 @@ export default function Chambers() {
 
       <div className="sr-only" role="status" aria-live="polite">{live}</div>
 
-      <div className={s.tabRow}>
-      <PanelTabs idPrefix="chv" label="Committee" tab={view} setTab={setView}
-        tabs={[{ id: "manage", label: "Manage", icon: ICONS.manage, badge: (devOn && (rm.data ? rm.data.asks.length + rm.data.seats.filter((x) => x.approved === false).length : 0)) || undefined, badgeNote: "from delegates" }, ...(devOn ? [{ id: "room" as const, label: "Room", icon: ICONS.view }] : []), { id: "analytics", label: "Analytics", icon: ICONS.chart }, { id: "share", label: "Share", icon: ICONS.share }, { id: "settings", label: status === "offline" ? "Settings (offline)" : "Settings", icon: SLIDERS }]} />
-      {view === "manage" && <Rail c={c} />}
-      </div>
 
       {view === "manage" ? (
         <div id="chv-panel-manage" role="tabpanel" aria-labelledby="chv-tab-manage" className={s.desk}>
@@ -312,25 +315,28 @@ export default function Chambers() {
             {devOn && rm.data && cloudId && <Inbox c={c} cid={cloudId} act={act} room={rm.data} say={say} refresh={rm.refresh} />}
             {c.step === "roll" && !c.reply && <RollGrid c={c} act={act} />}
             {(c.step === "vote" || c.step === "closed" || c.step === "ended") && <RollCall c={c} act={act} />}
+            <Sections c={c} act={act} show={sideShow} />
+            {c.step !== "welcome" && c.step !== "roll" && (
+              <div id="sec-attend" className={`${s.section} ${s.deskLow}`}>
+                <Attendance c={c} act={act} />
+                <RollPanel c={c} act={act} />
+              </div>
+            )}
           </div>
-          <Side c={c} act={act} show={{
-            list: t ? ch.listOpen(c) : inDebate && ch.listOpen(c),
-            amend: amendOpen,
-            motions: trWork && (ch.motionsOpen(c) || c.poll?.kind === "motion" || t.motions.some((m) => m.status === "waiting")),
-            docs: trWork && c.step !== "statements",
-          }} />
-          {c.step !== "welcome" && c.step !== "roll" && (
-            <div className={s.deskLow}>
-              <Attendance c={c} act={act} />
-              <RollPanel c={c} act={act} />
-            </div>
-          )}
+          <Side c={c} act={act} show={sideShow} />
         </div>
       ) : view === "share" ? (
-        <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.manage}>
-          <Share c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
-          {cloudId && <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage={manage} say={say} refresh={rm.refresh} />}
-          {cloudId && <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />}
+        <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.shareGrid} data-solo={!cloudId || undefined}>
+          <div className={s.shareCol}>
+            <Share part="people" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
+            {cloudId && <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />}
+          </div>
+          {cloudId && (
+            <div className={s.shareCol}>
+              <Share part="code" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
+              <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage={manage} say={say} refresh={rm.refresh} />
+            </div>
+          )}
         </div>
       ) : view === "room" && cloudId && rm.data ? (
         <div id="chv-panel-room" role="tabpanel" aria-labelledby="chv-tab-room" className={s.manage}>
@@ -356,5 +362,29 @@ export default function Chambers() {
       {node}
     </main>
     </BackCtx.Provider>
+  );
+}
+
+type DeskTab<T extends string> = { id: T; label: string; badge?: number };
+/* The committee's views, as links along its navy bar: Left and Right move between them, Home and End go to the ends. */
+function DeskTabs<T extends string>({ tabs, tab, setTab }: { tabs: DeskTab<T>[]; tab: T; setTab: (t: T) => void }) {
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const at = tabs.findIndex((x) => x.id === tab);
+    const to = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (at + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+    setTab(tabs[to].id);
+    document.getElementById(`chv-tab-${tabs[to].id}`)?.focus();
+  };
+  return (
+    <div className={s.deskTabs} role="tablist" aria-label="Committee" onKeyDown={onKey}>
+      {tabs.map((x) => (
+        <button key={x.id} id={`chv-tab-${x.id}`} type="button" role="tab" aria-selected={tab === x.id} aria-controls={`chv-panel-${x.id}`}
+          tabIndex={tab === x.id ? 0 : -1} onClick={() => setTab(x.id)}>
+          {x.label}
+          {x.badge ? <><span className={s.deskBadge} aria-hidden="true">{x.badge}</span><span className="sr-only">, {x.badge} from delegates</span></> : null}
+        </button>
+      ))}
+    </div>
   );
 }

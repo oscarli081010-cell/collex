@@ -178,7 +178,7 @@ export function SideSwitch({ side, setSide }: { side: Side; setSide: (s: Side) =
 }
 
 /* Figures, the same everywhere: a big number over its label, and a bar of how they split. */
-type Stat = { label: string; value: number; tone?: "ok" | "bad" | "warn" | "accent" };
+type Stat = { label: string; value: number; tone?: "ok" | "bad" | "warn" | "accent" | "none" };
 export function Stats({ items, bar, label }: { items: Stat[]; bar?: boolean; label: string }) {
   const total = items.reduce((n, i) => n + i.value, 0);
   return (

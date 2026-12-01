@@ -45,7 +45,7 @@ function CaucusNote({ value, act }: { value: string; act: Act }) {
 import { HOW, SubAmend } from "./amendments";
 import { PollCount, PollRecord, PollOverrule, PollBallots, VoteStats } from "./voting";
 
-/* A right of reply, given in two clicks: open this, then click the state. Its clock starts at once. It answers whoever
+/* A right of reply, given in two clicks: open this, then click the state. Its clock waits for Start Timer. It answers whoever
    is speaking or has just spoken unless the chair says otherwise, for the committee's time for a reply or 20, 30 or 60 seconds. */
 function ReplyPicker({ c, act, close }: { c: Chamber; act: Act; close: () => void }) {
   const std = ch.timeOf(c, "reply");
@@ -55,7 +55,7 @@ function ReplyPicker({ c, act, close }: { c: Chamber; act: Act; close: () => voi
   const [q, setQ] = useState("");
   const toId = ch.has(c, to) ? to : "";
   const found = c.delegates.filter((d) => d.id !== toId && findsState(d.name, q));
-  const grant = (by: string) => { act((x) => { const r = ch.startReply(x, by, toId || null, ch.now(), secs); return r === x ? x : ch.startTimer(r, ch.now()); }); close(); };
+  const grant = (by: string) => { act((x) => ch.startReply(x, by, toId || null, ch.now(), secs)); close(); }; // the clock waits for Start Timer
   return (
     <div className={s.replyBox} role="group" aria-labelledby="rp-h">
       <div className={s.head}>
@@ -155,7 +155,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   if (rp) { title = name(rp.by); sub = rp.to ? `Right of reply to ${name(rp.to)}` : "Right of reply"; }
   else if (sp) {
     if (sp.phase === "ask") { title = name(sp.asker); sub = `Point of Information for ${name(sp.who)}`; }
-    else { title = name(sp.who); sub = sp.phase === "speech" ? "" : sp.phase === "answer" ? `Replying to ${name(sp.asker)}` : ""; }
+    else { title = name(sp.who); sub = sp.phase === "speech" ? "" : sp.phase === "answer" ? `Replying to ${name(sp.asker)}` : !points ? `Speech over. How does ${name(sp.who)} yield?` : "Choose who asks the next point, or yield to the Chair"; }
   }
   else if (ex) { title = name(ex.id); sub = `Explains their vote (${ex.side === "for" ? "Yes" : "No"} with Rights)`; }
   else if (poll?.kind === "motion") { title = "Motion"; sub = poll.title; }
@@ -513,6 +513,14 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
     return {};
   })();
 
+  // What is happening on the floor right now, named in the first tag, so a row of yield or point buttons is never the only clue.
+  const doing = rp ? "Right of Reply"
+    : sp ? (sp.phase === "speech" ? ch.roleName(c, sp.role) : sp.phase === "ask" ? "Point of Information" : sp.phase === "answer" ? "Reply to a Point" : points ? "Points of Information" : "Yield")
+    : ex ? "Explanation of Vote"
+    : c.explain ? "Explanations of Vote"
+    : next && typeof title === "string" && title === name(next.id) ? "Next to Speak"
+    : null;
+
   const showClock = !!tm && !between && (!!rp || !!c.explain?.who || (c.step !== "closed" && c.step !== "ended"));
   const flagged = typeof title === "string" && c.delegates.some((d) => d.name === title);
   // The stage fades when what it shows changes: a new step, a new speaker, a new part of a speech, a vote.
@@ -522,7 +530,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
     <>
       <Stage c={c} act={act} view={view} label="The floor" up={state === "up"} titleText={typeof title === "string" ? title : ""}
         chips={<>
-          {rp ? <span className={s.chip} data-tone="accent">Right of Reply</span> : sp && <span className={s.chip} data-tone="accent">{ch.roleName(c, sp.role)}</span>}
+          {doing && <span className={s.chip} data-tone="accent">{doing}</span>}
           {chipSide && <span className={s.chip} data-side={chipSide}>{SIDE[chipSide]}</span>}
         </>}
         title={flagged ? <><Flag name={title as string} em />{title}</> : title}
@@ -548,7 +556,11 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
           {slots.b}
         </>}
         primary={slots.p}
-        more={slots.m}
+        more={<>
+          {slots.m}
+          {/* A right of reply can be given at any point, so it sits with the chair's other moves; its form opens under the stage. */}
+          {!rp && <Why why={replyWhy}><button type="button" className={sm} disabled={!!replyWhy} aria-expanded={replyOpen && !replyWhy} onClick={() => setReplyOpen((v) => !v)}>Right of Reply</button></Why>}
+        </>}
         foot={<>
           <div className={s.track} aria-hidden="true" data-off={!showClock || undefined}><i style={{ width: `${showClock ? pct : 0}%` }} /></div>
           {tm && !between && (
@@ -561,12 +573,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
           )}
         </>} />
       {slots.under}
-      <section className={`panel ${s.floorMore}`} aria-label="Speaker notes and right of reply">
-        {noteWho && <NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" />}
-        {replyOpen && !replyWhy
-          ? <ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} />
-          : <Why why={rp ? "A right of reply is being heard now" : replyWhy}><button type="button" className="button secondary block" disabled={!!replyWhy} onClick={() => setReplyOpen(true)}>Right of Reply</button></Why>}
-      </section>
+      {replyOpen && !replyWhy && <section className={`panel ${s.floorMore}`} aria-label="Right of reply"><ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} /></section>}
+      {noteWho && <section className={`panel ${s.floorMore}`} aria-label="Speaker notes"><NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" /></section>}
     </>
   );
 }

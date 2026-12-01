@@ -726,6 +726,28 @@ export function callCloser(c: Chamber, who: string): Chamber {
 }
 
 // The state yielded to speaks next; otherwise the next on the other side of the list.
+/** Everyone on the list, in the order they will be called if nothing changes: the state yielded to first, then the
+    two sides in turn (the other side from whoever spoke last), each side in the order its states were added. The
+    console numbers the list by it and the display's "Next" strip shows its head, so the two always agree. */
+export function speakingOrder(c: Chamber): Slot[] {
+  const list = [...c.debate.list];
+  const out: Slot[] = [];
+  let last = c.debate.run[c.debate.run.length - 1]?.side;
+  let bonus = c.tr?.bonus?.id;
+  while (list.length) {
+    let pick = bonus ? list.find((x) => x.id === bonus) : undefined;
+    bonus = undefined;
+    if (!pick) {
+      if (!sided(c)) pick = list[0];
+      else { const want: Side = last ? other(last) : "for"; pick = list.find((x) => x.side === want) ?? list[0]; }
+    }
+    out.push(pick);
+    list.splice(list.indexOf(pick), 1);
+    last = pick.side;
+  }
+  return out;
+}
+
 export function nextCandidate(c: Chamber): Slot | null {
   const bonus = c.tr?.bonus && c.debate.list.find((x) => x.id === c.tr!.bonus!.id);
   if (bonus) return bonus; // the state a speaker yielded to speaks next

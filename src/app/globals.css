@@ -292,6 +292,7 @@ select.control {
 /* The committee console puts the site bar away, for room (a button in its header brings it back). */
 html[data-bar="off"] { --topbar-h: 0px; }
 html[data-bar="off"] .topbar { display: none; }
+html[data-console="on"] .siteFooter { display: none; }
 .topbarInner { display: flex; align-items: center; gap: 40px; height: 72px; }
 .wordmark { display: inline-flex; align-items: center; color: var(--on-bar, var(--ink)); --accent: var(--on-bar, #213a73); line-height: 1; border-radius: 6px; }
 @media (pointer: coarse) { .wordmark { min-height: 44px; } }

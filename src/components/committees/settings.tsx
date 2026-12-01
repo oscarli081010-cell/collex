@@ -207,8 +207,10 @@ const teamSeen = new Map<string, Member[]>();
 
 // Who can run this committee. A committee kept in this browser can be shared, which moves it to Collex so the people
 // added (by the email on their account) can open the console and the display from their own devices.
-export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
+export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part }: {
   c: Chamber; cloudId: string | null; manage: boolean; signedIn: boolean; meId?: string; say: (t: string) => void; setLocal: (c: Chamber | null) => void;
+  /** The Share tab sets the people (and adding them) in one column and the join code in the other. */
+  part: "people" | "code";
 }) {
   const router = useRouter();
   const [team, setTeamState] = useState<Member[] | null>(() => (cloudId ? teamSeen.get(cloudId) ?? null : null));
@@ -216,7 +218,7 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const load = async () => {
-    if (!cloudId || !supabase) return;
+    if (!cloudId || !supabase || part !== "people") return;
     const { data } = await supabase.rpc("chamber_team", { cid: cloudId });
     setTeam((data as Member[] | null) ?? []);
   };
@@ -257,9 +259,9 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
   const [code, setCodeState] = useState<string | null | undefined>(() => (cloudId && supabase ? codeSeen.get(cloudId) : null));
   const setCode = (v: string | null) => { if (cloudId) codeSeen.set(cloudId, v); setCodeState(v); };
   useEffect(() => {
-    if (!cloudId || !supabase) return;
+    if (!cloudId || !supabase || part !== "code") return;
     supabase.rpc("chamber_code", { cid: cloudId, action: "get" }).then(({ data }) => { codeSeen.set(cloudId, (data as string | null) ?? null); setCodeState((data as string | null) ?? null); });
-  }, [cloudId]);
+  }, [cloudId, part]);
   const codeDo = async (action: "new" | "off") => {
     if (!supabase || !cloudId) return;
     setBusy(true);
@@ -276,8 +278,29 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
     if (error) say(error.message); else void load();
   };
 
+  if (part === "code") return !cloudId ? null : (
+    <section className={`panel ${s.share} ${s.codeCard}`} aria-labelledby="st-code">
+      <h2 id="st-code" className={s.h2}>Join Code</h2>
+      {code === undefined ? (
+        <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div>
+      ) : code ? (
+        <>
+          <CodeBoxes code={code} label="Join code" />
+          <p className={s.shareNote}>Other chairs choose Join on Committees and type this code. They need to be logged in.</p>
+          <div className={s.codeActions}>
+            <button type="button" className="button secondary" onClick={() => copy(code, "Code copied")}>{COPY}Copy Code</button>
+            <button type="button" className="button secondary" onClick={() => copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button>
+            {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => codeDo("new")}>New Code</button></Why>}
+            {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => codeDo("off")}>Turn Off</button></Why>}
+          </div>
+        </>
+      ) : manage ? (
+        <Why why={busy && "Saving…"}><button type="button" className="button block" disabled={busy} onClick={() => codeDo("new")}>Make a Join Code</button></Why>
+      ) : <p className={s.shareNote}>There is no join code. The person who shared it can make one.</p>}
+    </section>
+  );
+
   return (
-    <>
     <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
       <h2 id="st-share" className={s.h2}>{cloudId ? "People" : "Share"}</h2>
       {!cloudId ? (
@@ -307,46 +330,18 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
               );
             })}
           </ul>
+          {/* Adding someone sits under the people it adds to. */}
+          <div className={s.addPerson}>
+            <label htmlFor="ch-inv" className={s.addPersonLabel}>Add by Email</label>
+            {manage ? (
+              <form className={s.addRow2} onSubmit={add}>
+                <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email on their Collex account" maxLength={254} />
+                <Why why={busy ? "Saving…" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={busy || !email.trim()}>Add</button></Why>
+              </form>
+            ) : <p className={s.shareNote}>Only the person who shared it can add people.</p>}
+          </div>
         </>
       )}
     </section>
-    {cloudId && (
-      <div className={s.pair2}>
-          <section className={`panel ${s.share} ${s.codeCard}`} aria-labelledby="st-code">
-            <h2 id="st-code" className={s.h2}>Join Code</h2>
-            <div className={s.codeBody}>
-            {code === undefined ? (
-              <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div>
-            ) : code ? (
-              <>
-                <CodeBoxes code={code} label="Join code" />
-                <p className="muted">Other chairs go to Committees, choose Join, and type this code. They need to be logged in.</p>
-                <div className={s.codeActions}>
-                  <button type="button" className="button secondary" onClick={() => copy(code, "Code copied")}>{COPY}Copy Code</button>
-                  <button type="button" className="button secondary" onClick={() => copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button>
-                  {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => codeDo("new")}>New Code</button></Why>}
-                  {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => codeDo("off")}>Turn Off</button></Why>}
-                </div>
-              </>
-            ) : manage ? (
-              <>
-                <Why why={busy && "Saving…"}><button type="button" className="button block" disabled={busy} onClick={() => codeDo("new")}>Make a Join Code</button></Why>
-              </>
-            ) : <p className="muted">There is no join code. The person who shared it can make one.</p>}
-            </div>
-          </section>
-          <section className={`panel ${s.share} ${s.emailCard}`} aria-labelledby="st-email">
-            <h2 id="st-email" className={s.h2}>Add by Email</h2>
-          {manage ? (<>
-            <form className={s.addRow2} onSubmit={add}>
-              <label htmlFor="ch-inv" className="sr-only">Email on Their Collex Account</label>
-              <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email on their Collex account" maxLength={254} />
-              <Why why={busy ? "Saving…" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={busy || !email.trim()}>Add</button></Why>
-            </form>
-          </>) : <p className="muted">Only the person who shared it can add people.</p>}
-          </section>
-      </div>
-    )}
-    </>
   );
 }

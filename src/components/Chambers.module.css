@@ -46,7 +46,7 @@
 .floor { padding: 22px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 18px 36px; align-items: center; }
 .floorMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 500; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .chip[data-side="for"], .chip[data-tone="ok"] { background: var(--ok-soft); color: var(--ok); }
 .chip[data-side="against"], .chip[data-tone="bad"] { background: var(--danger-soft); color: var(--danger); }
 .chip[data-tone="accent"] { background: var(--accent-soft); color: var(--accent); }
@@ -97,6 +97,8 @@
 .queue { display: flex; flex-direction: column; gap: 6px; }
 .queue li { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-height: 46px; }
 .queue li[data-next="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.qPlace { flex: none; min-width: 22px; height: 22px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 6px; background: var(--wash); color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.queue li[data-next="true"] .qPlace { background: var(--accent); color: var(--on-accent, #fff); }
 .qname { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; line-height: 1.25; }
 .qtag { font-size: 11.5px; color: var(--accent); font-weight: 500; }
 .rowBtns { display: flex; gap: 4px; flex: none; }
@@ -126,10 +128,10 @@
 /* Roll call: one colour per answer, the same on the tiles, the buttons and the display. */
 .rollSeg button[aria-pressed="true"][data-v="voting"] { color: var(--ok); }
 .rollSeg button[aria-pressed="true"][data-v="present"] { color: var(--accent); }
-.rollSeg button[aria-pressed="true"][data-v="absent"] { color: var(--warn); }
+.rollSeg button[aria-pressed="true"][data-v="absent"] { color: var(--danger); }
 .rollSeg:has(button[aria-pressed="true"][data-v="voting"]) .segPill { background: var(--ok-soft); box-shadow: none; }
 .rollSeg:has(button[aria-pressed="true"][data-v="present"]) .segPill { background: var(--accent-soft); box-shadow: none; }
-.rollSeg:has(button[aria-pressed="true"][data-v="absent"]) .segPill { background: var(--warn-soft); box-shadow: none; }
+.rollSeg:has(button[aria-pressed="true"][data-v="absent"]) .segPill { background: var(--danger-soft); box-shadow: none; }
 @media (max-width: 560px) {
   .ballotSeg, .rollSeg { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ballotSeg.ballotSeg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -185,7 +187,7 @@
 .council li, .ballot { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); min-height: 52px; }
 .council li:first-child { border-top: 0; }
 .cname2 { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; }
-.pbadge { display: inline-grid; place-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 500; }
+.pbadge { display: inline-grid; place-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 500; }
 button.pbadge { height: 30px; padding: 0 12px; border: 1px dashed var(--line-strong); background: transparent; color: var(--faint); cursor: pointer; }
 button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); color: var(--accent); }
 /* Alphabetical lists read down each column, then on to the next, like a printed roll. */
@@ -268,7 +270,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 }
 /* Quiet pills for the display's own controls: they stay out of the way of what the room is reading. */
 .dBtn {
-  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 8px; cursor: pointer;
   background: color-mix(in srgb, var(--panel) 70%, transparent); border: 1px solid var(--line); color: var(--muted); font-size: 14px; font-weight: 500; white-space: nowrap;
   transition: color var(--duration-quick) var(--ease-smooth-out), background-color var(--duration-quick) var(--ease-smooth-out), border-color var(--duration-quick) var(--ease-smooth-out), transform var(--duration-quick) var(--ease-smooth-out);
 }
@@ -296,7 +298,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .dMid[data-board] .dNote1 { margin-top: 0; }
 .dMid[data-board] .dBoard { margin-top: 0; }
 .dMid[data-board] .dPages { margin-top: 10px; }
-.dPill { display: inline-flex; align-items: center; justify-content: center; padding: 0.42em 1.2em; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: clamp(18px, min(2.5vw, 3.6vh), 38px); font-weight: 500; line-height: 1.25; max-width: 100%; }
+.dPill { display: inline-flex; align-items: center; justify-content: center; padding: 0.42em 1.2em; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: clamp(18px, min(2.5vw, 3.6vh), 38px); font-weight: 500; line-height: 1.25; max-width: 100%; }
 /* A word over everything on the screen, such as Amendment: the serif, smaller than the heading. */
 .dTitle { margin: 0; font-weight: 400; line-height: 1; color: var(--ink); font-size: calc(clamp(60px, min(10.4vw, 13vh), 160px) * 0.5); }
 .dPill[data-side="for"] { background: var(--ok-soft); color: var(--ok); }
@@ -335,14 +337,14 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 /* The states that signed an amendment: tiles under a label, like the votes. */
 .dSigs { display: flex; flex-direction: column; align-items: center; gap: 0.7em; max-width: min(100%, 1300px); }
 .dSigs ul { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, 1vw, 14px); }
-.dSigs li { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.3em 0.9em; border-radius: 999px; background: var(--surface); font-size: clamp(16px, min(2vw, 3.2vh), 30px); font-weight: 500; }
+.dSigs li { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.3em 0.9em; border-radius: 6px; background: var(--surface); font-size: clamp(16px, min(2vw, 3.2vh), 30px); font-weight: 500; }
 /* A flag before the name (Up next): the cap height of the text, centred on it; the gap alone sits between them. */
 .dSigs li > img { height: 0.7em !important; margin-right: 0 !important; }
 /* The three chosen speakers: a label over a tile, like the signatories. */
 .dRoles { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(20px, 4vw, 64px); margin-top: var(--group); }
 .dRole { display: flex; flex-direction: column; align-items: center; gap: 0.5em; }
 .dRole > span { font-size: clamp(12px, 1.15vw, 18px); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-.dRole b { padding: 0.3em 1em; border-radius: 999px; background: var(--surface); font-size: clamp(22px, 2.6vw, 40px); font-weight: 500; min-width: 4.5em; text-align: center; }
+.dRole b { padding: 0.3em 1em; border-radius: 6px; background: var(--surface); font-size: clamp(22px, 2.6vw, 40px); font-weight: 500; min-width: 4.5em; text-align: center; }
 .dRole b[data-empty="true"] { color: var(--faint); }
 .dTally b { font-size: clamp(64px, min(11vw, 15vh), 170px); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
 /* The roll and the vote: tiles read down each column, then the next, in alphabetical order; 15 to a page. */
@@ -355,13 +357,14 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .dSeat[data-b="for"] i { background: var(--ok); }
 .dSeat[data-b="against"] { background: var(--danger-soft); color: var(--danger); }
 .dSeat[data-b="against"] i { background: var(--danger); }
-.dSeat[data-b="abstain"] i, .dSeat[data-a="absent"] i { background: var(--warn); }
+.dSeat[data-b="abstain"] i { background: var(--warn); }
+.dSeat[data-a="absent"] i { background: var(--danger); }
 .dSeat[data-a="voting"] { background: var(--ok-soft); color: var(--ok); }
 .dSeat[data-a="voting"] i { background: var(--ok); }
 .dSeat[data-a="present"] { background: var(--accent-soft); color: var(--accent); }
 .dSeat[data-a="present"] i { background: var(--accent); }
-.dSeat[data-a="absent"] { background: var(--warn-soft); color: var(--warn); }
-.dSeat[data-a="absent"] i { background: var(--warn); }
+.dSeat[data-a="absent"] { background: var(--danger-soft); color: var(--danger); }
+.dSeat[data-a="absent"] i { background: var(--danger); }
 .dSeat em { margin-left: auto; font-style: normal; font-size: 0.7em; opacity: 0.85; }
 .dSeat small { margin-left: auto; font-size: 0.7em; opacity: 0.8; }
 .dBottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; font-size: clamp(16px, 1.7vw, 24px); align-self: end; padding: 0 var(--edge) var(--edge); z-index: 2; }
@@ -543,8 +546,10 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .stat[data-tone="warn"] b { color: var(--warn); }
 .stat[data-tone="accent"] { background: var(--accent-soft); }
 .stat[data-tone="accent"] b { color: var(--accent); }
-.statBar { display: flex; gap: 3px; height: 6px; border-radius: 999px; overflow: hidden; }
-.statBar i { display: block; min-width: 4px; border-radius: 999px; background: var(--line-strong); }
+.stat[data-tone="none"] { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.stat[data-tone="none"] b { color: var(--muted); }
+.statBar { display: flex; gap: 3px; height: 6px; border-radius: 2px; overflow: hidden; }
+.statBar i { display: block; min-width: 4px; border-radius: 2px; background: var(--line-strong); }
 .statBar i[data-tone="ok"] { background: var(--ok); }
 .statBar i[data-tone="bad"] { background: var(--danger); }
 .statBar i[data-tone="warn"] { background: var(--warn); }
@@ -555,11 +560,11 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .cardSide { display: flex; align-items: center; gap: 6px; flex: none; }
 .cardTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cardTitle { font-size: 15.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
-.nextTag { flex: none; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--on-ink); font-size: 11.5px; font-weight: 500; }
+.nextTag { flex: none; padding: 2px 9px; border-radius: 6px; background: var(--accent); color: var(--on-ink); font-size: 11.5px; font-weight: 500; }
 .cardMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .detail { font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .docMeta { font-size: 12.5px; color: var(--muted); }
-.kSigner { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 13.5px; font-weight: 500; }
+.kSigner { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 13.5px; font-weight: 500; }
 .kSigner small { font-size: 11.5px; font-weight: 400; color: var(--muted); }
 .signBox { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--wash) 70%, transparent); }
 .kSigners { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -624,21 +629,21 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .timesAll { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .timesAll > :global(.field) { width: min(100%, 280px); }
 
-/* Share tab. Narrow: People, Join Code, Add by Email, Delegates' Devices, Conference, one under another.
-   Wide: People across the top; under it the Join Code fills the left, beside a column of the other three, each only as tall as it needs. */
-.pair2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.codeBody { margin-block: auto; display: flex; flex-direction: column; gap: 16px; text-align: center; }
-.codeBody > [role="img"] { justify-content: center; }
-.codeWait { min-height: 168px; border-radius: 14px; background: var(--wash); }
-@media (min-width: 861px) {
-  .manage:has(> [id="ch-share"] + .pair2) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto 1fr; }
-  .manage:has(> [id="ch-share"] + .pair2) > * { grid-column: 1 / -1; }
-  .manage:has(> [id="ch-share"] + .pair2) > .pair2 { display: contents; }
-  .pair2 > .codeCard { grid-column: 1; grid-row: 2 / span 4; }
-  .pair2 > .emailCard { grid-column: 2; grid-row: 2; }
-  .manage:has(> [id="ch-share"] + .pair2) > [aria-labelledby="st-dev"] { grid-column: 2; grid-row: 3; }
-  .manage:has(> [id="ch-share"] + .pair2) > [aria-labelledby="cl-h"] { grid-column: 2; grid-row: 4; }
-}
+/* Share tab: two columns of cards, each only as tall as it needs. The people, with adding someone under them, and the
+   conference on the left; the join code and delegates' devices on the right. Narrow: one under another. */
+.shareGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.shareGrid[data-solo] { grid-template-columns: minmax(0, 640px); }
+.shareCol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.shareCol > :global(.panel) { padding: 20px 22px; gap: 14px; }
+@media (max-width: 860px) { .shareGrid { grid-template-columns: minmax(0, 1fr); } }
+.shareNote { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.addPerson { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.addPersonLabel { font-size: 13.5px; font-weight: 500; }
+/* The code a chair reads out or types: smaller tiles, set left like everything else on the card. */
+.shareCol [role="img"] { gap: 6px; }
+.shareCol [role="img"] > span { width: 42px; height: 50px; font-size: 24px; border-radius: 10px; }
+.shareCol [role="img"] > span:nth-child(3) { margin-right: 6px; }
+.codeWait { min-height: 50px; border-radius: 10px; background: var(--wash); }
 /* People: a letter, the name with what the role means under it, the role, and a quiet remove. */
 .people { display: flex; flex-direction: column; }
 .people li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -687,7 +692,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .yourFacts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin-top: 4px; font-size: 13px; color: var(--muted); }
 .yourFacts > span + span::before { content: "·"; margin-inline: 8px; color: var(--faint); }
 /* Where the committee is (Welcome, Debate…): a small pill with a dot, ahead of the rest of the facts. */
-.yourFacts > .yourStage { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; margin-right: 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.yourFacts > .yourStage { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; margin-right: 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .yourFacts > .yourStage::before { content: ""; width: 6px; height: 6px; margin: 0; border-radius: 50%; background: currentColor; }
 .yourFacts > .yourStage + span::before { content: none; }
 .setupCard > .emptyCard { margin-top: 0; padding-block: 36px; }
@@ -759,7 +764,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .seg3 > :global(.tip) { display: grid; }
 
 /* The counts beside a card's heading, across a committee: light blue, like the other boxes that hold its content. */
-.page :global(.badge), .setup :global(.badge) { background: var(--accent-soft); color: var(--accent); }
+.page :global(.badge), .setup :global(.badge), .console :global(.badge) { border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
 /* An empty Amendments or Motions card fills the height its neighbour gives it, with the note in the middle. */
 .list > .emptyCard { margin-top: 0; flex: 1; justify-content: center; }
 /* What a resolution is now (being debated, passed or failed): a larger pill, in the middle of the card's right side. */
@@ -794,89 +799,100 @@ details > summary.head::-webkit-details-marker { display: none; }
 
 /* ---- The console, compact: a one-line header, the tabs with where the council is beside them, the stage on the left
    and the lists, amendments and motions in a column on the right. ---- */
-.console { --max: 1720px; --margin: clamp(16px, 2vw, 32px); padding-block: 14px 40px; gap: 12px; }
-.deskTop { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
-.deskId { display: flex; align-items: center; gap: 4px 16px; flex: 1 1 420px; min-width: 0; }
-.deskName { flex: none; max-width: 60%; font-size: clamp(24px, 2.1vw, 30px); line-height: 1.1; overflow-wrap: anywhere; }
-.deskFacts { display: flex; align-items: center; margin: 0; min-width: 0; flex: 1 1 0; font-size: 14px; color: var(--muted); }
+.console { --max: 1720px; --margin: clamp(16px, 2vw, 32px); --deskbar-h: 60px; padding-block: 0 40px; gap: 14px; }
+/* The committee's own bar, in the Collex navy right across the window: its name, the views, and the way out. It stays at
+   the top as the page scrolls (under the site bar, when the chair has that showing). */
+.deskBar { position: sticky; top: var(--topbar-h); z-index: 20; display: flex; align-items: center; gap: 10px 28px; min-height: var(--deskbar-h);
+  background: var(--bar); color: #fff; box-shadow: 0 0 0 100vmax var(--bar); clip-path: inset(0 -100vmax);
+  --on-bar: #ffffff; --on-bar-muted: rgba(255, 255, 255, 0.72); --on-bar-soft: rgba(255, 255, 255, 0.14); --on-bar-line: rgba(255, 255, 255, 0.26); }
+.deskBar :focus-visible { outline-color: #fff; }
+.deskId { display: flex; align-items: baseline; gap: 14px; flex: 1 1 0; min-width: 0; }
+.deskName { flex: none; max-width: 50%; font-size: 26px; line-height: 1.1; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deskName .nameDot { vertical-align: 0.3em; }
+.deskFacts { display: flex; align-items: baseline; margin: 0; min-width: 0; flex: 1 1 0; font-size: 14px; color: var(--on-bar-muted); }
 .deskFacts > div { display: flex; min-width: 0; flex: none; }
-.deskFacts > div + div::before { content: "\00B7"; margin-inline: 8px; color: var(--faint); }
+.deskFacts > div + div::before { content: "\00B7"; margin-inline: 8px; }
 .deskFacts dd { margin: 0; white-space: nowrap; }
 .deskFacts > .deskTopic { flex: 0 1 auto; }
 .deskTopic dd { overflow: hidden; text-overflow: ellipsis; }
-.deskActions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.deskBtn { height: 38px; padding: 0 14px; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; }
-.deskBtn svg { width: 16px; height: 16px; flex: none; }
-.deskActions :global(.iconbtn) { width: 38px; height: 38px; }
-.deskActions :global(.iconbtn) svg { width: 17px; height: 17px; }
+.deskTabs { display: flex; align-items: center; gap: 2px; flex: none; }
+.deskTabs button { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 14.5px; font-weight: 500; color: var(--on-bar-muted); cursor: pointer; transition: background-color var(--duration-fast), color var(--duration-fast); }
+.deskTabs button:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.deskTabs button[aria-selected="true"] { color: #fff; background: var(--on-bar-soft); }
+.deskBadge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; display: inline-grid; place-items: center; font-size: 11.5px; font-variant-numeric: tabular-nums; background: #fff; color: var(--bar); }
+.deskActions { display: flex; gap: 6px; align-items: center; flex: none; }
+.deskBtn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border: 1px solid var(--on-bar-line); border-radius: 8px; background: transparent;
+  font: inherit; font-size: 13.5px; font-weight: 500; color: #fff; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color var(--duration-fast); }
+.deskBtn:hover { background: rgba(255, 255, 255, 0.08); }
+.deskBtn svg { width: 15px; height: 15px; flex: none; }
+.deskActions :global(.iconbtn) { width: 36px; height: 36px; border-radius: 8px; border-color: var(--on-bar-line); background: transparent; color: #fff; }
+.deskActions :global(.iconbtn) svg { width: 16px; height: 16px; }
+@media (pointer: coarse) { .deskTabs button, .deskBtn, .deskActions :global(.iconbtn) { min-height: 44px; } }
+@media (max-width: 1240px) {
+  .deskBar { flex-wrap: wrap; padding-block: 10px; }
+  .deskId { flex-basis: 100%; }
+  .deskTabs { flex: 1 1 auto; }
+}
 @media (max-width: 700px) {
-  .deskId { flex-direction: column; align-items: flex-start; flex-basis: 100%; }
+  .deskBar { position: static; gap: 8px; }
+  .deskId { flex-direction: column; gap: 2px; }
   .deskName { max-width: 100%; }
   .deskFacts { flex: none; width: 100%; }
+  .deskTabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .deskTabs button { padding: 0 10px; }
   .deskActions { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .deskActions > .deskBtn { justify-content: center; }
   .deskActions > .deskBtn:nth-child(3) { grid-column: 1 / 3; grid-row: 2; }
-  .deskBtn { padding: 0 10px; }
 }
+@media (prefers-reduced-motion: reduce) { .deskTabs button, .deskBtn { transition: none; } }
 
-.tabRow { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
-.tabRow > [role="tablist"] { flex: 0 1 640px; min-width: 0; }
-.tabRow > [role="tablist"] button { height: 34px; font-size: 13.5px; padding-inline: 8px; }
-@media (pointer: coarse) { .tabRow > [role="tablist"] button { height: 44px; } }
-/* Where the council is: the three parts on one line, the one we're on with its step written beside it. */
-.steps { display: flex; align-items: center; gap: 4px; flex: 1 1 380px; min-width: 0; justify-content: flex-end; }
-.steps li { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; height: 34px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13.5px; color: var(--faint);
-  transition: background-color var(--duration-fast), color var(--duration-fast); }
-.steps li + li { margin-left: 18px; position: relative; }
-.steps li + li::before { content: ""; position: absolute; left: -15px; top: 50%; width: 12px; height: 1px; background: var(--line-strong); }
-.steps li[data-state="done"] { color: var(--muted); }
-.steps li[data-state="now"] { flex: 0 1 auto; background: var(--accent-soft); color: var(--ink); }
-.stepDot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
-  background: var(--surface); color: var(--faint); transition: background-color var(--duration-fast), color var(--duration-fast); }
-.stepDot svg { width: 12px; height: 12px; }
-.steps li[data-state="done"] .stepDot { background: var(--accent-soft); color: var(--accent); }
-.steps li[data-state="now"] .stepDot { background: var(--accent); color: var(--on-accent); }
-.stepLabel { font-weight: 500; white-space: nowrap; }
-.stepSub { min-width: 0; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1000px) { .steps { justify-content: flex-start; flex-basis: 100%; } }
-@media (max-width: 640px) {
-  .steps li:not([data-state="now"]) .stepLabel { display: none; }
-  .steps li:not([data-state="now"]) { padding: 0 6px; }
-  .steps li + li { margin-left: 12px; }
-  .steps li + li::before { left: -10px; width: 8px; }
-}
-@media (prefers-reduced-motion: reduce) { .steps li, .stepDot { transition: none; } }
-
-/* The desk: the stage and what belongs to it on the left; the column beside it, which keeps to the window and scrolls on
-   its own; attendance under the stage. A narrow window puts them one under the other. */
-.desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 25vw, 380px); grid-template-areas: "main rail" "low rail"; grid-template-rows: auto 1fr; gap: 14px 16px; align-items: start; }
-.deskMain { grid-area: main; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.deskLow { grid-area: low; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.sideRail { grid-area: rail; position: sticky; top: calc(var(--topbar-h) + 12px); max-height: calc(100dvh - var(--topbar-h) - 24px); overflow-y: auto; overscroll-behavior: contain;
-  display: flex; flex-direction: column; gap: 12px; min-width: 0; scrollbar-width: thin; border-radius: var(--radius, 14px); }
-.sideTabs { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 2px; }
-/* Each tab as wide as its name (and its count), so four still fit the column. */
-.sideTabs [role="tablist"] { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: auto; }
-.sideTabs [role="tablist"] button { height: 34px; padding-inline: 6px; gap: 5px; font-size: 13px; white-space: nowrap; }
-.sideTabs [role="tablist"] button svg { display: none; }
-.sidePanel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.sidePanel[hidden] { display: none; }
-.sideEmpty { margin-top: 0; padding-block: 36px; }
-/* What was made for half the page, fitted to the column. */
-.sideRail .pair { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.sideRail .list { padding: 16px; gap: 12px; }
-.sideRail .two { grid-template-columns: minmax(0, 1fr); }
-.sideRail .queue li.doc { padding-right: 14px; }
-.sideRail .docState { position: static; translate: none; align-self: flex-start; }
-.sideRail .backers { grid-template-columns: minmax(0, 1fr); }
+/* The desk: the stage, then the lists, amendments, motions, resolutions and attendance one under the other; beside
+   them a narrow column of the chair's own choosing that keeps to the window. A narrow window puts the column first. */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 21vw, 320px); gap: 16px; align-items: start; }
+.deskMain { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.deskLow { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.section { scroll-margin-top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); min-width: 0; }
+.sideRail { position: sticky; top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); max-height: calc(100dvh - var(--topbar-h) - var(--deskbar-h) - 32px);
+  overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; min-width: 0; scrollbar-width: thin; }
+.widget { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; margin: 0; }
+.wTitle { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.3; color: var(--ink); }
+.wNone { margin: 0; font-size: 13.5px; color: var(--muted); }
+.addRow[data-compact] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.addRow[data-compact] :global(.button) { width: 100%; }
+.wJump { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; }
+.wJump button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 36px; padding: 6px 8px;
+  border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.wJump button:hover { background: var(--wash, color-mix(in srgb, var(--accent) 7%, transparent)); }
+.wJump button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wJump b { font-weight: 600; font-size: 13px; color: var(--muted); }
+.wQueue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; counter-reset: q; }
+.wQueue li { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; counter-increment: q; }
+.wQueue li::before { content: counter(q); min-width: 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wQueue li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wQueue em { font-style: normal; font-size: 12px; color: var(--muted); }
+.wCounts { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wCounts div { display: flex; flex-direction: column-reverse; gap: 2px; padding-left: 8px; border-left: 3px solid var(--line); }
+.wCounts div[data-tone="ok"] { border-color: var(--ok); }
+.wCounts div[data-tone="accent"] { border-color: var(--accent); }
+.wCounts div[data-tone="danger"] { border-color: var(--danger); }
+.wCounts dt { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
+.wCounts dd { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.1; }
+.wEdit { display: flex; flex-direction: column; gap: 8px; }
+.wEdit > :global(.button) { align-self: flex-start; }
+.wPick { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.wPick label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 @media (max-width: 1000px) {
-  .desk { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "rail" "low"; }
-  .sideRail { position: static; max-height: none; overflow: visible; }
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .sideRail { order: -1; position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .wEdit { grid-column: 1 / -1; }
 }
+@media (max-width: 1000px) { .deskMain { order: 0; } }
 
 /* The stage: one card for every step, the same size and with everything in the same place. The title and what goes
    with it on the left; the next move (navy) at the top of the column on the right, the other moves under it; Back,
    the time bar and the time nudges along the foot. */
-.stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 31%, 330px); grid-template-rows: minmax(0, 1fr) auto;
+.stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 34%, 400px); grid-template-rows: minmax(0, 1fr) auto;
   gap: 14px 28px; padding: 18px 22px 12px; min-height: 440px; }
 .stageMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .stageChips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 26px; }
@@ -891,8 +907,10 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageMain textarea:global(.control) { min-height: 0; height: 76px; }
 .stageMain > .resBox .resText { font-size: clamp(20px, 2vw, 28px); }
 .stageActions { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: start; }
-.stageActions :global(.button) { width: 100%; min-height: 50px; height: auto; padding-block: 8px; font-size: 15.5px; white-space: normal; text-align: center; line-height: 1.2; }
-.stageActions :global(.button.sm) { min-height: 40px; font-size: 14px; }
+/* Sized to sit beside a name and a clock this large: the next move is the biggest thing in the column, the others a step down. */
+.stageActions :global(.button) { width: 100%; min-height: 56px; height: auto; padding-block: 10px; font-size: 16.5px; font-weight: 500; white-space: normal; text-align: center; line-height: 1.2; border-radius: 12px; }
+.stagePrimary :global(.button) { min-height: 72px; font-size: 19px; font-weight: 600; letter-spacing: -0.005em; }
+.stageActions :global(.button.sm) { min-height: 46px; font-size: 15px; }
 .stageActions > :global(.tip), .stagePrimary > :global(.tip) { display: flex; flex-direction: column; }
 .stagePrimary { display: flex; flex-direction: column; }
 .stageFoot { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; min-height: 50px; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -907,3 +925,5 @@ details > summary.head::-webkit-details-marker { display: none; }
   .stageFoot > .track { flex: 1 1 120px; }
 }
 @media (prefers-reduced-motion: reduce) { .stageFoot > .track { transition: none; } }
+/* The devices' on and off switch, square like every other button on the console. */
+.shareCol :global(.button)[aria-pressed] { border-radius: 10px !important; box-shadow: none; }

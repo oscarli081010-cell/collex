@@ -16,33 +16,45 @@ import { SWAP, uid, SIDE, type Act, Seg, SideSwitch, CardSide } from "./shared";
 /** A name for searching: lower case, without accents, so "cote" finds Côte d'Ivoire. */
 const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-/* The speakers' list for the amendment in hand: For and Against, in the order they will be called. */
-export function Lists({ c, act }: { c: Chamber; act: Act }) {
+/** The name of the speakers' list open now: the general list, a caucus's, or the amendment's. */
+export function listHeading(c: Chamber): string {
+  return c.tr ? (c.step === "general" ? "General Speakers\u2019 List" : c.step === "caucus" ? "Moderated Caucus Speakers\u2019 List" : (c.step === "floor" || c.step === "proposer" || c.step === "seconder" || c.step === "opposer") ? `${ch.resNoun(c).replace("resolution", "Resolution")} Speakers\u2019 List` : c.step === "amend" ? "Amendment Speakers\u2019 List" : "Speakers\u2019 List") : c.step === "amend" ? "Amendment Speakers\u2019 List" : "General Speakers\u2019 List";
+}
+
+/* Adding a state to the list open now: here under the stage, and in the column beside it when the chair keeps it there. */
+export function AddToList({ c, act, id, compact }: { c: Chamber; act: Act; id: string; compact?: boolean }) {
   const [who, setWho] = useState("");
   const [side, setSide] = useState<Side>("for");
   const [stance, setStance] = useState<"none" | Side>("none"); // the general list and a moderated caucus: whether the state speaks For or Against
-  const next = ch.nextCandidate(c);
   const options = c.delegates.filter((d) => ch.canAdd(c, d.id, side));
   const spokeN = ch.spokeCount(c);
   const pick = options.some((d) => d.id === who) ? who : "";
+  const plain = !ch.sided(c); // the general list and a moderated caucus are one list of states
+  return (
+    <form className={s.addRow} data-compact={compact || undefined} onSubmit={(e) => { e.preventDefault(); if (pick) { act((x) => ch.addToList(x, pick, stance === "against" ? "against" : plain ? "for" : side, plain && stance !== "none")); setWho(""); } }}>
+      <label htmlFor={id} className="sr-only">Add a State to the List</label>
+      <Select id={id} className={`control ${s.addWho}`} value={pick} onChange={(e) => setWho(e.target.value)}>
+        <option value="">{options.length ? "Add a state…" : "No one else can join this side"}</option>
+        {options.map((d) => <option key={d.id} value={d.id}>{d.name}{spokeN[d.id] ? ` · spoken ${spokeN[d.id]} ${spokeN[d.id] === 1 ? "time" : "times"}` : ""}</option>)}
+      </Select>
+      {!plain && <SideSwitch side={side} setSide={setSide} />}
+      {plain && !!c.tr && <Seg label="Stance" value={stance} onPick={setStance} className={s.sideSeg} items={[{ id: "none", label: "No Side" }, { id: "for", label: SIDE.for }, { id: "against", label: SIDE.against }]} />}
+      <Why why={!pick && (options.length ? "Choose a state first" : "No one else can join this side")}><button type="submit" className="button secondary" disabled={!pick}>Add</button></Why>
+    </form>
+  );
+}
+
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
+/* The speakers' list: For and Against, each card numbered by when it will be called. The sides take turns (the other
+   side from whoever spoke last), so the first state added is not always the first called; the numbers show it. */
+export function Lists({ c, act }: { c: Chamber; act: Act }) {
+  const next = ch.nextCandidate(c);
+  const place = new Map(ch.speakingOrder(c).map((x, i) => [x.id, i + 1])); // when each will be called, across both sides
   const col = (k: Side) => c.debate.list.filter((x) => x.side === k);
   const plain = !ch.sided(c); // the general list and a moderated caucus are one list of states
-  const heading = c.tr ? (c.step === "general" ? "General Speakers\u2019 List" : c.step === "caucus" ? "Moderated Caucus Speakers\u2019 List" : (c.step === "floor" || c.step === "proposer" || c.step === "seconder" || c.step === "opposer") ? `${ch.resNoun(c).replace("resolution", "Resolution")} Speakers\u2019 List` : c.step === "amend" ? "Amendment Speakers\u2019 List" : "Speakers\u2019 List") : c.step === "amend" ? "Amendment Speakers\u2019 List" : "General Speakers\u2019 List";
+  const heading = listHeading(c);
 
-  const form = (
-    <>
-      <form className={s.addRow} onSubmit={(e) => { e.preventDefault(); if (pick) { act((x) => ch.addToList(x, pick, stance === "against" ? "against" : plain ? "for" : side, plain && stance !== "none")); setWho(""); } }}>
-        <label htmlFor="ch-add" className="sr-only">Add a State to the List</label>
-        <Select id="ch-add" className={`control ${s.addWho}`} value={pick} onChange={(e) => setWho(e.target.value)}>
-          <option value="">{options.length ? "Add a state…" : "No one else can join this side"}</option>
-          {options.map((d) => <option key={d.id} value={d.id}>{d.name}{spokeN[d.id] ? ` · spoken ${spokeN[d.id]} ${spokeN[d.id] === 1 ? "time" : "times"}` : ""}</option>)}
-        </Select>
-        {!plain && <SideSwitch side={side} setSide={setSide} />}
-        {plain && !!c.tr && <Seg label="Stance" value={stance} onPick={setStance} className={s.sideSeg} items={[{ id: "none", label: "No Side" }, { id: "for", label: SIDE.for }, { id: "against", label: SIDE.against }]} />}
-        <Why why={!pick && (options.length ? "Choose a state first" : "No one else can join this side")}><button type="submit" className="button secondary" disabled={!pick}>Add</button></Why>
-      </form>
-    </>
-  );
   const lists = (
     <>
       <div className={s.sides} data-plain={plain || undefined}>
@@ -53,6 +65,7 @@ export function Lists({ c, act }: { c: Chamber; act: Act }) {
               <ol className={s.queue}>
                 {(plain ? c.debate.list : col(k)).map((x) => (
                   <li key={x.id} data-next={next?.id === x.id}>
+                    <span className={s.qPlace} title={`Called ${ordinal(place.get(x.id) ?? 0)}`}><span className="sr-only">Called </span>{place.get(x.id)}</span>
                     <span className={s.qname}><Flag name={ch.nameOf(c, x.id)} />{ch.nameOf(c, x.id)}</span>
                     {plain && x.stance && <span className={s.chip} data-side={x.side}>{SIDE[x.side]}</span>}
                     <span className={s.rowBtns}>
@@ -78,7 +91,7 @@ export function Lists({ c, act }: { c: Chamber; act: Act }) {
         <div className={s.head}>
           <h2 id="ch-list-add" className={s.h2}>Add to the {heading}</h2>
         </div>
-        <div className={s.panelBody}>{form}</div>
+        <div className={s.panelBody}><AddToList c={c} act={act} id="ch-add" /></div>
       </section>
       <section className={`panel ${s.list}`} aria-labelledby="ch-list">
         <div className={s.head}>

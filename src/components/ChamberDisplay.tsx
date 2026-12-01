@@ -17,7 +17,7 @@ import { supabase } from "@/lib/supabase";
 import d from "./Display.module.css";
 
 // What the room sees, read from the back of a classroom on a projector. One stage, one composition at a time, all
-// left-aligned on the same margin: a quiet strip along the top (the committee, the step, the time of day), the main
+// left-aligned on the same margin: a quiet strip along the top (the committee, the time of day, the Collex mark), the main
 // moment (who has the floor and their clock, a vote's figures, the roll), and a quiet strip along the bottom (who is
 // next, what is open). The display only reads the committee the console keeps and redraws when that changes.
 const icon = (p: React.ReactNode) => <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{p}</svg>;
@@ -39,6 +39,11 @@ const fit = (text: string, solo: boolean) => {
 const fitName = (text: string) => {
   const n = text.length;
   return n <= 6 ? 0.72 : n <= 8 ? 0.68 : n <= 12 ? 0.56 : n <= 18 ? 0.46 : n <= 26 ? 0.4 : n <= 34 ? 0.36 : 0.3;
+};
+// The same name beside its clock has the width left of the clock, so a long one steps down a little sooner.
+const fitBeside = (text: string) => {
+  const n = text.length;
+  return n <= 6 ? 0.72 : n <= 8 ? 0.62 : n <= 12 ? 0.48 : n <= 18 ? 0.4 : n <= 26 ? 0.36 : n <= 34 ? 0.32 : 0.28;
 };
 // A state named in one of three columns (the speakers chosen, the closing speeches) steps down sooner, its column being narrow.
 const fitRole = (text: string) => {
@@ -133,11 +138,11 @@ function JoinCode({ cid }: { cid: string }) {
 
 type Tally = { yes: number; no: number; abstain: number };
 /** A vote: For, Against and Abstain as three big figures, a flat bar split between them, and the verdict once there is one. */
-function Votes({ r, labels = ["For", "Against", "Abstain"], verdict, small }: { r: Tally; labels?: [string, string, string]; verdict?: { passed: boolean; text: string }; small?: boolean }) {
+function Votes({ r, labels = ["For", "Against", "Abstain"], verdict, small, roll }: { r: Tally; labels?: [string, string, string]; verdict?: { passed: boolean; text: string }; small?: boolean; /** Attendance, not a vote: present & voting, present, absent. */ roll?: boolean }) {
   const total = r.yes + r.no + r.abstain;
   const share = (n: number) => (total ? `${(n / total) * 100}%` : "0%");
   return (
-    <div className={d.votes} data-small={small || undefined}>
+    <div className={d.votes} data-small={small || undefined} data-roll={roll || undefined}>
       <dl className={d.figures}>
         {([[labels[0], r.yes, "for"], [labels[1], r.no, "against"], [labels[2], r.abstain, "abstain"]] as const).map(([label, n, k]) => (
           <div key={k} className={d.figure} data-k={k}><dt>{label}</dt><dd className={d.figureN}>{n}</dd></div>
@@ -175,7 +180,7 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
   const text = (kicker ?? []).filter(Boolean).join(" · ");
   const rows = (lines ?? []).filter(Boolean);
   const big = name ?? heading;
-  const hk = k ?? (name ? fitName(name) : big ? fit(big, !clock && !children && !rows.length) : 1);
+  const hk = k ?? (name ? (clock && !dominant ? fitBeside(name) : fitName(name)) : big ? fit(big, !clock && !children && !rows.length) : 1);
   const floorK = hk;
   return (
     <>
@@ -314,7 +319,6 @@ export default function ChamberDisplay() {
   const fullLabel = full ? "Exit Full Screen" : "Full Screen";
   const tools = (
     <div className={d.tools}>
-      <span className={d.brand} role="img" aria-label="Collex"><Mark size={16} /></span>
       <span className="tip" data-tip={fullLabel}><button type="button" className="button ghost iconbtn sm" aria-label={fullLabel} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>{full ? <Shrink /> : <Expand />}</button></span>
       <span className="tip" data-tip="Console"><Link href={cloudId ? `/chambers?c=${cloudId}` : "/chambers"} className="button ghost iconbtn sm" aria-label="Console"><Back /></Link></span>
     </div>
@@ -369,6 +373,7 @@ export default function ChamberDisplay() {
   let kind: "moment" | "board" | "welcome" = "moment";
   // Who is next, for the bottom strip. Opening statements bring their own order.
   let upNext: { id: string; side?: ch.Side; plain?: boolean }[] | null = null;
+  let headlined: string | null = null; // the next speaker, when the stage itself already names them: the strip below starts after them
   let mid: React.ReactNode;
   if (!c) {
     mid = status === "signin" ? (
@@ -423,7 +428,7 @@ export default function ChamberDisplay() {
     kind = "board";
     mid = (
       <Screen heading="Roll call" k={0.8}>
-        <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Present and voting (P & V)", "Present (P)", "Absent (A)"]} small />
+        <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Present and voting (P & V)", "Present (P)", "Absent (A)"]} small roll />
         <RollBoard c={c} tag={obsTag} />
       </Screen>
     );
@@ -435,11 +440,11 @@ export default function ChamberDisplay() {
       </Screen>
     );
   } else if (c.step === "statements") {
-    upNext = ch.upcomingStatements(c, 4).map((id) => ({ id, plain: true }));
+    upNext = ch.upcomingStatements(c, 3).map((id) => ({ id, plain: true }));
     mid = <Screen heading="Opening statements" />;
   } else if (c.step === "general") {
     mid = c.result?.kind === "motion" ? motionResult(c.result)
-      : c.style ? <Screen heading={"General speakers’ list"} lines={[ch.nextCandidate(c) ? `Next: ${name(ch.nextCandidate(c)!.id)}` : "The floor is open"]} />
+      : c.style ? (() => { const up = ch.nextCandidate(c); if (up) headlined = up.id; return <Screen heading={"General speakers’ list"} lines={[up ? `Next: ${name(up.id)}` : "The floor is open"]} />; })()
       : <Screen heading="The chair is choosing a resolution" />;
   } else if (c.step === "caucus" && c.tr && k?.kind === "mod") {
     mid = <Screen kicker={["Moderated caucus"]} heading={k.topic} clock={kClock} dominant />;
@@ -525,6 +530,7 @@ export default function ChamberDisplay() {
         ? (c.result?.kind === "motion" ? motionResult(c.result) : <Screen heading={`${resNoun} debate`} lines={[doc?.title]} />)
         : (() => { // Evatt: the speakers' list on the resolution comes first; amendments only when no one is listed
           const up = ch.nextCandidate(c);
+          if (up) headlined = up.id;
           if (up) return <Screen kicker={["Speakers’ list", SIDE[up.side]]} side={up.side} name={name(up.id)} lines={["Next to speak"]} />;
           if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" lines={["Send amendments to the chair’s desk"]} />;
           return <Screen heading={"Speakers’ list"} lines={["Send a note to the chair’s desk to be added", "Send amendments to the chair’s desk"]} />;
@@ -535,12 +541,11 @@ export default function ChamberDisplay() {
   const kBottom = c?.speech && !c.reply && c.tr && k?.clock && ((k.kind === "mod" && c.step === "caucus") || c.step === "amend") ? ch.clock(kLeft) : null;
   if (!upNext) {
     const listed = !!c && ch.listOpen(c);
-    const first = c && listed ? ch.nextCandidate(c) : null;
-    const rest = c && listed ? c.debate.list.slice(0, 5) : [];
-    upNext = (first ? [first, ...rest.filter((x) => x.id !== first.id)] : rest).slice(0, 5)
+    const order = c && listed ? ch.speakingOrder(c) : [];
+    // In the order they will be called, three at most; the one the stage already names is not named again.
+    upNext = (headlined && order[0]?.id === headlined ? order.slice(1) : order).slice(0, 3)
       .map((x) => ({ id: x.id, side: c && (ch.sided(c) || x.stance) ? x.side : undefined, plain: (c && !ch.sided(c) && !x.stance) || undefined }));
   }
-  const step = c ? [ch.stagesOf(c)[ch.stageIndex(c)], ch.substep(c)].map((x) => x && sentence(x)).filter((x, i, a) => x && a.indexOf(x) === i).join(" · ") : "";
   // A fresh composition rises in when the floor changes hands or the step moves on; a ticking clock or a new ballot doesn't move it.
   const moment = c ? [c.step, c.reply?.by, c.reply?.to, c.speech?.who, c.speech?.phase, c.speech?.asker, c.explain?.who?.id, c.poll?.title, c.result?.title, c.amend?.stage, c.amend?.sub?.id].join("|") : status;
   const photo = c?.background ? ({ "--photo": `url("${c.background}")`, "--bgw": `${100 - c.backgroundStrength}%`, "--photo-pos": c.backgroundAt ? `${c.backgroundAt[0]}% ${c.backgroundAt[1]}%` : "center" } as React.CSSProperties) : undefined;
@@ -548,8 +553,9 @@ export default function ChamberDisplay() {
     <div className={d.stage} data-ui="display" data-photo={photo ? "" : undefined} style={photo}>
       <header className={d.top}>
         <p className={d.ident}><b>{c?.name ?? "Committees"}</b>{c?.topic && <span>{c.topic}</span>}</p>
-        <p className={d.where}>{step && <span>{step}</span>}<span className="num">{wall}</span></p>
+        <p className={d.where}><span className="num">{wall}</span></p>
         {tools}
+        <span className={d.brand} role="img" aria-label="Collex"><Mark size={16} /></span>
       </header>
       <main id="top" className={d.main} data-kind={kind}>
         <div key={moment} className={d.moment}>{mid}</div>

@@ -60,9 +60,9 @@
 .tools :global(.button.iconbtn) { width: clamp(36px, calc(var(--u) * 3.2), 150px); height: clamp(36px, calc(var(--u) * 3.2), 150px); color: var(--on-bar-muted); }
 .tools :global(.button.iconbtn) svg { width: 50%; height: 50%; }
 .tools :global(.button.iconbtn):hover, .tools :global(.button.iconbtn):focus-visible { background: var(--on-bar-soft); color: var(--on-bar); }
-.brand { display: inline-flex; align-items: center; margin-right: calc(var(--u) * 0.6); color: var(--on-bar); }
-.brand svg { width: clamp(16px, calc(var(--u) * 2), 90px); height: auto; }
-/* The same hairline as between the step and the time, then the mark alone. */
+.brand { flex: none; display: inline-flex; align-items: center; color: var(--on-bar); }
+.brand svg { width: clamp(20px, calc(var(--u) * 2.6), 120px); height: auto; }
+/* A hairline after the controls, then the mark alone at the far right. */
 .brand::before { content: ""; width: 1px; height: 1.1em; margin-right: 0.9em; background: var(--on-bar-line); }
 /* At the top of the screen, a tooltip opens below its button. */
 .tools :global(.tip)::after { bottom: auto; top: 100%; border-bottom: 0; border-top: 6px solid transparent; translate: 0 -4px; }
@@ -106,9 +106,9 @@
 .stage .name { font-size: clamp(40px, calc(var(--u) * 20 * var(--k, 1)), 2200px); line-height: 1.02; padding-bottom: 0.04em; overflow-wrap: break-word; }
 .name :global(.flag), .heading :global(.flag) { width: auto; height: 0.72em; margin-right: 0.24em; vertical-align: 0.02em; border-radius: var(--r-sm); }
 
-/* The name, then its clock under it on the same left margin. */
-.floor { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 0.8); min-width: 0; }
-.floor > * { max-width: 100%; }
+/* The name on the left at full size, its clock on the right, both sitting on the line that runs under them. */
+.floor { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(var(--u) * 4); min-width: 0; }
+.floor .clock { justify-self: end; }
 .clock {
   font-family: var(--sans); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); line-height: 1;
   font-size: clamp(80px, calc(var(--u) * 13), 1600px); white-space: nowrap; margin-bottom: -0.06em;
@@ -144,6 +144,8 @@
 .figure dt::before { content: ""; flex: none; width: 0.55em; height: 0.55em; border-radius: var(--r-full); background: var(--line-strong); }
 .figure[data-k="for"] dt::before { background: var(--ok); }
 .figure[data-k="against"] dt::before { background: var(--danger); }
+.votes[data-roll] .figure[data-k="against"] dt::before { background: var(--accent); }
+.votes[data-roll] .figure[data-k="abstain"] dt::before { background: var(--danger); }
 .figureN { margin: 0; font-size: clamp(64px, calc(var(--u) * 12), 1300px); font-weight: 400; line-height: 1; letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; color: var(--ink); }
 .votes[data-small] .figureN { font-size: clamp(40px, calc(var(--u) * 7), 760px); }
 /* Off the boards each figure stands on one line, the number then its label, to leave the heading and the words room. */
@@ -195,7 +197,7 @@
 .tile em { grid-area: tag; justify-self: end; align-self: center; font-style: normal; font-size: 0.62em; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .tile[data-a="voting"], .tile[data-b="for"] { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .tile[data-a="present"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
-.tile[data-a="absent"] { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.tile[data-a="absent"] { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
 .tile[data-b="against"] { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
 .tile[data-b="abstain"] { background: var(--surface); border-color: transparent; color: var(--ink); }
 .tile[data-a] .tileName, .tile[data-b] .tileName { color: inherit; }
@@ -251,6 +253,9 @@
 /* A phone or a narrow window: the clock goes under the name and the boards get fewer columns. */
 @media (max-width: 760px) {
   .stage { --u: 1.9vw; }
+  .floor { grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 0.8); }
+  .floor .clock { justify-self: start; }
+  .stage .name { font-size: clamp(32px, calc(var(--u) * 14 * var(--k, 1)), 2200px); }
   .board { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); min-height: 120vw; }
   .main[data-kind="board"] > .moment { display: flex; flex-direction: column; }
   .main[data-kind="board"] .votes { display: flex; }

@@ -37,6 +37,21 @@ export function checkFeatures(make: () => ch.Chamber, label: string): number {
   const speak = (c: ch.Chamber, who: string, at = T0) => ch.startTimer(ch.callSpeaker(ch.addToList(c, who, "for"), who, "for"), at);
   const members = floor.delegates.length;
 
+  /* ---------- the speaking order: the console's numbers and the display's strip agree with who is called ---------- */
+  {
+    let c = floor;
+    for (const [who, side] of [[A, "for"], [C, "for"], [D, "against"], [E, "for"], [F, "against"]] as const) c = ch.addToList(c, who, side);
+    const order = ch.speakingOrder(c);
+    eq(order.length, c.debate.list.length, "everyone on the list has a place in the order");
+    eq(order[0]?.id, ch.nextCandidate(c)?.id, "the head of the order is the next to be called");
+    for (const x of order) { // calling each in turn follows the order exactly
+      const nx = ch.nextCandidate(c);
+      if (!nx) break;
+      eq(nx.id, x.id, "the order is the order states are called in");
+      c = ch.yieldToChair(ch.endSpeech(ch.callSpeaker(c, nx.id, nx.side), T0, nx.id), nx.id, 0);
+    }
+  }
+
   /* ---------- attendance, changed after the roll call ---------- */
   {
     ok(ch.rollOpen(floor), "the roll can be changed during the debate");
