@@ -39,7 +39,7 @@ import { DevicesCard, Inbox, RoomSettings } from "./RoomChair";
 import { useOfflineReady } from "./Offline";
 import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
-import { MONITOR, LEFT, useNow, chime, BackCtx } from "./committees/shared";
+import { MONITOR, LEFT, useNow, chime, BackCtx, KEYHINTS } from "./committees/shared";
 import { Setup } from "./committees/setup";
 import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "./committees/opening";
 import { Floor } from "./committees/floor";
@@ -117,7 +117,12 @@ export default function Chambers() {
   // and only when no one is speaking, so a stray key can't end a speech. E ends the speech, Y yields it to the chair,
   // and Ctrl or Cmd with Z goes Back one step.
   // While a right of reply is heard, N, E and Y do nothing: the speech underneath is out of sight, and a stray key mustn't end it.
-  const callNext = () => { if (c && !c.reply && ch.callNextSpeaker(c) !== c) act(ch.callNextSpeaker); };
+  const callNext = () => {
+    if (!c || c.reply || ch.callNextSpeaker(c) === c) return;
+    // The button showing N calls the same state with the time typed beside it, so press that one when it is there.
+    const btn = document.querySelector<HTMLButtonElement>('button[data-key="n"]:not(:disabled)');
+    if (btn) btn.click(); else act(ch.callNextSpeaker);
+  };
   const endNow = () => { const sp = c?.speech; if (!c?.reply && sp?.phase === "speech") act((x) => ch.endSpeech(x, ch.now(), sp.who)); };
   const yieldNow = () => { const sp = c?.speech; if (!c?.reply && sp?.phase === "after") act((x) => ch.yieldToChair(x, sp.who, sp.pois)); };
   const backNow = () => {
@@ -164,6 +169,11 @@ export default function Chambers() {
     if (shown) delete el.dataset.bar; else el.dataset.bar = "off";
   }, [page, status, consoleOn, barShown]);
   useEffect(() => () => { delete document.documentElement.dataset.bar; delete document.documentElement.dataset.console; }, []);
+  // The keys beside the stage's buttons, unless the chair turned them off in Settings (kept in this browser).
+  useLayoutEffect(() => {
+    try { if (localStorage.getItem(KEYHINTS) === "off") document.documentElement.dataset.keyhints = "off"; } catch { /* storage is off: the keys show */ }
+    return () => { delete document.documentElement.dataset.keyhints; };
+  }, []);
   const flipBar = () => {
     const next = !barShown;
     setBarShown(next);
@@ -275,7 +285,6 @@ export default function Chambers() {
         <div className={s.deskId}>
           <h1 className={`serif ${s.deskName}`}>
             {c.name}
-            {cloudId && <i className={`${s.liveDot} ${s.nameDot}`} data-off={status === "offline"} title={status === "offline" ? "Offline" : "Shared and live"} aria-hidden="true" />}
           </h1>
           <dl className={s.deskFacts}>
             <div><dt className="sr-only">Procedure</dt><dd>{ch.procedureName(c)}</dd></div>

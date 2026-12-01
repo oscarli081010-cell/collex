@@ -186,8 +186,8 @@ export function DevicesCard({ c, cid, act, room, manage, say, refresh }: { c: Ch
   const code = room?.code ?? null;
   return (
     <section className={`panel ${s.share}`} aria-labelledby="st-dev">
-      <div className={mg.cardTop}>
-        <h2 id="st-dev" className={s.h2}>Delegates&rsquo; Devices <span className={mg.dot} data-on={on} aria-hidden="true" /><span className="sr-only" aria-live="polite">{on ? "On" : "Off"}</span>{on && room && room.seats.length > 0 && <span className={r.count}>{room.seats.filter((x) => x.approved !== false).length} seated</span>}</h2>
+      <div className={`${mg.cardTop} ${s.devTop}`}>
+        <h2 id="st-dev" className={s.h2}>Delegates&rsquo; Devices<span className="sr-only" aria-live="polite">{on ? " On" : " Off"}</span>{on && room && room.seats.length > 0 && <span className={r.count}>{room.seats.filter((x) => x.approved !== false).length} seated</span>}</h2>
         {manage ? (
           <Why why={busy && "Saving…"}><button type="button" className={`button ${on ? "secondary" : ""} ${mg.switchBtn}`} disabled={busy} aria-pressed={on} onClick={() => void set(on ? "off" : "on")}>
             <span key={String(on)} className="t-swap">{on ? "Turn Off" : "Turn On"}</span>

@@ -94,22 +94,14 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const n = ch.rollCount(c);
   const shut = !ch.rollOpen(c);
-  const here = ch.present(c);
-  const members = c.delegates.length;
   const found = c.delegates.filter((d) => findsState(d.name, q));
   const noteWho = noteFor && ch.has(c, noteFor) ? noteFor : null;
-  // What the attendance changes, which is different in each procedure.
+  // Only a vote short of its quorum is worth a line here; the counts say the rest.
   const vq = c.style ? ch.quorum(c, "vote") : null;
-  const effect = c.style
-    ? `A motion needs ${ch.motionNeeds(c, "mod")} For, and closing the debate ${ch.motionNeeds(c, "close")}, of the ${here} present.`
-    : c.tr
-      ? `${here} of ${members} present. A vote passes with more For than Against.`
-      : `${here} of ${members} present. A resolution needs ${ch.needed(members)} For, three-fifths of all ${members} members.`;
   return (
     <section className={`panel ${s.list}`} aria-labelledby="at-h">
       <div className={s.head}>
         <h2 id="at-h" className={s.h2}>Attendance</h2>
-        <button type="button" className="button secondary sm" aria-expanded={open} aria-controls="at-list" onClick={() => setOpen((v) => !v)}>{open ? "Done" : "Change Attendance"}</button>
       </div>
       <Stats label="Attendance" bar items={[
         { label: "Present & Voting", value: n.voting, tone: "ok" },
@@ -117,8 +109,7 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
         { label: "Absent", value: n.absent, tone: "bad" },
         ...(n.unmarked ? [{ label: "Not Marked", value: n.unmarked, tone: "none" as const }] : []),
       ]} />
-      {vq && <p className={s.hint} role="status" data-tone={vq.met ? undefined : "warn"}>{ch.quorumText(vq, "vote")}.</p>}
-      <p className={s.hint} role="status">{effect}</p>
+      {vq && !vq.met && <p className={s.hint} role="status" data-tone="warn">{ch.quorumText(vq, "vote")}.</p>}
       {open && (
         <div id="at-list" className={s.panelBody}>
           <div className="field">
@@ -134,13 +125,15 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
                   <Seg label={`Attendance: ${d.name}`} value={c.roll[d.id]} className={`${s.ballotSeg} ${s.rollSeg}`}
                     items={ATTEND.map((a) => ({ id: a, label: ch.ATTEND_LABEL[a], off: shut, why: ROLL_SHUT }))}
                     onPick={(a) => { if (c.roll[d.id] !== a) act((x) => ch.markRoll(x, d.id, a)); }} />
-                  <IconButton label={`Private Notes on ${d.name}`} icon={ICONS.edit} pressed={noteWho === d.id} onClick={() => setNoteFor(noteWho === d.id ? null : d.id)} />
+                  <IconButton label={`Notes on ${d.name}`} icon={ICONS.edit} pressed={noteWho === d.id} onClick={() => setNoteFor(noteWho === d.id ? null : d.id)} />
                 </li>
               ))}
             </ul>
           ) : <p className={s.empty}>No state by that name.</p>}
         </div>
       )}
+      {/* Under the counts, and under the list once it is open, the width of the box. */}
+      <button type="button" className="button secondary block" aria-expanded={open} aria-controls="at-list" onClick={() => setOpen((v) => !v)}>{open ? "Done" : "Change Attendance"}</button>
     </section>
   );
 }

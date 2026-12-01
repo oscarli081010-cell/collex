@@ -7,7 +7,7 @@ import s from "../Chambers.module.css";
 import Select from "../Select";
 import Flag from "../Flag";
 import { ArmedButton, Why } from "../RoomChair";
-import { SIDE, type Act, Duration, SideSwitch, Stats, Seg, NoteBox, Stage, findsState } from "./shared";
+import { SIDE, type Act, Duration, SideSwitch, Stats, Seg, NoteBox, Stage, findsState, Kbd } from "./shared";
 
 /** The chair's words for the room during an unmoderated caucus. Sent a moment after the typing stops (and at once when
  *  the box is left or closed), so the display follows without every key being a change of its own. While the chair is
@@ -141,7 +141,12 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
 
   const timerBtn = (cls = "button") => state === "up"
     ? <button type="button" className={cls} onClick={() => act(ch.resetTimer, false)}>Reset Time</button>
-    : <Why why={state === "none" && "Nothing to time yet"}><button type="button" className={cls} onClick={toggle} disabled={state === "none"}>{state === "running" ? "Pause" : "Start"} Timer</button></Why>;
+    : <Why why={state === "none" && "Nothing to time yet"}><button type="button" className={cls} onClick={toggle} disabled={state === "none"} aria-keyshortcuts={state === "none" ? undefined : "Space"}>{state === "running" ? "Pause" : "Start"} Timer{state !== "none" && <Kbd k="Space" />}</button></Why>;
+  // N calls whoever the button for the next speaker calls (the console presses that very button, so a time typed here
+  // applies), and only that button shows the key. E ends a speech and Y yields it, neither during a right of reply.
+  const nTo = (() => { if (c.reply) return null; const x = ch.callNextSpeaker(c); return x === c ? null : x.speech?.who ?? null; })();
+  const nKey = (who: string | null | undefined) => (who && who === nTo ? { "aria-keyshortcuts": "N", "data-key": "n" } : {});
+  const nHint = (who: string | null | undefined) => (who && who === nTo ? <Kbd k="N" /> : null);
   const sm = "button secondary sm";
   // After a speech the chair asks how the speaker yields. Once they yield to Points of Information, those are taken one at a time.
   const points = !!sp && ch.takingPoints(sp);
@@ -217,12 +222,12 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
     if (sp) {
       if (sp.phase === "speech") return {
         p: timerBtn("button"),
-        m: <button type="button" className="button secondary" onClick={() => act((x) => ch.endSpeech(x, ch.now(), sp.who))}>End Speech</button>,
+        m: <button type="button" className="button secondary" aria-keyshortcuts="E" onClick={() => act((x) => ch.endSpeech(x, ch.now(), sp.who))}>End Speech<Kbd k="E" /></button>,
       };
       if (sp.phase === "after" && !points) return {
         p: <button type="button" className="button" onClick={() => act((x) => ch.yieldToPoints(x, sp.who))}>Yield to Points of Information</button>,
         m: <>
-          <button type="button" className="button secondary" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair</button>
+          <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
           {t && (sp.role === "speaker" || sp.role === "amender") && (
             <div className={s.anyBox}>
               <label htmlFor="fl-yto" className="sr-only">Yield to Another Country</label>
@@ -250,7 +255,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         ),
         p: <Why why={!askerId && "Choose who is asking first"}><button type="button" className="button" disabled={!askerId} onClick={() => { act((x) => ch.askPoi(x, askerId, sp.who, sp.pois)); setAsker(""); }}>Take the POI</button></Why>,
         m: <>
-          <button type="button" className="button secondary" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair</button>
+          <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
           {sp.pois === 0 && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back</button>}
         </>,
       };
@@ -295,7 +300,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
     switch (c.step) {
       case "statements": return {
         p: stNext
-          ? <button type="button" className="button" onClick={() => act((x) => ch.callStatement(x, stNext))}>Call {name(stNext)}</button>
+          ? <button type="button" className="button" {...nKey(stNext)} onClick={() => act((x) => ch.callStatement(x, stNext))}>Call {name(stNext)}{nHint(stNext)}</button>
           : <button type="button" className="button" onClick={() => act(ch.endStatements)}>Finish the Statements</button>,
         m: stNext && <>
           <div className={s.anyBox}>
@@ -314,21 +319,21 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
       case "general": {
         const readyAll = t ? ch.drafts(c).filter((d) => d.status === "approved" && !d.result) : [];
         const intro = (d: (typeof readyAll)[number], cls: string) => <button key={d.id} type="button" className={cls} onClick={() => act((x) => ch.introduceDraft(x, d.id))}>Introduce {c.style ? d.title : `${d.seen ? "Seen" : "Unseen"} Resolution${readyAll.filter((x) => x.seen === d.seen).length > 1 ? ` (${d.title})` : ""}`}</button>;
-        const callNext = c.style && next ? <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side))}>Call {name(next.id)}</button> : null;
+        const callNext = c.style && next ? <button type="button" className="button" {...nKey(next.id)} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side))}>Call {name(next.id)}{nHint(next.id)}</button> : null;
         const statements = (cls: string) => stNext ? <button type="button" className={cls} onClick={() => act(ch.startStatements)}>Opening Statements</button> : null;
         if (callNext) return { p: callNext, m: <>{readyAll.map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
         if (readyAll.length) return { p: intro(readyAll[0], "button"), m: <>{readyAll.slice(1).map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
         return { p: statements("button") };
       }
-      case "proposer": return { p: <button type="button" className="button" onClick={() => act(ch.callProposer)}>Call {name(c.roles.proposer)} to Propose</button> };
-      case "seconder": return { p: <button type="button" className="button" onClick={() => act(ch.callSeconder)}>Call {name(c.roles.seconder)} {t ? `as ${ch.roleName(c, "seconder")}` : "to Second"}</button> };
-      case "opposer": return { p: <button type="button" className="button" onClick={() => act(ch.callOpposer)}>Call {name(c.roles.opposer)} to Oppose</button> };
+      case "proposer": return { p: <button type="button" className="button" {...nKey(c.roles.proposer)} onClick={() => act(ch.callProposer)}>Call {name(c.roles.proposer)} to Propose{nHint(c.roles.proposer)}</button> };
+      case "seconder": return { p: <button type="button" className="button" {...nKey(c.roles.seconder)} onClick={() => act(ch.callSeconder)}>Call {name(c.roles.seconder)} {t ? `as ${ch.roleName(c, "seconder")}` : "to Second"}{nHint(c.roles.seconder)}</button> };
+      case "opposer": return { p: <button type="button" className="button" {...nKey(c.roles.opposer)} onClick={() => act(ch.callOpposer)}>Call {name(c.roles.opposer)} to Oppose{nHint(c.roles.opposer)}</button> };
       case "caucus":
         if (t && k?.kind === "mod") {
           const firstUp = ch.nextCandidate(c);
           return {
             b: perField,
-            p: firstUp ? <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, firstUp.id, firstUp.side))}>Call {name(firstUp.id)}</button> : addStates(true),
+            p: firstUp ? <button type="button" className="button" {...nKey(firstUp.id)} onClick={() => act((x) => ch.callSpeaker(x, firstUp.id, firstUp.side))}>Call {name(firstUp.id)}{nHint(firstUp.id)}</button> : addStates(true),
             m: <>
               {firstUp && addStates()}
               {extend}
@@ -350,7 +355,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         };
       case "floor": {
         const entertain = (cls: string) => waiting[0] ? <button type="button" className={cls} onClick={() => act((x) => ch.entertain(x, waiting[0].id))}>Entertain the Next Amendment</button> : null;
-        const call = (cls: string) => next ? <button type="button" className={cls} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side, secs))}>Call {name(next.id)}</button> : null;
+        const call = (cls: string) => next ? <button type="button" className={cls} {...nKey(next.id)} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side, secs))}>Call {name(next.id)}{nHint(next.id)}</button> : null;
         const close = (cls: string) => <button type="button" className={cls} onClick={() => act(ch.closeDebate)}>Close the Debate</button>;
         const caucus = <button type="button" className="button secondary" onClick={() => act((x) => ch.callCaucus(x, t ? 300 : 120))}>Call a Caucus</button>;
         // Trinity takes the next amendment before the next speaker; Evatt hears the speakers' list first.
@@ -448,9 +453,9 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
       const amBy = (subA ?? amendment)?.by ?? null;
       const amAway = !!amBy && !ch.isHere(c, amBy);
       const call = first
-        ? <Why why={amAway && `${name(amBy)} is marked absent`}><button type="button" className="button" disabled={amAway} onClick={() => act((x) => ch.callAmender(x))}>Call {name(amBy)} to Speak</button></Why>
+        ? <Why why={amAway && `${name(amBy)} is marked absent`}><button type="button" className="button" disabled={amAway} {...nKey(amBy)} onClick={() => act((x) => ch.callAmender(x))}>Call {name(amBy)} to Speak{nHint(amBy)}</button></Why>
         : follow
-          ? <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, follow.id, follow.side))}>Call {name(follow.id)}</button>
+          ? <button type="button" className="button" {...nKey(follow.id)} onClick={() => act((x) => ch.callSpeaker(x, follow.id, follow.side))}>Call {name(follow.id)}{nHint(follow.id)}</button>
           : null;
       const vote = (cls: string) => subA
         ? <button type="button" className={cls} onClick={() => act(ch.subVote)}>Vote on the Amendment to the Amendment</button>
@@ -472,9 +477,9 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
       const amBy = amendment?.by ?? null;
       const amAway = !!amBy && !ch.isHere(c, amBy);
       const primary = first
-        ? <Why why={amAway && `${name(amBy)} is marked absent`}><button type="button" className="button" disabled={amAway} onClick={() => act((x) => ch.callAmender(x, secs))}>Call {name(amBy)} to Speak</button></Why>
+        ? <Why why={amAway && `${name(amBy)} is marked absent`}><button type="button" className="button" disabled={amAway} {...nKey(amBy)} onClick={() => act((x) => ch.callAmender(x, secs))}>Call {name(amBy)} to Speak{nHint(amBy)}</button></Why>
         : next
-          ? <button type="button" className="button" onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side, secs))}>Call {name(next.id)}</button>
+          ? <button type="button" className="button" {...nKey(next.id)} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side, secs))}>Call {name(next.id)}{nHint(next.id)}</button>
           : spokeFromList
             ? <button type="button" className="button" onClick={() => act((x) => ch.amendVote(x, aid))}>Vote on the Amendment</button>
             : null;
@@ -527,7 +532,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const view = [c.step, rp ? `reply:${rp.by}` : "", sp ? `${sp.who}:${sp.phase}:${sp.asker ?? ""}` : "", c.amend?.stage ?? "", c.amend?.sub?.stage ?? "", poll?.kind ?? "", ex?.id ?? (c.explain ? "explain" : ""), k?.kind ?? "", typeof title === "string" ? title : ""].join("|");
 
   return (
-    <>
+    <div className={s.floorFill} data-notes={noteWho ? "" : undefined}>
       <Stage c={c} act={act} view={view} label="The floor" up={state === "up"} titleText={typeof title === "string" ? title : ""}
         chips={<>
           {doing && <span className={s.chip} data-tone="accent">{doing}</span>}
@@ -574,7 +579,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         </>} />
       {slots.under}
       {replyOpen && !replyWhy && <section className={`panel ${s.floorMore}`} aria-label="Right of reply"><ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} /></section>}
-      {noteWho && <section className={`panel ${s.floorMore}`} aria-label="Speaker notes"><NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" /></section>}
-    </>
+      {noteWho && <section className={`panel ${s.floorMore} ${s.floorNotes}`} aria-label="Speaker notes"><NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" /></section>}
+    </div>
   );
 }

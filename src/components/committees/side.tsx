@@ -6,7 +6,7 @@ import type { Chamber } from "@/lib/chamber";
 import s from "../Chambers.module.css";
 import Flag from "../Flag";
 import { type Act, SIDE } from "./shared";
-import { Lists, AddToList, listHeading, AmendmentForm, AmendmentQueue, DecidedAmendments } from "./amendments";
+import { Lists, AddToList, listHeading, AmendmentForm, AmendmentQueue, DecidedAmendments, HOW } from "./amendments";
 import { Motions, Documents } from "./motions";
 
 export type SidePanel = "list" | "amend" | "motions" | "docs";
@@ -30,17 +30,19 @@ export function Sections({ c, act, show }: { c: Chamber; act: Act; show: Record<
   );
 }
 
-/* The column beside the stage, which the chair fills with what they reach for most. Adding to the speakers' list and
-   jumping down the page are there to begin with; the choice is kept in this browser. */
-type Widget = "add" | "jump" | "next" | "attend";
+/* The column beside the stage, which the chair fills with what they reach for most: adding to the speakers' list, the
+   list itself in the order it will be called, the amendments waiting and a form to hand one in. The choice is kept in
+   this browser. */
+type Widget = "add" | "next" | "amends" | "amendAdd" | "attend";
 const WIDGETS: { id: Widget; label: string }[] = [
-  { id: "add", label: "Add to Speakers’ List" },
-  { id: "jump", label: "Jump To" },
-  { id: "next", label: "Next Up" },
+  { id: "add", label: "Add to Speakers\u2019 List" },
+  { id: "next", label: "Speakers\u2019 List" },
+  { id: "amends", label: "Next Amendments" },
+  { id: "amendAdd", label: "Add an Amendment" },
   { id: "attend", label: "Attendance" },
 ];
-const KEY = "collex:console-side";
-const DEFAULT: Widget[] = ["add", "jump"];
+const KEY = "collex:console-side-2"; // a new name, so the column starts again from the new set rather than an old choice
+const DEFAULT: Widget[] = ["add", "next", "amends", "amendAdd"];
 
 function load(): Widget[] {
   try {
@@ -79,37 +81,58 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
   }, []);
 
   const opened = c.step !== "welcome" && c.step !== "roll";
-  const jumps: { id: string; label: string; n?: number }[] = [
-    { id: "chv-panel-manage", label: "The Floor" },
-    ...(show.list ? [{ id: "sec-list", label: listHeading(c), n: c.debate.list.length }] : []),
-    ...(show.amend ? [{ id: "sec-amend", label: "Amendments", n: ch.waitingAmendments(c).length }] : []),
-    ...(show.motions ? [{ id: "sec-motions", label: "Motions", n: c.tr ? ch.waitingMotions(c).length : 0 }] : []),
-    ...(show.docs ? [{ id: "sec-docs", label: "Resolutions", n: c.tr ? c.tr.docs.filter((d) => !d.result).length : 0 }] : []),
-    ...(opened ? [{ id: "sec-attend", label: "Attendance" }] : []),
-  ];
-  const queue = ch.speakingOrder(c).slice(0, 3);
+  const order = ch.speakingOrder(c);
+  const sided = ch.sided(c);
+  const live = c.amendments.find((a) => a.id === c.amend?.id);
+  const waiting = ch.waitingAmendments(c);
+  const amends = [...(live ? [live] : []), ...waiting];
   const n = ch.rollCount(c);
+  const name = (id: string) => ch.nameOf(c, id);
 
   return (
     <aside className={s.sideRail} aria-label="Quick tools">
       {on.includes("add") && (
         <section className={`panel ${s.widget}`} aria-labelledby="w-add">
-          <h2 id="w-add" className={s.wTitle}>{show.list ? `Add to ${listHeading(c)}` : "Add to Speakers’ List"}</h2>
+          <h2 id="w-add" className={s.wTitle}>{show.list ? `Add to ${listHeading(c)}` : "Add to Speakers\u2019 List"}</h2>
           {show.list
             ? <AddToList c={c} act={act} id="ch-add-side" compact />
             : <p className={s.wNone}>{c.step === "vote" || c.step === "closed" || c.step === "ended" ? "No list during the vote" : "A list opens with the debate"}</p>}
         </section>
       )}
-      {on.includes("next") && (
+      {on.includes("next") && show.list && (
         <section className={`panel ${s.widget}`} aria-labelledby="w-next">
-          <h2 id="w-next" className={s.wTitle}>Next Up</h2>
-          {queue.length
-            ? <ol className={s.wQueue}>{queue.map((x, i) => {
-                const d = c.delegates.find((y) => y.id === x.id);
-                return <li key={`${x.id}-${i}`}><Flag name={d?.name ?? ""} /><span>{d?.name ?? "Unknown"}</span>{ch.sided(c) && <em data-side={x.side}>{SIDE[x.side]}</em>}</li>;
-              })}</ol>
+          <h2 id="w-next" className={s.wTitle}>{listHeading(c)}<span className={s.wCount}>{order.length}</span></h2>
+          {order.length
+            ? <ol className={s.wQueue}>{order.map((x, i) => (
+                <li key={x.id} data-next={i === 0 || undefined}>
+                  <span className={s.wNum}>{i + 1}</span>
+                  <Flag name={name(x.id)} />
+                  <span className={s.wName}>{name(x.id)}</span>
+                  {(sided || x.stance) && <em data-side={x.side}>{SIDE[x.side]}</em>}
+                </li>
+              ))}</ol>
             : <p className={s.wNone}>No one on the list</p>}
         </section>
+      )}
+      {on.includes("amends") && show.amend && (
+        <section className={`panel ${s.widget} ${s.wWide}`} aria-labelledby="w-amends">
+          <h2 id="w-amends" className={s.wTitle}>Next Amendments<span className={s.wCount}>{amends.length}</span></h2>
+          {amends.length
+            ? <ol className={s.wAmends}>{amends.map((a, i) => (
+                <li key={a.id} data-next={i === 0 || undefined}>
+                  <span className={s.wAmTop}>
+                    <Flag name={name(a.by)} />
+                    <span className={s.wName}>{name(a.by)}{a.how && ` \u00B7 ${HOW[a.how]}`}{a.clause && ` \u00B7 ${a.clause}`}</span>
+                    {a === live && <em>Now</em>}
+                  </span>
+                  <span className={s.wAmText}>{a.text}</span>
+                </li>
+              ))}</ol>
+            : <p className={s.wNone}>No amendments waiting</p>}
+        </section>
+      )}
+      {on.includes("amendAdd") && show.amend && (
+        <div className={`${s.wForm} ${s.wWide}`}><AmendmentForm c={c} act={act} idp="w-am" /></div>
       )}
       {on.includes("attend") && opened && (
         <section className={`panel ${s.widget}`} aria-labelledby="w-att">
@@ -121,16 +144,8 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
           </dl>
         </section>
       )}
-      {on.includes("jump") && (
-        <nav className={`panel ${s.widget}`} aria-labelledby="w-jump">
-          <h2 id="w-jump" className={s.wTitle}>Jump To</h2>
-          <ul className={s.wJump}>
-            {jumps.map((j) => <li key={j.id}><button type="button" onClick={() => go(j.id)}><span>{j.label}</span>{!!j.n && <b className="num">{j.n}</b>}</button></li>)}
-          </ul>
-        </nav>
-      )}
       <div className={s.wEdit}>
-        <button type="button" className="button secondary sm" aria-expanded={edit} aria-controls="w-pick" onClick={() => setEdit((v) => !v)}>{edit ? "Done" : "Customise"}</button>
+        <button type="button" className="button secondary block" aria-expanded={edit} aria-controls="w-pick" onClick={() => setEdit((v) => !v)}>{edit ? "Done" : "Customise"}</button>
         {edit && (
           <fieldset id="w-pick" className={s.wPick}>
             <legend className="sr-only">Show in this column</legend>

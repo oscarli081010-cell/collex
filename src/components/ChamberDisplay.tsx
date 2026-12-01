@@ -180,7 +180,9 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
   const text = (kicker ?? []).filter(Boolean).join(" · ");
   const rows = (lines ?? []).filter(Boolean);
   const big = name ?? heading;
-  const hk = k ?? (name ? (clock && !dominant ? fitBeside(name) : fitName(name)) : big ? fit(big, !clock && !children && !rows.length) : 1);
+  // A clock past five characters (a long overtime, +12:30) takes more of the row, so the name beside it steps down too.
+  const clockRoom = clock ? Math.max(0.6, 1 - 0.14 * Math.max(0, clock.text.length - 5)) : 1;
+  const hk = k ?? (name ? (clock && !dominant ? fitBeside(name) * clockRoom : fitName(name)) : big ? fit(big, !clock && !children && !rows.length) : 1);
   const floorK = hk;
   return (
     <>
@@ -310,11 +312,6 @@ export default function ChamberDisplay() {
 
   if (!mounted) return null; // the saved committee is only known in the browser
 
-  const open = c ? ch.rooms(c) : null;
-  const openNow = open ? (open.labels ?? [
-    open.negotiation && "Negotiation Chamber Open", open.notes && "Notepassing Open",
-    open.amendments && "Amendments Open", open.speakers && "Speakers’ List Open",
-  ]).filter((x): x is string => !!x).map(sentence).join(" · ") : "";
   // Two quiet icon buttons; the name appears on hover or focus.
   const fullLabel = full ? "Exit Full Screen" : "Full Screen";
   const tools = (
@@ -560,7 +557,7 @@ export default function ChamberDisplay() {
       <main id="top" className={d.main} data-kind={kind}>
         <div key={moment} className={d.moment}>{mid}</div>
       </main>
-      {((c && upNext.length > 0) || openNow || kBottom || (c?.showJoin && cloudId)) && <footer className={d.lower} data-dense={upNext.reduce((n, x) => n + ch.shortName(name(x.id)).length, 0) > 56 || undefined}>
+      {((c && upNext.length > 0) || kBottom || (c?.showJoin && cloudId)) && <footer className={d.lower} data-dense={upNext.reduce((n, x) => n + ch.shortName(name(x.id)).length, 0) > 56 || undefined}>
         <div className={d.next}>
           {c && upNext.length > 0 && (
             <>
@@ -570,7 +567,6 @@ export default function ChamberDisplay() {
           )}
         </div>
         <div className={d.end}>
-          {openNow && <span className={d.open} role="status">{openNow}</span>}
           {kBottom && <span className={d.caucLeft} role="timer"><span className={d.lowerLabel}>Caucus</span><b className="num">{kBottom}</b> left</span>}
           {c?.showJoin && cloudId && <JoinCode cid={cloudId} />}
         </div>

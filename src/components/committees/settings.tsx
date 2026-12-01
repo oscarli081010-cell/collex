@@ -13,7 +13,7 @@ import { CodeBoxes } from "../CodeInput";
 import CoverFrame from "../CoverFrame";
 import { Why } from "../RoomChair";
 import { type OfflineState } from "../Offline";
-import { COPY, SOUND_KEY, soundOn, chime, type Act, Duration } from "./shared";
+import { COPY, SOUND_KEY, soundOn, chime, type Act, Duration, KEYHINTS } from "./shared";
 
 /* The given resolutions: set when the committee is made, and here they can be added or renamed until they are debated. */
 export function Resolutions({ c, act }: { c: Chamber; act: Act }) {
@@ -60,12 +60,23 @@ export function Shortcuts() {
     ["Y", "Yield to the chair"],
     ["Ctrl or \u2318 Z", "Back one step (only your own)"],
   ];
+  // Whether the keys show beside the stage's buttons, in this browser. The console reads the same setting when it opens.
+  const [hints, setHints] = useState(() => typeof document === "undefined" || document.documentElement.dataset.keyhints !== "off");
+  const flip = (on: boolean) => {
+    setHints(on);
+    if (on) delete document.documentElement.dataset.keyhints; else document.documentElement.dataset.keyhints = "off";
+    try { if (on) localStorage.removeItem(KEYHINTS); else localStorage.setItem(KEYHINTS, "off"); } catch { /* kept for this visit only */ }
+  };
   return (
     <section className={`panel ${s.share}`} aria-labelledby="st-keys">
       <h2 id="st-keys" className={s.h2}>Keyboard Shortcuts</h2>
       <dl className={s.keys}>
         {rows.map(([k, what]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></div>)}
       </dl>
+      <label className="check">
+        <input type="checkbox" checked={hints} onChange={(e) => flip(e.target.checked)} />
+        <span>Show the Keys on the Buttons</span>
+      </label>
     </section>
   );
 }
@@ -300,48 +311,50 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
     </section>
   );
 
-  return (
+  if (!cloudId) return (
     <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
-      <h2 id="st-share" className={s.h2}>{cloudId ? "People" : "Share"}</h2>
-      {!cloudId ? (
-        <>
-          <p className="muted">Share this committee to give other chairs a join code, or add them by the email on their Collex account.</p>
-          {signedIn
-            ? <Why why={busy && "Sharing…"}><button type="button" className="button block" onClick={share} disabled={busy}>Share This Committee</button></Why>
-            : <Link href="/login" className="button block">Log in to Share</Link>}
-        </>
-      ) : (
-        <>
-          <ul className={s.people}>
-            {(team ?? []).map((m) => {
-              const r = m.role ?? (m.is_owner ? "owner" : "chair");
-              const who = m.name || m.email;
-              return (
-                <li key={m.user_id}>
-                  <span className={s.avatar} data-role={r} aria-hidden="true">{Array.from(who.trim())[0]?.toUpperCase() ?? "?"}</span>
-                  <span className={s.person}>
-                    <span className={s.whoName}>{who}{m.user_id === meId && <span className={s.youTag}> (you)</span>}</span>
-                    <span className={s.whoNote}>{ROLE_NOTE[r]}</span>
-                  </span>
-                  <span className={`badge${r === "admin" ? " accent" : ""}`} title={r === "admin" ? "A Collex admin. Can do everything the owner can, and doesn't take one of the 10 places." : undefined}>{ROLE[r]}</span>
-                  {/* An admin leaves on their own, from the Admin page or with Leave; nobody else removes them. */}
-                  {manage && r === "chair" ? <IconButton label={`Remove ${who}`} icon={ICONS.close} danger onClick={() => drop(m.user_id)} /> : manage ? <span className={s.peopleGap} aria-hidden="true" /> : null}
-                </li>
-              );
-            })}
-          </ul>
-          {/* Adding someone sits under the people it adds to. */}
-          <div className={s.addPerson}>
-            <label htmlFor="ch-inv" className={s.addPersonLabel}>Add by Email</label>
-            {manage ? (
-              <form className={s.addRow2} onSubmit={add}>
-                <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email on their Collex account" maxLength={254} />
-                <Why why={busy ? "Saving…" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={busy || !email.trim()}>Add</button></Why>
-              </form>
-            ) : <p className={s.shareNote}>Only the person who shared it can add people.</p>}
-          </div>
-        </>
-      )}
+      <h2 id="st-share" className={s.h2}>Share</h2>
+      <p className="muted">Share this committee to give other chairs a join code, or add them by the email on their Collex account.</p>
+      {signedIn
+        ? <Why why={busy && "Sharing…"}><button type="button" className="button block" onClick={share} disabled={busy}>Share This Committee</button></Why>
+        : <Link href="/login" className="button block">Log in to Share</Link>}
     </section>
+  );
+
+  // The people with the committee, and adding someone, each in a box of its own.
+  return (
+    <>
+      <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
+        <h2 id="st-share" className={s.h2}>People</h2>
+      <ul className={s.people}>
+        {(team ?? []).map((m) => {
+          const r = m.role ?? (m.is_owner ? "owner" : "chair");
+          const who = m.name || m.email;
+          return (
+            <li key={m.user_id}>
+              <span className={s.avatar} data-role={r} aria-hidden="true">{Array.from(who.trim())[0]?.toUpperCase() ?? "?"}</span>
+              <span className={s.person}>
+                <span className={s.whoName}>{who}{m.user_id === meId && <span className={s.youTag}> (you)</span>}</span>
+                <span className={s.whoNote}>{ROLE_NOTE[r]}</span>
+              </span>
+              <span className={`badge${r === "admin" ? " accent" : ""}`} title={r === "admin" ? "A Collex admin. Can do everything the owner can, and doesn't take one of the 10 places." : undefined}>{ROLE[r]}</span>
+              {/* An admin leaves on their own, from the Admin page or with Leave; nobody else removes them. */}
+              {manage && r === "chair" ? <IconButton label={`Remove ${who}`} icon={ICONS.close} danger onClick={() => drop(m.user_id)} /> : manage ? <span className={s.peopleGap} aria-hidden="true" /> : null}
+            </li>
+          );
+        })}
+      </ul>
+      </section>
+      <section className={`panel ${s.share}`} aria-labelledby="ch-inv-h">
+        <h2 id="ch-inv-h" className={s.h2}>Add by Email</h2>
+        {manage ? (
+          <form className={s.addRow2} onSubmit={add}>
+            <label htmlFor="ch-inv" className="sr-only">Email on their Collex account</label>
+            <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email on their Collex account" maxLength={254} />
+            <Why why={busy ? "Saving…" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={busy || !email.trim()}>Add</button></Why>
+          </form>
+        ) : <p className={s.shareNote}>Only the person who shared it can add people.</p>}
+      </section>
+    </>
   );
 }

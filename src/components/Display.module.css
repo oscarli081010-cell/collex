@@ -60,6 +60,8 @@
 .tools :global(.button.iconbtn) { width: clamp(36px, calc(var(--u) * 3.2), 150px); height: clamp(36px, calc(var(--u) * 3.2), 150px); color: var(--on-bar-muted); }
 .tools :global(.button.iconbtn) svg { width: 50%; height: 50%; }
 .tools :global(.button.iconbtn):hover, .tools :global(.button.iconbtn):focus-visible { background: var(--on-bar-soft); color: var(--on-bar); }
+/* A hairline between the time and the tools, as there is between the tools and the mark. */
+.where + .tools::before { content: ""; align-self: center; width: 1px; height: 1.1em; margin-right: calc(0.9em - var(--u) * 0.3); background: var(--on-bar-line); }
 .brand { flex: none; display: inline-flex; align-items: center; color: var(--on-bar); }
 .brand svg { width: clamp(20px, calc(var(--u) * 2.6), 120px); height: auto; }
 /* A hairline after the controls, then the mark alone at the far right. */
@@ -222,7 +224,7 @@
 .welcomeTo, .welcomeTopic { font-size: clamp(18px, calc(var(--u) * 3.6), 170px); line-height: 1.3; color: var(--muted); max-width: 40em; }
 .main[data-kind="welcome"] .moment { gap: calc(var(--u) * 1.2); }
 
-/* ---------- Bottom strip: who is next at the left; what is open, a caucus's time and the join code at the right ---------- */
+/* ---------- Bottom strip: who is next at the left; a caucus's time and the join code at the right ---------- */
 .lower {
   display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 1.6) calc(var(--u) * 3); flex-wrap: wrap;
   padding-block: calc(var(--u) * 1.3) calc(var(--u) * 1.5); border-top: 1px solid var(--line);
@@ -239,7 +241,6 @@
 .next li :global(.flag) { width: auto; height: 0.78em; margin: 0; }
 .nextName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .end { display: flex; align-items: flex-end; gap: calc(var(--u) * 1.4) calc(var(--u) * 3); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
-.open { font-size: clamp(14px, calc(var(--u) * 2), 100px); color: var(--muted); text-align: right; }
 .caucLeft { display: inline-flex; align-items: baseline; gap: 0.4em; white-space: nowrap; color: var(--muted); }
 .caucLeft b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 

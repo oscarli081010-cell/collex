@@ -53,6 +53,9 @@ export function chime(force = false) {
   } catch { /* no sound on this device */ }
 }
 export const SIDE: Record<Side, string> = { for: "In Favour", against: "Against" };
+/** The key that does what this button does (Space, N, E, Y), shown beside its words. Screen readers get it from aria-keyshortcuts. */
+export const KEYHINTS = "collex:console-keys"; // "off" hides the keys beside the stage's buttons
+export const Kbd = ({ k }: { k: string }) => <kbd className={s.kbd} aria-hidden="true">{k}</kbd>;
 export type Act = (fn: (x: Chamber) => Chamber, track?: boolean) => Promise<boolean> | void;
 // Who this chair is, and the console's toast, for Back: a chair's Back only takes back their own step.
 export const BackCtx = createContext<{ me: () => string | undefined; say: (t: string) => void }>({ me: () => undefined, say: () => {} });
@@ -254,7 +257,7 @@ export function NoteBox({ c, act, who, id, kind = "private", label, hint, rows =
   const max = feedback ? ch.FEEDBACK_MAX : Math.max(ch.noteLimit(c), value.length);
   return (
     <div className={`field ${s.noteBox}`}>
-      <label htmlFor={id}>{label ?? (feedback ? "Feedback for the Delegate" : `Private Notes on ${ch.nameOf(c, who)}`)}<span className={s.noteSaved} role="status">{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : ""}</span></label>
+      <label htmlFor={id}>{label ?? (feedback ? "Feedback for the Delegate" : `Notes on ${ch.nameOf(c, who)}`)}<span className={s.noteSaved} role="status">{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : ""}</span></label>
       <textarea id={id} className="control" rows={rows} value={text} maxLength={max} placeholder={feedback ? "What they did well, and what to work on" : "What stood out"}
         onChange={(e) => { unsent.current = e.target.value; setText(e.target.value); setSaved("saving"); }}
         onBlur={flush} />

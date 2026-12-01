@@ -8,7 +8,6 @@ import s from "../Chambers.module.css";
 import Select from "../Select";
 import Flag from "../Flag";
 import { Why } from "../RoomChair";
-import SearchBox from "../SearchBox";
 import { Placard } from "../Drawings";
 import board from "../board.module.css";
 import { SWAP, uid, SIDE, type Act, Seg, SideSwitch, CardSide } from "./shared";
@@ -50,39 +49,9 @@ const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ([
    side from whoever spoke last), so the first state added is not always the first called; the numbers show it. */
 export function Lists({ c, act }: { c: Chamber; act: Act }) {
   const next = ch.nextCandidate(c);
-  const place = new Map(ch.speakingOrder(c).map((x, i) => [x.id, i + 1])); // when each will be called, across both sides
-  const col = (k: Side) => c.debate.list.filter((x) => x.side === k);
-  const plain = !ch.sided(c); // the general list and a moderated caucus are one list of states
+  const order = ch.speakingOrder(c); // one list, in the order the states will be called (the sides take turns)
+  const plain = !ch.sided(c); // the general list and a moderated caucus have no sides
   const heading = listHeading(c);
-
-  const lists = (
-    <>
-      <div className={s.sides} data-plain={plain || undefined}>
-        {(plain ? (["for"] as const) : (["for", "against"] as const)).map((k) => (
-          <div key={k} className={s.sideCol}>
-            {!plain && <div className={s.sideHead}><span className={s.chip} data-side={k}>{SIDE[k]}</span><span className="badge">{col(k).length}</span></div>}
-            {(plain ? c.debate.list : col(k)).length ? (
-              <ol className={s.queue}>
-                {(plain ? c.debate.list : col(k)).map((x) => (
-                  <li key={x.id} data-next={next?.id === x.id}>
-                    <span className={s.qPlace} title={`Called ${ordinal(place.get(x.id) ?? 0)}`}><span className="sr-only">Called </span>{place.get(x.id)}</span>
-                    <span className={s.qname}><Flag name={ch.nameOf(c, x.id)} />{ch.nameOf(c, x.id)}</span>
-                    {plain && x.stance && <span className={s.chip} data-side={x.side}>{SIDE[x.side]}</span>}
-                    <span className={s.rowBtns}>
-                      <IconButton label={`Move ${ch.nameOf(c, x.id)} up`} icon={ICONS.up} onClick={() => act((y) => ch.shiftList(y, x.id, -1))} />
-                      <IconButton label={`Move ${ch.nameOf(c, x.id)} down`} icon={ICONS.down} onClick={() => act((y) => ch.shiftList(y, x.id, 1))} />
-                      {!plain && <IconButton label={`${ch.nameOf(c, x.id)} changes side`} icon={SWAP} onClick={() => act((y) => ch.switchSide(y, x.id))} />}
-                      <IconButton label={`Remove ${ch.nameOf(c, x.id)}`} icon={ICONS.close} onClick={() => act((y) => ch.removeFromList(y, x.id))} />
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : <p className={s.empty}>No one yet.</p>}
-          </div>
-        ))}
-      </div>
-    </>
-  );
 
   // The way to add a state on the left, the list on the right, like the amendments, in every procedure.
   return (
@@ -96,9 +65,25 @@ export function Lists({ c, act }: { c: Chamber; act: Act }) {
       <section className={`panel ${s.list}`} aria-labelledby="ch-list">
         <div className={s.head}>
           <h2 id="ch-list" className={s.h2}>{heading}</h2>
-          <span className="badge">{c.debate.list.length}</span>
+          <span className="badge">{order.length}</span>
         </div>
-        {lists}
+        {order.length ? (
+          <ol className={s.queue}>
+            {order.map((x, i) => (
+              <li key={x.id} data-next={next?.id === x.id}>
+                <span className={s.qPlace} title={`Called ${ordinal(i + 1)}`}><span className="sr-only">Called </span>{i + 1}</span>
+                <span className={s.qname}><Flag name={ch.nameOf(c, x.id)} />{ch.nameOf(c, x.id)}</span>
+                {(!plain || x.stance) && <span className={s.chip} data-side={x.side}>{SIDE[x.side]}</span>}
+                <span className={s.rowBtns}>
+                  <IconButton label={`Move ${ch.nameOf(c, x.id)} up`} icon={ICONS.up} onClick={() => act((y) => ch.shiftList(y, x.id, -1))} />
+                  <IconButton label={`Move ${ch.nameOf(c, x.id)} down`} icon={ICONS.down} onClick={() => act((y) => ch.shiftList(y, x.id, 1))} />
+                  {!plain && <IconButton label={`${ch.nameOf(c, x.id)} changes side`} icon={SWAP} onClick={() => act((y) => ch.switchSide(y, x.id))} />}
+                  <IconButton label={`Remove ${ch.nameOf(c, x.id)}`} icon={ICONS.close} onClick={() => act((y) => ch.removeFromList(y, x.id))} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : <p className={s.empty}>No one yet.</p>}
       </section>
     </div>
   );
@@ -142,7 +127,9 @@ function Signers({ c, a }: { c: Chamber; a: ch.Amendment }) {
   );
 }
 
-export function AmendmentForm({ c, act }: { c: Chamber; act: Act }) {
+/* Handing in an amendment. Signatories are found by name: type a few letters and pick the state (Enter takes the first
+   match), and each one picked shows as a tag that can be taken off. `idp` keeps the ids apart where the form shows twice. */
+export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; idp?: string }) {
   const [by, setBy] = useState("");
   const [clause, setClause] = useState("");
   const [text, setText] = useState("");
@@ -150,7 +137,7 @@ export function AmendmentForm({ c, act }: { c: Chamber; act: Act }) {
   const [second, setSecond] = useState("");
   const [consensus, setConsensus] = useState(false);
   const [how, setHow] = useState<ch.AmendHow>("amend");
-  const [find, setFind] = useState(""); // narrows the states to tick as signatories
+  const [find, setFind] = useState(""); // the name being searched for, to add as a signatory
   const t = c.tr;
   // Trinity: a proposer, a seconder if there is one, and as many sponsors as possible. A clause already amended needs full consensus.
   const signed = new Set([by, second, ...backers].filter(Boolean)).size;
@@ -159,30 +146,32 @@ export function AmendmentForm({ c, act }: { c: Chamber; act: Act }) {
   const why = ready ? null : !by ? "Choose the state it's from" : !text.trim() ? "Describe the amendment" : "Confirm full consensus for this clause";
   const free = c.delegates.filter((d) => !ch.observing(c, d.id));
   const q = fold(find);
-  const signable = free.filter((d) => d.id !== by && d.id !== second && (!q || fold(d.name).includes(q)));
+  const found = q ? free.filter((d) => d.id !== by && d.id !== second && !backers.includes(d.id) && fold(d.name).includes(q)).slice(0, 6) : [];
+  const sign = (id: string) => { setBackers((b) => (b.includes(id) ? b : [...b, id])); setFind(""); };
+  const noun = t ? "Co-sponsors" : "Signatories";
   return (
-    <section className={`panel ${s.list}`} aria-labelledby="ch-am-add">
+    <section className={`panel ${s.list}`} aria-labelledby={`${idp}-h`}>
       <div className={s.head}>
-        <h2 id="ch-am-add" className={s.h2}>Add an Amendment</h2>
+        <h2 id={`${idp}-h`} className={s.h2}>Add an Amendment</h2>
       </div>
       <form className={s.panelBody} onSubmit={(e) => { e.preventDefault(); if (!ready) return; act((x) => ch.submitAmendment(x, uid(), by, clause, text, backers, t ? second || null : null, consensus, how)); setText(""); setClause(""); setBackers([]); setSecond(""); setConsensus(false); setFind(""); }}>
         <div className={s.two}>
           <div className="field">
-            <label htmlFor="am-by" className="sr-only">Amendment from</label>
-            <Select id="am-by" className="control" value={by} onChange={(e) => { setBy(e.target.value); setBackers((b) => b.filter((x) => x !== e.target.value)); if (second === e.target.value) setSecond(""); }}>
+            <label htmlFor={`${idp}-by`} className="sr-only">Amendment from</label>
+            <Select id={`${idp}-by`} className="control" value={by} onChange={(e) => { setBy(e.target.value); setBackers((b) => b.filter((x) => x !== e.target.value)); if (second === e.target.value) setSecond(""); }}>
               <option value="">From which state?</option>
               {free.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Select>
           </div>
           <div className="field">
-            <label htmlFor="am-cl" className="sr-only">Clause</label>
-            <input id="am-cl" className="control" value={clause} onChange={(e) => setClause(e.target.value)} placeholder="E.g., Operative Clause 1" maxLength={40} />
+            <label htmlFor={`${idp}-cl`} className="sr-only">Clause</label>
+            <input id={`${idp}-cl`} className="control" value={clause} onChange={(e) => setClause(e.target.value)} placeholder="E.g., Operative Clause 1" maxLength={40} />
           </div>
         </div>
         {t && (
           <div className="field">
-            <label htmlFor="am-sec" className="sr-only">Seconder</label>
-            <Select id="am-sec" className="control" value={second} onChange={(e) => { setSecond(e.target.value); setBackers((b) => b.filter((x) => x !== e.target.value)); }}>
+            <label htmlFor={`${idp}-sec`} className="sr-only">Seconder</label>
+            <Select id={`${idp}-sec`} className="control" value={second} onChange={(e) => { setSecond(e.target.value); setBackers((b) => b.filter((x) => x !== e.target.value)); }}>
               <option value="">Seconder (optional)</option>
               {free.filter((d) => d.id !== by).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Select>
@@ -190,25 +179,31 @@ export function AmendmentForm({ c, act }: { c: Chamber; act: Act }) {
         )}
         <Seg label="What It Does to the Clause" value={how} onPick={setHow} items={[{ id: "amend", label: "Amend" }, { id: "strike", label: "Strike" }, { id: "add", label: "Add" }]} />
         <div className="field">
-          <label htmlFor="am-tx" className="sr-only">Description</label>
-          <textarea id="am-tx" className="control" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} placeholder="Description" />
+          <label htmlFor={`${idp}-tx`} className="sr-only">Description</label>
+          <textarea id={`${idp}-tx`} className="control" rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={600} placeholder="Description" />
         </div>
-        <fieldset className={s.procedure}>
-          <legend>{t ? "Co-sponsors" : "Signatories"}</legend>
-          {/* Enter in the search only searches: it doesn't send the amendment. */}
-          <div onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}>
-            <SearchBox label={t ? "Search the co-sponsors" : "Search the signatories"} placeholder="Search states" value={find} onChange={setFind} />
-          </div>
-          <div className={s.backers}>
-            {signable.length === 0 && <p className={s.empty}>No states match.</p>}
-            {signable.map((d) => (
-              <label key={d.id} className={s.check}>
-                <input type="checkbox" checked={backers.includes(d.id)} onChange={(e) => setBackers((b) => (e.target.checked ? [...b, d.id] : b.filter((x) => x !== d.id)))} />
-                {d.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div className={`field ${s.signField}`}>
+          <label htmlFor={`${idp}-sig`}>{noun}{backers.length > 0 && <span className={s.signCount}>{backers.length}</span>}</label>
+          <input id={`${idp}-sig`} className="control" type="search" value={find} autoComplete="off" placeholder="Search for a state to add"
+            aria-controls={`${idp}-sig-list`} aria-describedby={`${idp}-sig-hint`}
+            onChange={(e) => setFind(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (found[0]) sign(found[0].id); } else if (e.key === "Escape") setFind(""); }} />
+          <span id={`${idp}-sig-hint`} className="sr-only">Enter adds the first match</span>
+          {q && (
+            <ul id={`${idp}-sig-list`} className={s.signFound} aria-label="Matching states">
+              {found.length
+                ? found.map((d) => <li key={d.id}><button type="button" onClick={() => sign(d.id)}><Flag name={d.name} />{d.name}<span aria-hidden="true">Add</span></button></li>)
+                : <li className={s.signNone}>No state by that name</li>}
+            </ul>
+          )}
+          {backers.length > 0 && (
+            <ul className={s.signed} aria-label={noun}>
+              {backers.map((id) => (
+                <li key={id}><Flag name={name0(c, id)} />{name0(c, id)}<button type="button" aria-label={`Take off ${name0(c, id)}`} onClick={() => setBackers((b) => b.filter((x) => x !== id))}>{"\u00D7"}</button></li>
+              ))}
+            </ul>
+          )}
+        </div>
         {t && <SignMeter have={signed} of={ch.present(c) || c.delegates.length} />}
         {again && (
           <label className={s.check}><input type="checkbox" checked={consensus} onChange={(e) => setConsensus(e.target.checked)} />This clause was already amended: full consensus, no votes against and no abstentions</label>
@@ -218,6 +213,7 @@ export function AmendmentForm({ c, act }: { c: Chamber; act: Act }) {
     </section>
   );
 }
+const name0 = (c: Chamber, id: string) => ch.nameOf(c, id);
 
 /* Standard and Custom: an amendment to the amendment being debated. One at a time, and none to that one. */
 export function SubAmend({ c, act, parent }: { c: Chamber; act: Act; parent: ch.Amendment }) {
