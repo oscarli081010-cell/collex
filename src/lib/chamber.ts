@@ -164,6 +164,8 @@ export type Chamber = {
   log: Entry[];
   /** Only a Trinity Grammar MUN committee has this. */
   tr: Trin | null;
+  /** Evatt: the chair's words for the room during a caucus (a Trinity or Standard caucus keeps its own, on `tr.cauc`). */
+  cnote?: string;
   /** The committee as it stood before each of the chair's last few actions, newest last: what Back returns to. */
   hist?: Chamber[];
   /** The times the chair has set for each kind of speech, in seconds; any not set keep the procedure's own. */
@@ -509,6 +511,23 @@ export function goBack(c: Chamber, at: number, by?: string): Chamber {
   }, "Went back one step");
 }
 
+/** Redo: the committee as it stood before Back, put back. `saved` is that committee and `key` says where Back left it
+    (redoKey of the committee Back returned): if anything has happened since, the key no longer matches and nothing is
+    redone. Clocks come back stopped, as Back leaves them; the marks, photo and join code in place now are kept. */
+export const redoKey = (c: Chamber) => `${c.hist?.length ?? 0}|${c.log[c.log.length - 1]?.at ?? 0}|${c.log[c.log.length - 1]?.text ?? ""}`;
+export function goForward(c: Chamber, saved: Chamber, key: string, at: number): Chamber {
+  if (redoKey(c) !== key) return c;
+  const stop = (t: Timer | null) => (t && t.endsAt !== null ? { ...t, endsAt: null, left: remaining(t, at) } : t);
+  const tr = saved.tr?.cauc ? { ...saved.tr, cauc: { ...saved.tr.cauc, clock: stop(saved.tr.cauc.clock) } } : saved.tr;
+  const { scores: _scores, showJoin: _showJoin, chime: _chime, ...base } = saved;
+  // No line of its own in the minutes: they read as they did before Back, so a second Redo still finds its place.
+  return {
+    ...base, tr, timer: stop(saved.timer), ...(saved.reply ? { reply: { ...saved.reply, timer: stop(saved.reply.timer)! } } : {}),
+    background: c.background, backgroundStrength: c.backgroundStrength, ...(c.backgroundAt ? { backgroundAt: c.backgroundAt } : {}),
+    ...(c.scores ? { scores: c.scores } : {}), ...(c.showJoin ? { showJoin: true } : {}), ...(c.chime ? { chime: c.chime } : {}),
+  };
+}
+
 /** Whether a save the database refused will never succeed however often it is sent: the committee broke a rule of the
     database (too big, a bad shape) rather than the network or the login failing. A lost connection, a server that is
     busy or down, or a login that has run out (401, PGRST301) are worth trying again; so is a clash with another save. */
@@ -731,7 +750,14 @@ export function callAmender(c: Chamber, secs?: number): Chamber {
   return start(c, a.by, "for", "amender", secs ?? (c.tr?.cauc?.kind === "amend" ? c.tr.cauc.per : timeOf(c, "amender")));
 }
 /** Anyone, on the side the chair names, for the time the chair allots. */
+/** Calling a speaker takes down any message the chair put up while the floor was empty. */
 export function callSpeaker(c: Chamber, who: string, side: Side, secs?: number): Chamber {
+  const n = callSpeakerNow(c, who, side, secs);
+  if (n === c || !n.cnote) return n;
+  const { cnote: _note, ...rest } = n;
+  return rest;
+}
+function callSpeakerNow(c: Chamber, who: string, side: Side, secs?: number): Chamber {
   if (c.speech || !has(c, who) || observing(c, who)) return c;
   const t = c.tr;
   if (t) {
@@ -863,7 +889,8 @@ function finish(c: Chamber): Chamber {
 
 function enterCaucus(c: Chamber, secs: number, after: Step, label: string, kind: Caucus["kind"] = "unmod"): Chamber {
   const tr = c.tr ? { ...c.tr, cauc: { kind, topic: label, per: 0, total: secs, ext: 0, clock: null } } : c.tr;
-  return note({ ...c, tr, step: "caucus", after, timer: timerFor(label, secs) }, `${label}: ${clock(secs * 1000)}`);
+  const { cnote: _note, ...rest } = c; // a new caucus starts without the last one's note
+  return note({ ...rest, tr, step: "caucus", after, timer: timerFor(label, secs) }, `${label}: ${clock(secs * 1000)}`);
 }
 // The debate on a resolution starts with a caucus: Evatt's is the chair's to set; Trinity's is 5 minutes.
 const openingCaucus = (c: Chamber) => {
@@ -899,7 +926,8 @@ export function endCaucus(c: Chamber): Chamber {
   // Only a moderated caucus sets the committee's list aside (callMod). Any other caucus leaves `saved` alone: during an
   // amendment it holds the resolution's own speakers' list, which must come back when the amendment is done.
   const mod = t?.cauc?.kind === "mod";
-  return note({ ...c, step: c.after ?? "floor", after: null, timer: null, ...(t ? (mod ? { debate: t.saved ?? c.debate, tr: { ...t, cauc: null, saved: null } } : { tr: { ...t, cauc: null } }) : {}) }, "Caucus ended");
+  const { cnote: _note, ...rest } = c;
+  return note({ ...rest, step: c.after ?? "floor", after: null, timer: null, ...(t ? (mod ? { debate: t.saved ?? c.debate, tr: { ...t, cauc: null, saved: null } } : { tr: { ...t, cauc: null } }) : {}) }, "Caucus ended");
 }
 
 /* Amendments */
@@ -998,7 +1026,13 @@ export function amendVote(c: Chamber, id: string): Chamber {
 }
 export function tally(c: Chamber, which: "yes" | "no" | "abstain", by: 1 | -1): Chamber {
   if (!c.poll) return c;
+  // No more votes than states present: once every one of them is counted, another can't be added.
+  if (by > 0 && c.poll.yes + c.poll.no + c.poll.abstain >= present(c)) return c;
   return { ...c, poll: { ...c.poll, [which]: Math.min(c.delegates.length, Math.max(0, c.poll[which] + by)) } };
+}
+/** The chair moves on from an amendment's result: it leaves the stage and the display, back to the speakers' list. */
+export function clearResult(c: Chamber): Chamber {
+  return c.result && !c.poll ? note({ ...c, result: null }, "Back to the speakers' list") : c;
 }
 /** Take the vote in hand by roll call (or go back to counting placards). The counts follow the answers. */
 export function pollByRoll(c: Chamber, on: boolean): Chamber {
@@ -1681,12 +1715,22 @@ export function startCauc(c: Chamber, at: number): Chamber {
 }
 /** The chair's note for the room during an unmoderated caucus (what to work on, where to be back by). Empty clears it. */
 export const CAUCUS_NOTE_MAX = 200;
+/** Whether the caucus under way takes a note for the room: any caucus without speakers, under every procedure. */
+/** The floor with no one to call: no speech, reply, vote or result on it, and no one on the speakers' list. The chair can
+ *  put a message up for the room here too, as in a caucus. */
+export const floorIdle = (c: Chamber) => (c.step === "floor" || c.step === "general") && !c.speech && !c.reply && !c.poll && !c.result && !c.explain && !nextCandidate(c);
+export const takesCaucusNote = (c: Chamber) => (c.step === "caucus" && (c.tr ? c.tr.cauc?.kind === "unmod" || c.tr.cauc?.kind === "final" : true)) || floorIdle(c);
+/** The message for the room on the caucus under way or the idle floor, if there is one. */
+export const caucusNote = (c: Chamber): string => (c.step === "caucus" && c.tr ? (typeof c.tr.cauc?.note === "string" ? c.tr.cauc.note : "")
+  : (c.step === "caucus" || floorIdle(c)) && typeof c.cnote === "string" ? c.cnote : "");
 export function setCaucusNote(c: Chamber, text: string): Chamber {
-  const k = c.tr?.cauc;
-  if (c.step !== "caucus" || !k || (k.kind !== "unmod" && k.kind !== "final")) return c;
+  if (!takesCaucusNote(c)) return c;
   const note = text.slice(0, CAUCUS_NOTE_MAX);
-  if ((k.note ?? "") === note) return c;
-  return { ...c, tr: { ...c.tr!, cauc: { ...k, note: note || undefined } } };
+  if (caucusNote(c) === note) return c;
+  const k = c.step === "caucus" ? c.tr?.cauc : null;
+  if (k) return { ...c, tr: { ...c.tr!, cauc: { ...k, note: note || undefined } } };
+  const { cnote: _note, ...rest } = c;
+  return note ? { ...rest, cnote: note } : rest;
 }
 export function pauseCauc(c: Chamber, at: number): Chamber {
   const k = clockOf(c);

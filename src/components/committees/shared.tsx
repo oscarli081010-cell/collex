@@ -60,12 +60,30 @@ export const KEYHINTS = "collex:console-keys"; // "off" hides the keys beside th
 export const Kbd = ({ k }: { k: string }) => <kbd className={s.kbd} aria-hidden="true">{k}</kbd>;
 export type Act = (fn: (x: Chamber) => Chamber, track?: boolean) => Promise<boolean> | void;
 // Who this chair is, and the console's toast, for Back: a chair's Back only takes back their own step.
-export const BackCtx = createContext<{ me: () => string | undefined; say: (t: string) => void }>({ me: () => undefined, say: () => {} });
+// Redo: each Back keeps the committee as it stood before it, with where Back left it, until something else happens.
+export type Redo = { saved: Chamber; key: string };
+export const BackCtx = createContext<{ me: () => string | undefined; say: (t: string) => void; redo: { current: Redo[] } }>({ me: () => undefined, say: () => {}, redo: { current: [] } });
+/** Back one step, kept for Redo. */
+export const backAct = (act: Act, me: () => string | undefined, redo: { current: Redo[] }) => act((x) => {
+  const y = ch.goBack(x, ch.now(), me());
+  if (y !== x) { const key = ch.redoKey(y); redo.current = [...redo.current.filter((r) => r.key !== key).slice(-49), { saved: x, key }]; }
+  return y;
+}, false);
+/** The step Redo would put back, if nothing has happened since Back. */
+export const redoFor = (c: Chamber, redo: { current: Redo[] }) => { const k = ch.redoKey(c); return redo.current.find((r) => r.key === k) ?? null; };
+export const forwardAct = (act: Act, redo: { current: Redo[] }) => act((x) => {
+  const r = redoFor(x, redo);
+  if (!r) return x;
+  redo.current = redo.current.filter((q) => q !== r);
+  return ch.goForward(x, r.saved, r.key, ch.now());
+}, false);
+const FWD = svg(<path d="M9.5 3l4 4-4 4M13.5 7H6a3.5 3.5 0 000 7h3" />);
 
 // A length of time as minutes and seconds. `value` is the total in seconds; `onChange` hears the total (null when both
 // boxes are empty) and whether it is allowed. The boxes only follow `value` when it changes from outside.
-export function Duration({ id, label, value, onChange, min, max, optional }: {
+export function Duration({ id, label, value, onChange, min, max, optional, presets }: {
   id: string; label: string; value: number | null; onChange: (secs: number | null, ok: boolean) => void; min: number; max: number; optional?: boolean;
+  /** Lengths offered as one-press buttons under the boxes, in seconds. */ presets?: number[];
 }) {
   const split = (v: number | null) => (v === null ? ["", ""] : [String(Math.floor(v / 60)), String(v % 60)]);
   const [m, setM] = useState(split(value)[0]);
@@ -96,25 +114,41 @@ export function Duration({ id, label, value, onChange, min, max, optional }: {
           onChange={(e) => { setSec(e.target.value); report(m, e.target.value); }} />
         <span aria-hidden="true">sec</span>
       </div>
+      {presets && (
+        <div className={s.durPresets} data-nokey>
+          {presets.filter((p) => p >= min && p <= max).map((p) => (
+            <button key={p} type="button" aria-pressed={t === p} onClick={() => { const [a, b] = split(p); setM(a); setSec(b); report(a, b); }}>
+              {p % 60 ? ch.clock(p * 1000) : `${p / 60} min`}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 /* One step back: the last thing the chair did is undone. It lives in the panel it acts on, as an arrow. */
 export function Undo({ c, act }: { c: Chamber; act: Act }) {
-  const { me, say } = useContext(BackCtx);
+  const { me, say, redo } = useContext(BackCtx);
   const can = ch.canGoBack(c);
   const what = ch.backWhat(c);
   const others = can && ch.backIsOthers(c, me());
   const label = !can ? "Nothing to go back to yet" : others ? ch.BACK_OTHERS : what ? `Back: undo ${what}` : "Back one step";
+  const fwd = redoFor(c, redo);
+  const fwdWhat = fwd ? ch.backWhat(fwd.saved) : null;
   const back = async () => {
     // Another chair's step is never taken back (and if one arrives just before this click, goBack does nothing).
     if (ch.backIsOthers(c, me())) { say(ch.BACK_OTHERS); return; }
-    await act((x) => ch.goBack(x, ch.now(), me()), false);
+    await backAct(act, me, redo);
   };
   return (
-    <span className={`tip ${s.undo}`} data-tip={`${label} (Ctrl or ⌘ Z)`} data-tip-align="start">
-      <button type="button" className="button secondary" aria-keyshortcuts="Control+Z Meta+Z" disabled={!can} onClick={() => void back()}>{BACK}<span>Undo</span></button>
+    <span className={s.undoPair}>
+      <span className={`tip ${s.undo}`} data-tip={`${label} (Ctrl or ⌘ Z)`} data-tip-align="start">
+        <button type="button" className="button secondary" aria-keyshortcuts="Control+Z Meta+Z" disabled={!can} onClick={() => void back()}>{BACK}<span>Undo</span></button>
+      </span>
+      <span className={`tip ${s.undo}`} data-tip={`${fwd ? (fwdWhat ? `Redo ${fwdWhat}` : "Redo the step undone") : "Nothing to redo"} (Ctrl or ⌘ Shift Z)`} data-tip-align="start">
+        <button type="button" className="button secondary" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z" disabled={!fwd} onClick={() => void forwardAct(act, redo)}><span>Redo</span>{FWD}</button>
+      </span>
     </span>
   );
 }
@@ -206,10 +240,10 @@ export function SideSwitch({ side, setSide }: { side: Side; setSide: (s: Side) =
 
 /* Figures, the same everywhere: a big number over its label, and a bar of how they split. */
 type Stat = { label: string; value: number; tone?: "ok" | "bad" | "warn" | "accent" | "none" };
-export function Stats({ items, bar, label }: { items: Stat[]; bar?: boolean; label: string }) {
+export function Stats({ items, bar, label, grid }: { items: Stat[]; bar?: boolean; label: string; grid?: boolean }) {
   const total = items.reduce((n, i) => n + i.value, 0);
   return (
-    <div className={s.statsBox}>
+    <div className={s.statsBox} data-grid={grid || undefined}>
       <ul className={s.stats} aria-label={label}>
         {items.map((i) => <li key={i.label} className={s.stat} data-tone={i.tone}><b className="num">{i.value}</b><span>{i.label}</span></li>)}
       </ul>
@@ -237,8 +271,8 @@ export const findsState = (name: string, q: string) => {
 
 /** A stage button that names a state in one go: press it, type a few letters, and pick (Enter takes the first match).
  *  Choosing calls `onPick` straight away, so there is no separate button to press afterwards. */
-export function PickState({ id, label, states, onPick, primary }: {
-  id: string; label: string; states: { id: string; name: string }[]; onPick: (id: string) => void; primary?: boolean;
+export function PickState({ id, label, states, onPick, primary, hint = "Type a state" }: {
+  id: string; label: string; states: { id: string; name: string }[]; onPick: (id: string) => void; primary?: boolean; hint?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -263,7 +297,7 @@ export function PickState({ id, label, states, onPick, primary }: {
       {open && (
         <div id={`${id}-pop`} className={s.pickPop} data-nokey>
           <input autoFocus className="control" role="combobox" aria-label={label} aria-expanded="true" aria-controls={`${id}-list`} aria-autocomplete="list"
-            aria-activedescendant={found[at] ? `${id}-o-${found[at].id}` : undefined} placeholder="Type a state" value={q}
+            aria-activedescendant={found[at] ? `${id}-o-${found[at].id}` : undefined} placeholder={hint} value={q}
             onChange={(e) => { setQ(e.target.value); setHi(0); }}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setHi(Math.min(at + 1, found.length - 1)); }

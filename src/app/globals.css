@@ -37,7 +37,12 @@
   --space-section: clamp(40px, 5vw, 64px);
   /* One rhythm for ruled sections: a heading to its rule, a rule to the first item, and each row's own room. */
   --title-gap: 20px; --rule-gap: 8px; --row-pad: 18px;
-  --radius: 4px; /* preview: square-ish corners; content is grouped by rules and fields, not rounded boxes */
+  /* Corners, one scale. A box inside another takes the outer radius less the gap between them (padding + border), never
+     more, so nested corners stay concentric: a 14px floating bar with 8px padding holds 6px buttons. */
+  --r-tile: 4px;   /* small tiles and boxes inside controls or cards, checkboxes */
+  --r-ctl: 6px;    /* buttons, fields, selects: anything you press or type in */
+  --radius: 8px;   /* cards and panels */
+  --r-float: 14px; /* floating bars and sheets with tight padding */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* The home page's dark navy band, also the site footer: deep navy with a lighter glow at the top. */
@@ -175,7 +180,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 42px; padding: 0 18px;
   background: var(--accent); color: var(--on-accent);
-  border: 1px solid var(--accent); border-radius: 6px;
+  border: 1px solid var(--accent); border-radius: var(--r-ctl);
   font-size: 14px; font-weight: 500; white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--duration-quick) var(--ease-smooth-out), border-color var(--duration-quick) var(--ease-smooth-out), color var(--duration-quick) var(--ease-smooth-out), transform var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick) var(--ease-smooth-out);
@@ -236,7 +241,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field small { color: var(--muted); font-size: 12.5px; }
 .control {
   height: 44px; padding: 0 14px; width: 100%;
-  background: var(--panel); border: 1px solid var(--control-line); border-radius: 4px;
+  background: var(--panel); border: 1px solid var(--control-line); border-radius: var(--r-ctl);
   font-size: 14px; color: var(--ink);
   transition: border-color var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick) var(--ease-smooth-out);
 }
@@ -432,7 +437,7 @@ main[tabindex="-1"]:focus { outline: none; }
 /* Every checkbox on the site: a rounded box that fills with the accent and draws a tick, the same as Chambers' roll call. */
 input[type="checkbox"] {
   appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex: none;
-  width: 20px; height: 20px; margin: 0; border: 1.5px solid var(--control-line); border-radius: 6px; background: var(--panel); cursor: pointer;
+  width: 20px; height: 20px; margin: 0; border: 1.5px solid var(--control-line); border-radius: var(--r-tile); background: var(--panel); cursor: pointer;
   transition: background-color var(--duration-quick) var(--ease-smooth-out), border-color var(--duration-quick) var(--ease-smooth-out), transform var(--duration-quick) var(--ease-smooth-out);
 }
 input[type="checkbox"]::after {

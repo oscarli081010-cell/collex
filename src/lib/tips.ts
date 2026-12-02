@@ -48,6 +48,8 @@ export function chairTip(c: Chamber): Tip | null {
     }
     if (sp.phase === "ask") return tip(`Thank you, delegation of ${name(sp.asker)}. ${onFloor(c.timer?.total, ` to ask the delegation of ${name(sp.who)} a POI`).replace(/^y/, "Y")}`);
     if (sp.phase === "answer") return tip(`Delegation of ${name(sp.who)}, ${onFloor(c.timer?.total, " to reply")}`);
+    // After a point has been answered, the speaker is asked how they yield before anyone else is invited to ask.
+    if (ch.takingPoints(sp) && sp.pois > 0) return tip(`Thank you. Delegation of ${name(sp.who)}, how would you like to yield?`);
     if (ch.takingPoints(sp)) return tip(`Any delegations wishing to ask the delegation of ${name(sp.who)} a POI, please raise your placards now.`);
     return tip(`Thank you, delegation of ${name(sp.who)}. How would you like to yield?`);
   }
@@ -77,7 +79,10 @@ export function chairTip(c: Chamber): Tip | null {
   const roles: Partial<Record<Role, string>> = { proposer: " to propose the resolution", seconder: " to second the resolution", opposer: " to speak against the resolution" };
   switch (c.step) {
     case "welcome": return tip(`This committee is now in session. Welcome to ${c.name}.${c.topic ? ` Today’s resolution is on ${c.topic}.` : ""}`);
-    case "roll": return tip("When your state is called, please answer “present” or “present and voting”.");
+    case "roll": return pieces([
+      { say: "When your state is called, please answer “present” or “present and voting”." },
+      { do: "Present and voting: the state must vote For or Against the resolution, and can’t abstain. Present: it may abstain." },
+    ]);
     case "pick":
       if (!evatt) return null;
       return tip(!c.roles.proposer ? "I’d like to call a state to propose the resolution."

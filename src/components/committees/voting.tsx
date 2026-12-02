@@ -24,13 +24,15 @@ export function PollCount({ c, act }: { c: Chamber; act: Act }) {
   const would = p.kind === "motion" ? ch.motionPasses(c, p) : ch.passes(p);
   const cast = p.yes + p.no + p.abstain;
   const byRoll = !!p.ballots;
+  const here = ch.present(c);
+  const full = cast >= here;
   return (
     <>
       {/* The verdict as it stands wraps the three counts, so the chair reads the result and the numbers as one. */}
       <div className={s.pollBox} data-pass={cast > 0 ? would : undefined}>
       <div className={s.pollHead}>
-        <strong>{cast ? (would ? "Would Pass" : "Would Fail") : "No Votes Counted Yet"}</strong>
-        <span className="num">{cast} counted</span>
+        <strong>{cast ? (would ? "Would Pass" : "Would Fail") : "No Votes Yet"}</strong>
+        <span className="num">{cast} of {here} counted</span>
       </div>
       <div className={s.counters}>
         {([["yes", "For"], ["no", "Against"], ["abstain", "Abstain"]] as const).map(([k, label]) => (
@@ -40,7 +42,7 @@ export function PollCount({ c, act }: { c: Chamber; act: Act }) {
             {!byRoll && (
               <div className={s.step}>
                 <Why why={!p[k] && "Already at 0"}><button type="button" className="button secondary" onClick={() => act((x) => ch.tally(x, k, -1))} aria-label={`One fewer ${label.toLowerCase()}`} disabled={!p[k]}>−</button></Why>
-                <button type="button" className="button secondary" onClick={() => act((x) => ch.tally(x, k, 1))} aria-label={`One more ${label.toLowerCase()}`}>+</button>
+                <Why why={full && "Every state present is counted"}><button type="button" className="button secondary" onClick={() => act((x) => ch.tally(x, k, 1))} aria-label={`One more ${label.toLowerCase()}`} disabled={full}>+</button></Why>
               </div>
             )}
           </div>

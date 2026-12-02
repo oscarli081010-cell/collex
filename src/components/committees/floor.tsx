@@ -33,9 +33,9 @@ function CaucusNote({ value, act }: { value: string; act: Act }) {
   }, [text]);
   useEffect(() => () => flush(), []); // closing the caucus mid-word still sends what was written
   return (
-    <div className="field">
-      <label htmlFor="fl-note">Note for the Display (Optional)</label>
-      <textarea id="fl-note" className="control" rows={2} value={text} maxLength={ch.CAUCUS_NOTE_MAX} placeholder="What to work on, or when to be back"
+    <div className={`field ${s.caucNote}`}>
+      <label htmlFor="fl-note">Message for the Display</label>
+      <textarea id="fl-note" className="control" rows={3} value={text} maxLength={ch.CAUCUS_NOTE_MAX} placeholder="What to work on, or when to be back"
         onFocus={() => { typing.current = true; }}
         onChange={(e) => { unsent.current = e.target.value; setText(e.target.value); }}
         onBlur={() => { typing.current = false; flush(); }} />
@@ -94,12 +94,14 @@ function AskPicker({ states, name, onTake }: { states: { id: string; name: strin
   const [q, setQ] = useState("");
   const [who, setWho] = useState("");
   const [hi, setHi] = useState(0);
+  const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const found = q.trim() ? states.filter((d) => findsState(d.name, q)) : [];
+  // The list shows as soon as the box is clicked or focused, every state that can ask, narrowed as the chair types.
+  const found = open || q.trim() ? states.filter((d) => findsState(d.name, q)) : [];
   const at = Math.min(hi, Math.max(0, found.length - 1));
   const chosen = states.find((d) => d.id === who);
-  const pick = (id: string) => { setWho(id); setQ(""); setHi(0); requestAnimationFrame(() => btn.current?.focus()); };
+  const pick = (id: string) => { setWho(id); setQ(""); setHi(0); setOpen(false); requestAnimationFrame(() => btn.current?.focus()); };
   const clear = () => { setWho(""); requestAnimationFrame(() => field.current?.focus()); };
   return (
     <div className={s.askPick}>
@@ -118,15 +120,16 @@ function AskPicker({ states, name, onTake }: { states: { id: string; name: strin
         ) : (
           <input ref={field} className="control" type="search" role="combobox" aria-label="Who is asking the POI" aria-expanded={found.length > 0} aria-controls="fl-ask-list" aria-autocomplete="list"
             aria-activedescendant={found[at] ? `fl-ask-o-${found[at].id}` : undefined} placeholder="Find who is asking" value={q} autoComplete="off"
-            onChange={(e) => { setQ(e.target.value); setHi(0); }}
+            onChange={(e) => { setQ(e.target.value); setHi(0); setOpen(true); }}
+            onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onBlur={() => setOpen(false)}
             onKeyDown={(e) => {
-              if (e.key === "ArrowDown") { e.preventDefault(); setHi(Math.min(at + 1, found.length - 1)); }
+              if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setHi(Math.min(at + 1, found.length - 1)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setHi(Math.max(at - 1, 0)); }
               else if (e.key === "Enter") { e.preventDefault(); if (found[at]) pick(found[at].id); }
-              else if (e.key === "Escape") { e.preventDefault(); setQ(""); }
+              else if (e.key === "Escape") { e.preventDefault(); setQ(""); setOpen(false); }
             }} />
         )}
-        {!chosen && q.trim() && (
+        {!chosen && (open || q.trim()) && (
           <ul id="fl-ask-list" role="listbox" aria-label="States that can ask" className={s.pickPop}>
             {found.length ? found.map((d, i) => (
               <li key={d.id} id={`fl-ask-o-${d.id}`} role="option" aria-selected={i === at}>
@@ -150,7 +153,7 @@ function AmendCard({ c, a, by = true, short = false }: { c: Chamber; a: ch.Amend
       {(by || what.length > 0) && (
         <div className={s.amCardHead}>
           {by && <span className={s.amCardBy}><Flag name={name(a.by)} />{name(a.by)}</span>}
-          {a.how && <span className={s.chip} data-tone="accent">{HOW[a.how]}</span>}
+          {a.how && <span className={s.chip} data-tone="next">{HOW[a.how]}</span>}
           {a.clause && <span className={s.amCardClause}>{a.clause}</span>}
         </div>
       )}
@@ -228,6 +231,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   // Who has asked the speaker a POI since their speech, in turn.
   const askedBy = sp && sp.pois ? c.stats.filter((x) => x.kind === "poi" && x.with === sp.who).slice(-sp.pois).map((x) => x.who) : []; // no clock is shown: the speech's own has stopped, and a point's has not started
 
+  // An amendment has just been voted on: its result holds the stage until the chair goes back to the speakers' list.
+  const amendDone = c.step === "floor" && c.result?.kind === "amendment" && !sp && !rp && !poll && !c.explain;
   // What the floor is showing: a name or title, and a line under it.
   let title: React.ReactNode = "";
   let sub: React.ReactNode = "";
@@ -235,8 +240,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const subA = c.amend?.sub ? c.amendments.find((a) => a.id === c.amend!.sub!.id) : undefined;
   if (rp) { title = name(rp.by); sub = rp.to ? `Right of reply to ${name(rp.to)}` : "Right of reply"; }
   else if (sp) {
-    if (sp.phase === "ask") { title = name(sp.asker); sub = <span className={s.subWho}>Asking <Flag name={name(sp.who)} />{name(sp.who)}</span>; }
-    else { title = name(sp.who); sub = sp.phase === "answer" ? <span className={s.subWho}>Replying to <Flag name={name(sp.asker)} />{name(sp.asker)}</span> : sp.phase === "after" && !points ? "Speech over" : ""; }
+    if (sp.phase === "ask") { title = name(sp.asker); sub = <span className={s.subWho}>Asking<span className={s.whoChip}><Flag name={name(sp.who)} />{name(sp.who)}</span></span>; }
+    else { title = name(sp.who); sub = sp.phase === "answer" ? <span className={s.subWho}>Replying to<span className={s.whoChip}><Flag name={name(sp.asker)} />{name(sp.asker)}</span></span> : ""; }
   }
   else if (ex) { title = name(ex.id); sub = `Explains their vote (${ex.side === "for" ? "Yes" : "No"} with Rights)`; }
   else if (poll?.kind === "motion") { title = "Motion"; sub = poll.title; }
@@ -247,6 +252,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   else if (c.step === "seconder") { title = name(c.roles.seconder); }
   else if (c.step === "opposer") { title = name(c.roles.opposer); }
   else if (c.step === "caucus") { title = k?.kind === "mod" ? "Moderated Caucus" : k?.kind === "final" ? "Final Unmoderated Caucus" : t ? "Unmoderated Caucus" : "Caucus"; sub = k?.kind === "mod" ? k.topic : ""; }
+  else if (amendDone) { title = c.result!.passed ? "This Amendment Passes" : "This Amendment Fails"; }
   else if (c.step === "floor" && t) { title = `${ch.resNoun(c).replace("resolution", "Resolution")} Debate`; sub = ch.currentDoc(c)?.title ?? ""; }
   else if (c.step === "floor") { // Evatt: the speakers' list on the resolution comes first; amendments only when no one is listed
     if (next) { title = name(next.id); }
@@ -269,7 +275,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   }
 
   const sideless = !!t && sp && !sp.stance && !ch.sided(c) && (sp.role === "speaker" || sp.role === "statement"); // a general speaker or a statement takes no side
-  const chipSide: Side | null = rp ? null : sp ? (sideless ? null : sp.side) : debateOpen && !sp && c.debate.run.length && next ? next.side : null;
+  const chipSide: Side | null = rp ? null : sp ? (sideless ? null : sp.side) : debateOpen && !sp && c.debate.run.length && next ? next.side
+    : c.step === "proposer" || c.step === "seconder" ? "for" : c.step === "opposer" ? "against" : null;
 
   // Down to the speakers' list, with its picker ready, for a chair who isn't sure where states are added.
   const toList = () => { window.dispatchEvent(new Event("chambers:list")); };
@@ -290,6 +297,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const slots = ((): Slots => {
     // When a clock runs out, the navy button moves to what comes next (End Speech, the reply, …) and the clock's own button steps down.
     const up = state === "up";
+    if (amendDone) return { p: <button type="button" className="button" onClick={() => act(ch.clearResult)}>Back to the Speakers&apos; List</button> };
     if (rp) return {
       p: up ? <button type="button" className="button" onClick={() => act((x) => ch.finishReply(x, null, ch.now()))}>End Reply</button> : timerBtn("button"),
       m: <>
@@ -376,8 +384,9 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         const callNext = c.style && next ? <button type="button" className="button" {...nKey(next.id)} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side))}>Call {name(next.id)}{nHint(next.id)}</button> : null;
         const statements = (cls: string) => stNext ? <button type="button" className={cls} onClick={() => act(ch.startStatements)}>Opening Statements</button> : null;
         if (callNext) return { p: callNext, m: <>{readyAll.map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
-        if (readyAll.length) return { p: intro(readyAll[0], "button"), m: <>{readyAll.slice(1).map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
-        return { p: statements("button") };
+        const idle = ch.floorIdle(c) ? <CaucusNote value={ch.caucusNote(c)} act={act} /> : null;
+        if (readyAll.length) return { b: idle, p: intro(readyAll[0], "button"), m: <>{readyAll.slice(1).map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
+        return { b: idle, p: statements("button") };
       }
       case "proposer": return { p: <button type="button" className="button" {...nKey(c.roles.proposer)} onClick={() => act(ch.callProposer)}>Call {name(c.roles.proposer)} to Propose{nHint(c.roles.proposer)}</button> };
       case "seconder": return { p: <button type="button" className="button" {...nKey(c.roles.seconder)} onClick={() => act(ch.callSeconder)}>Call {name(c.roles.seconder)} {t ? `as ${ch.roleName(c, "seconder")}` : "to Second"}{nHint(c.roles.seconder)}</button> };
@@ -397,9 +406,9 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         }
         return {
           b: <>
-            {t && k?.kind !== "unmod" ? null : c.timer && !ch.running(c.timer) && c.timer.left === c.timer.total && <Duration id="fl-cau" label="Caucus Length" value={c.timer ? Math.round(c.timer.total / 1000) : ch.CAUCUS_SECS} min={5} max={ch.TR.maxCaucus}
+            {t && k?.kind !== "unmod" ? null : c.timer && !ch.running(c.timer) && c.timer.left === c.timer.total && <Duration id="fl-cau" label="Caucus Length" value={c.timer ? Math.round(c.timer.total / 1000) : ch.CAUCUS_SECS} min={5} max={ch.TR.maxCaucus} presets={[60, 120, 300, 600, 900]}
               onChange={(v, ok) => { if (ok && v !== null) act((x) => ch.setCaucusSecs(x, v)); }} />}
-            {t && k && (k.kind === "unmod" || k.kind === "final") && <CaucusNote value={typeof k.note === "string" ? k.note : ""} act={act} />}
+            {ch.takesCaucusNote(c) && <CaucusNote value={ch.caucusNote(c)} act={act} />}
           </>,
           p: timerBtn("button"),
           m: <>
@@ -416,11 +425,18 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         const order = t ? ["entertain", "call"] : ["call", "entertain"];
         const first = order.find((o) => (o === "call" ? !!next : !!waiting[0]));
         const btn = (o: string, cls: string) => (o === "call" ? call(cls) : entertain(cls));
+        // With more than one amendment in, the chair may take any of them, not only the first handed in.
+        const anyAmend = waiting.length > 1
+          ? <PickState id="fl-am" label="Entertain Another Amendment" hint="Type a state or clause"
+              states={waiting.slice(1).map((a) => ({ id: a.id, name: `${name(a.by)} · ${a.clause}` }))}
+              onPick={(id) => act((x) => ch.entertain(x, id))} />
+          : null;
         return {
-          b: next ? timeField : null,
+          b: next ? timeField : ch.floorIdle(c) ? <CaucusNote value={ch.caucusNote(c)} act={act} /> : null,
           p: first ? btn(first, "button") : close("button"),
           m: <>
-            {order.filter((o) => o !== first).map((o) => <Fragment key={o}>{btn(o, "button secondary")}</Fragment>)}
+            {order.filter((o) => o !== first).map((o) => <Fragment key={o}>{btn(o, "button secondary")}{o === "entertain" && anyAmend}</Fragment>)}
+            {first === "entertain" && anyAmend}
             {caucus}
             {first && close("button secondary")}
           </>,
@@ -573,13 +589,26 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   })();
 
   // What is happening on the floor right now, named in the first tag, so a row of yield or point buttons is never the only clue.
-  const doing = rp ? "Right of Reply"
+  const doing = amendDone ? "Result" : rp ? "Right of Reply"
     : sp ? (sp.phase === "speech" ? ch.roleName(c, sp.role) : sp.phase === "ask" ? "POI" : sp.phase === "answer" ? "Reply to a POI" : points ? "POIs" : "Yield")
     : ex ? "Explanation of Vote"
     : c.explain ? "Explanations of Vote"
     : next && typeof title === "string" && title === name(next.id) ? "Next to Speak"
     : c.step === "amend" && c.amend?.stage === "read" ? "Amendment"
     : c.step === "floor" && !next && waiting.length ? "Amendments"
+    // Before the button is pressed: the step the floor is on, so the tags are there from the moment a step opens.
+    : c.step === "proposer" || c.step === "seconder" || c.step === "opposer" ? ch.roleName(c, c.step)
+    : poll ? "Vote"
+    : t && c.step === "statements" ? (stNext ? "Opening Statement" : "Opening Statements")
+    : t && c.step === "general" ? "General Debate"
+    : c.step === "caucus" ? (k?.kind === "mod" ? "Moderated Caucus" : "Caucus")
+    : c.step === "closing" ? "Closing Speeches"
+    : c.step === "vote" ? "Vote"
+    : c.step === "closed" ? "Result"
+    : c.step === "ended" ? "Ended"
+    : subA || debateOpen ? "Amendment Debate"
+    : c.step === "amend" ? (c.amend?.stage === "vote" ? "Vote" : "Amendment")
+    : c.step === "floor" ? "Debate"
     : null;
   const waitChip = c.step === "floor" && !sp && !rp && !next && waiting.length ? `${waiting.length} Waiting` : null;
 
@@ -594,7 +623,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         chips={<>
           {doing && <span className={s.chip} data-tone="accent">{doing}</span>}
           {chipSide && <span className={s.chip} data-side={chipSide}>{SIDE[chipSide]}</span>}
-          {waitChip && <span className={s.chip}>{waitChip}</span>}
+          {waitChip && <span className={s.chip} data-tone="next">{waitChip}</span>}
         </>}
         title={flagged ? <><Flag name={title as string} em />{title}</> : title}
         sub={sub || null}
@@ -615,14 +644,15 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
           )}
           {sp && points && sp.phase === "after" && (
             <div className={s.poiTrail}>
-              <span className={s.poiTrailHead}>POIs Taken<b className="num">{sp.pois}</b></span>
+              <span className={s.poiTrailHead}>POIs Taken<b>{sp.pois}</b></span>
               <ol>
                 {askedBy.map((id, i) => <li key={`${id}-${i}`}><span className="num">{i + 1}</span><Flag name={name(id)} /><span>{name(id)}</span></li>)}
                 <li data-next><span className="num">{askedBy.length + 1}</span><span>Next POI</span></li>
               </ol>
             </div>
           )}
-          {c.result && !c.poll && <p className={s.result} data-pass={c.result.passed}><strong>{c.result.passed ? "Passed" : "Failed"}:</strong> {c.result.yes} For, {c.result.no} Against, {c.result.abstain} Abstaining</p>}
+          {amendDone && c.result && <Stats label="The vote" items={[{ label: "For", value: c.result.yes, tone: "ok" }, { label: "Against", value: c.result.no, tone: "bad" }, { label: "Abstaining", value: c.result.abstain, tone: "none" }]} />}
+          {c.result && !c.poll && !amendDone && <p className={s.result} data-pass={c.result.passed}><strong>{c.result.passed ? "Passed" : "Failed"}:</strong> {c.result.yes} For, {c.result.no} Against, {c.result.abstain} Abstaining</p>}
           {showClock && <div className={s.time} data-state={state} data-over={ch.overtime(tm!, now) > 0 || undefined} role="timer">{ch.timerText(tm!, now)}</div>}
           {k?.clock && (
             <div className={s.caucClock} data-state={kUp ? "up" : kRun ? "running" : "paused"}>

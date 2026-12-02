@@ -40,7 +40,7 @@ import { DevicesCard, Inbox, RoomSettings } from "./RoomChair";
 import { useOfflineReady } from "./Offline";
 import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
-import { MONITOR, LEFT, BAR, useNow, chime, BackCtx, KEYHINTS } from "./committees/shared";
+import { MONITOR, LEFT, BAR, useNow, chime, BackCtx, KEYHINTS, backAct, forwardAct, type Redo } from "./committees/shared";
 import { Setup } from "./committees/setup";
 import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "./committees/opening";
 import { Floor } from "./committees/floor";
@@ -78,6 +78,7 @@ export default function Chambers() {
   const rm = useChairRoom(cloudId && session && status !== "denied" && status !== "signin" ? cloudId : null, devOn);
   useEffect(() => { setDevOn(!!rm.data?.on); }, [rm.data?.on]);
   const { say, node } = useToast();
+  const redo = useRef<Redo[]>([]);
   // The scripts this console needs are kept as soon as it opens, so it opens again without wifi.
   const offline = useOfflineReady();
 
@@ -136,10 +137,11 @@ export default function Chambers() {
   const backNow = () => {
     if (!c || !ch.canGoBack(c)) return;
     if (ch.backIsOthers(c, me())) { say(ch.BACK_OTHERS); return; }
-    act((x) => ch.goBack(x, ch.now(), me()), false);
+    void backAct(act, me, redo);
   };
-  const keys = useRef({ toggle, callNext, endNow, yieldNow, backNow });
-  keys.current = { toggle, callNext, endNow, yieldNow, backNow };
+  const fwdNow = () => { if (c) void forwardAct(act, redo); };
+  const keys = useRef({ toggle, callNext, endNow, yieldNow, backNow, fwdNow });
+  keys.current = { toggle, callNext, endNow, yieldNow, backNow, fwdNow };
   // A button that moves the committee on to its next screen (Begin Debate, Start the Speeches, Record the Result)
   // may be far down a long page: the new screen is brought to the top, quickly, so the chair never has to scroll back.
   const stepSeen = useRef(c?.step);
@@ -192,7 +194,7 @@ export default function Chambers() {
       const el = e.target as HTMLElement | null;
       if (e.isComposing || el?.isContentEditable || el?.closest("input, textarea, select, [contenteditable]")) return; // never while typing
       if (document.querySelector("dialog[open], [aria-modal=true]")) return; // nor with a dialog open (search, report a problem)
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); keys.current.backNow(); return; }
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) keys.current.fwdNow(); else keys.current.backNow(); return; }
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const k = e.key.toLowerCase();
       if (k === " ") { if (el?.closest("button, a, [role=tab]")) return; e.preventDefault(); keys.current.toggle(); }
@@ -295,7 +297,7 @@ export default function Chambers() {
   };
 
   return (
-    <BackCtx.Provider value={{ me, say }}>
+    <BackCtx.Provider value={{ me, say, redo }}>
     <main id="top" className={`container ${s.page} ${s.console}`} data-from={from}>
       <header className={s.deskBar}>
         <div className={s.deskId}>
@@ -351,15 +353,16 @@ export default function Chambers() {
           <Side c={c} act={act} show={sideShow} />
         </div>
       ) : view === "share" ? (
-        <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.tabGrid} data-solo={!cloudId || undefined}>
+        <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.tabGrid} data-share data-solo={!cloudId || undefined}>
+          {/* Chairs on the left (who has it, and the code they join with); delegates and the conference on the right. */}
           <div className={s.tabCol}>
             <Share part="people" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
-            {cloudId && <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />}
+            {cloudId && <Share part="code" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />}
           </div>
           {cloudId && (
             <div className={s.tabCol}>
-              <Share part="code" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
               <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage={manage} say={say} refresh={rm.refresh} />
+              <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />
             </div>
           )}
         </div>

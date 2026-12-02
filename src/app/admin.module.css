@@ -29,7 +29,7 @@
   .groupList { display: flex; flex-direction: column; gap: 2px; }
   .groupName { display: block; padding: 0 12px 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
   .sideLink {
-    width: 100%; justify-content: space-between; height: 38px; padding: 0 10px 0 12px; border: 0; border-radius: 8px; background: none; font-size: 14.5px; text-align: left;
+    width: 100%; justify-content: space-between; height: 38px; padding: 0 10px 0 12px; border: 0; border-radius: var(--r-ctl); background: none; font-size: 14.5px; text-align: left;
     border-left: 2px solid transparent; border-top-left-radius: 2px; border-bottom-left-radius: 2px;
   }
   .sideLink:hover { background: var(--surface); }
@@ -66,7 +66,7 @@
 .reviewPic > span { height: 100%; }
 /* The card's select box, in a white chip on the picture's corner. */
 .reviewPick {
-  position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  position: absolute; top: 10px; left: 10px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-ctl);
   background: var(--bg); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); cursor: pointer;
 }
 .reviewPick input { margin: 0; width: 18px; height: 18px; }
@@ -89,7 +89,7 @@
 /* The Verified badge: a switch in a box of its own, so it never looks like the card's select box. */
 .verify {
   display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 10px 0 14px; margin-top: 4px; border-radius: var(--radius);
-  border: 1px dashed var(--line-strong); color: var(--muted); transition: background-color var(--duration-quick), border-color var(--duration-quick), color var(--duration-quick);
+  border: 1px solid transparent; background: var(--wash); color: var(--muted); transition: background-color var(--duration-quick), border-color var(--duration-quick), color var(--duration-quick);
 }
 .verify[data-on] { border-style: solid; border-color: transparent; background: var(--accent-soft); color: var(--accent); }
 .verifyIcon { display: grid; place-items: center; }
@@ -200,7 +200,7 @@
   position: fixed; left: 50%; bottom: 20px; z-index: 50; transform: translateX(-50%);
   display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 8px 8px 8px;
   background: radial-gradient(120% 140% at 50% 0%, var(--stage-2), transparent 70%), var(--stage); color: var(--stage-ink);
-  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: var(--r-float);
   box-shadow: 0 14px 36px -8px rgba(12, 18, 38, 0.45), 0 2px 6px rgba(12, 18, 38, 0.2);
   animation: bulkIn var(--duration-fast) var(--ease-smooth-out) both;
 }
@@ -212,15 +212,16 @@
 .bulkCount b { font-weight: 600; color: var(--stage-ink); }
 .bulkRule { display: none; }
 .bulkActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-.bulk :global(.button) { height: 38px; padding: 0 16px; font-size: 14px; border-radius: 10px; background: transparent; color: var(--stage-ink); border-color: rgba(255, 255, 255, 0.16); }
-.bulk :global(.button):hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); }
-.bulk :global(.button:not(.secondary)) { background: var(--stage-ink); color: var(--stage); border-color: var(--stage-ink); }
-.bulk :global(.button:not(.secondary)):hover { background: #fff; border-color: #fff; }
-.bulk :global(.button[disabled]) { opacity: 0.45; }
-.bulk :global(.button).bulkDanger { color: #ffb4ae; }
-.bulk :global(.button).bulkDanger:hover { background: rgba(255, 120, 110, 0.14); border-color: rgba(255, 140, 130, 0.5); }
-.bulk :global(.button).bulkDanger[data-armed] { background: #d9483b; border-color: #d9483b; color: #fff; }
-.bulk :global(.control) { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); color: var(--stage-ink); }
+/* Doubled class: the global .button.secondary and .button[disabled] tie with one .bulk and would win on load order. */
+.bulk.bulk :global(.button) { height: 38px; padding: 0 16px; font-size: 14px; border-radius: calc(var(--r-float) - 8px); background: transparent; color: var(--stage-ink); border-color: rgba(255, 255, 255, 0.16); }
+.bulk.bulk :global(.button):hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); }
+.bulk.bulk :global(.button:not(.secondary)) { background: var(--stage-ink); color: var(--stage); border-color: var(--stage-ink); }
+.bulk.bulk :global(.button:not(.secondary)):hover { background: #fff; border-color: #fff; }
+.bulk.bulk :global(.button[disabled]) { opacity: 0.45; background: transparent; color: var(--stage-ink); border-color: rgba(255, 255, 255, 0.16); }
+.bulk.bulk :global(.button).bulkDanger { color: #ffb4ae; }
+.bulk.bulk :global(.button).bulkDanger:hover { background: rgba(255, 120, 110, 0.14); border-color: rgba(255, 140, 130, 0.5); }
+.bulk.bulk :global(.button).bulkDanger[data-armed] { background: #d9483b; border-color: #d9483b; color: #fff; }
+.bulk.bulk :global(.control) { border-radius: calc(var(--r-float) - 8px); background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); color: var(--stage-ink); }
 .bulk :global(.control)::placeholder { color: var(--stage-muted); }
 .bulkForm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .bulkForm :global(.control) { width: min(320px, 60vw); height: 38px; }

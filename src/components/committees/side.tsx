@@ -6,6 +6,7 @@ import type { Chamber } from "@/lib/chamber";
 import s from "../Chambers.module.css";
 import Flag from "../Flag";
 import { type Act, SIDE } from "./shared";
+import IconButton, { ICONS } from "../IconButton";
 import { Lists, AddToList, listHeading, AmendmentForm, AmendmentQueue, DecidedAmendments, HOW } from "./amendments";
 import { Motions, Documents } from "./motions";
 import { chairTip } from "@/lib/tips";
@@ -47,6 +48,17 @@ const WIDGETS: { id: Widget; label: string }[] = [
 const KEY = "collex:console-side-3"; // a new name, so the column starts again from the new set rather than an old choice
 const DEFAULT: Widget[] = ["tips", "jump", "add", "next", "amends", "amendAdd"];
 
+// The order the chair has put the column in, every widget named once; kept apart from which are shown.
+const ORDER_KEY = "collex:console-side-order";
+function loadOrder(): Widget[] {
+  const all = WIDGETS.map((w) => w.id);
+  try {
+    const v = JSON.parse(localStorage.getItem(ORDER_KEY) ?? "null");
+    if (Array.isArray(v)) { const kept = v.filter((id): id is Widget => all.includes(id)); return [...kept, ...all.filter((id) => !kept.includes(id))]; }
+  } catch { /* nothing kept, or storage is off */ }
+  return all;
+}
+
 function load(): Widget[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
@@ -62,6 +74,16 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
   // The console is drawn only once a committee has loaded in the browser, so the saved choice can be read straight away.
   const [on, setOn] = useState<Widget[]>(() => (typeof window === "undefined" ? DEFAULT : load()));
   const [edit, setEdit] = useState(false);
+  const [placed, setPlaced] = useState<Widget[]>(() => (typeof window === "undefined" ? WIDGETS.map((w) => w.id) : loadOrder()));
+  const move = (id: Widget, by: -1 | 1) => setPlaced((cur) => {
+    const i = cur.indexOf(id), j = i + by;
+    if (i < 0 || j < 0 || j >= cur.length) return cur;
+    const next = [...cur]; [next[i], next[j]] = [next[j], next[i]];
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(next)); } catch { /* kept for this visit only */ }
+    return next;
+  });
+  // Each widget takes its place in the column from the chair's order (the column is a flex box, so no markup moves).
+  const at = (id: Widget) => ({ order: placed.indexOf(id) });
   const toggle = (id: Widget) => setOn((cur) => {
     const next = WIDGETS.map((w) => w.id).filter((w) => (w === id ? !cur.includes(w) : cur.includes(w)));
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* kept for this visit only */ }
@@ -104,7 +126,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
     <aside className={s.sideRail} aria-label="Quick tools">
       {/* What to read out now, and the one rule worth remembering at this point. */}
       {on.includes("tips") && (
-        <section className={`panel ${s.widget}`} aria-labelledby="w-tip">
+        <section style={at("tips")} className={`panel ${s.widget}`} aria-labelledby="w-tip">
           <h2 id="w-tip" className={s.wTitle}>Chair&rsquo;s Script</h2>
           {tip?.parts
             ? <div className={s.tipParts}>{tip.parts.map((x, i) => ("say" in x ? <p key={i} className={s.tipSay}>{x.say}</p> : <p key={i} className={s.tipDo}>{x.do}</p>))}</div>
@@ -114,7 +136,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
       )}
       {/* The column stays in view as the page scrolls, so these reach any part of the page from any other. */}
       {on.includes("jump") && jumps.length > 1 && (
-        <nav className={`panel ${s.widget}`} aria-labelledby="w-jump">
+        <nav style={at("jump")} className={`panel ${s.widget}`} aria-labelledby="w-jump">
           <h2 id="w-jump" className={s.wTitle}>Jump To</h2>
           <ul className={s.jump}>
             {jumps.map(([id, label]) => <li key={id}><a href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }}>{label}</a></li>)}
@@ -122,7 +144,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
         </nav>
       )}
       {on.includes("add") && (
-        <section className={`panel ${s.widget}`} aria-labelledby="w-add">
+        <section style={at("add")} className={`panel ${s.widget}`} aria-labelledby="w-add">
           <h2 id="w-add" className={s.wTitle}>{show.list ? `Add to ${listHeading(c)}` : "Add to Speakers\u2019 List"}</h2>
           {show.list
             ? <AddToList c={c} act={act} id="ch-add-side" compact />
@@ -130,7 +152,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
         </section>
       )}
       {on.includes("next") && show.list && (
-        <section className={`panel ${s.widget}`} aria-labelledby="w-next">
+        <section style={at("next")} className={`panel ${s.widget}`} aria-labelledby="w-next">
           <h2 id="w-next" className={s.wTitle}>{listHeading(c)}<span className={s.wCount}>{order.length}</span></h2>
           {order.length
             ? <ol className={s.wQueue}>{order.map((x, i) => (
@@ -141,11 +163,11 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
                   {(sided || x.stance) && <em data-side={x.side}>{SIDE[x.side]}</em>}
                 </li>
               ))}</ol>
-            : <p className={s.wNone}>No one on the list</p>}
+            : null}
         </section>
       )}
       {on.includes("amends") && show.amend && (
-        <section className={`panel ${s.widget} ${s.wWide}`} aria-labelledby="w-amends">
+        <section style={at("amends")} className={`panel ${s.widget} ${s.wWide}`} aria-labelledby="w-amends">
           <h2 id="w-amends" className={s.wTitle}>Next Amendments<span className={s.wCount}>{amends.length}</span></h2>
           {amends.length
             ? <ol className={s.wAmends}>{amends.map((a, i) => (
@@ -162,10 +184,10 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
         </section>
       )}
       {on.includes("amendAdd") && show.amend && (
-        <div className={`${s.wForm} ${s.wWide}`}><AmendmentForm c={c} act={act} idp="w-am" /></div>
+        <div style={at("amendAdd")} className={`${s.wForm} ${s.wWide}`}><AmendmentForm c={c} act={act} idp="w-am" /></div>
       )}
       {on.includes("attend") && opened && (
-        <section className={`panel ${s.widget}`} aria-labelledby="w-att">
+        <section style={at("attend")} className={`panel ${s.widget}`} aria-labelledby="w-att">
           <h2 id="w-att" className={s.wTitle}>Attendance</h2>
           <dl className={s.wCounts}>
             <div data-tone="ok"><dt>P &amp; V</dt><dd className="num">{n.voting}</dd></div>
@@ -179,9 +201,18 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
           <div id="w-pick" role="group" aria-labelledby="w-pick-h" className={`panel ${s.widget} ${s.wPick}`}>
             <h2 id="w-pick-h" className={s.wTitle}>Show in This Column</h2>
             <div className={s.wPickRows}>
-              {WIDGETS.map((w) => (
-                <label key={w.id}><span>{w.label}</span><input type="checkbox" checked={on.includes(w.id)} onChange={() => toggle(w.id)} /></label>
-              ))}
+              {placed.map((id, i) => {
+                const w = WIDGETS.find((x) => x.id === id)!;
+                return (
+                  <div key={id} className={s.wPickRow}>
+                    <label><input type="checkbox" checked={on.includes(id)} onChange={() => toggle(id)} /><span>{w.label}</span></label>
+                    <span className={s.wPickMove}>
+                      <IconButton label={`Move ${w.label} up`} tip={i === 0 ? "Already first" : undefined} icon={ICONS.up} disabled={i === 0} onClick={() => move(id, -1)} />
+                      <IconButton label={`Move ${w.label} down`} tip={i === placed.length - 1 ? "Already last" : undefined} icon={ICONS.down} disabled={i === placed.length - 1} onClick={() => move(id, 1)} />
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

@@ -10,6 +10,8 @@ import { APP_KIND, allocationText, type AppRow } from "./ConferenceHub";
 import { Placard } from "./Drawings";
 import PageBand from "./PageBand";
 import QrCode from "./QrCode";
+import { ICONS } from "./IconButton";
+import { Why } from "./RoomChair";
 import Select from "./Select";
 import board from "./board.module.css";
 import ci from "./CheckIn.module.css";
@@ -26,7 +28,12 @@ type Claim = { id: string; conference: string; slug: string; name: string; email
 export function AdminClaims({ say }: { say: Say }) {
   const [rows, setRows] = useState<Claim[]>([]);
   const [busy, setBusy] = useState("");
-  const load = () => { supabase?.rpc("admin_claims").then(({ data }) => setRows(((data as Claim[] | null) ?? []).filter((x) => x.status === "pending"))); };
+  const [sel, setSel] = useState<string[]>([]);
+  const load = () => { supabase?.rpc("admin_claims").then(({ data }) => {
+    const pending = ((data as Claim[] | null) ?? []).filter((x) => x.status === "pending");
+    setRows(pending);
+    setSel((s) => s.filter((id) => pending.some((x) => x.id === id)));
+  }); };
   useEffect(load, []);
   const decide = async (k: Claim, approve: boolean) => {
     if (!supabase) return;
@@ -37,21 +44,49 @@ export function AdminClaims({ say }: { say: Say }) {
     say(approve ? `${k.conference} now belongs to ${k.name || k.email}` : "Claim declined");
     send(); load();
   };
+  // Approve every ticked claim, one after another; the first that fails stops the run and says why.
+  const approveAll = async () => {
+    if (!supabase || !sel.length) return;
+    setBusy("all");
+    let done = 0;
+    for (const id of sel) {
+      const { error } = await supabase.rpc("decide_claim", { claim: id, approve: true });
+      if (error) { say(`${done} approved. ${error.message}`); break; }
+      done++;
+    }
+    setBusy("");
+    if (done === sel.length) say(`${done} ${done === 1 ? "claim" : "claims"} approved`);
+    if (done) send();
+    setSel([]); load();
+  };
   if (rows.length === 0) return null;
+  const all = sel.length === rows.length;
+  const tick = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (
     <section className={`panel ${h.card}`} aria-labelledby="claims-h" style={{ marginBottom: 16 }}>
-      <div className={h.head}><h2 id="claims-h" className={h.h2}>Claims<span className={h.count}>{rows.length}</span></h2></div>
+      <div className={h.head}>
+        <h2 id="claims-h" className={h.h2}>Claims<span className={h.count}>{rows.length}</span></h2>
+        {rows.length > 1 && (
+          <span className={h.claimBulk}>
+            <label className={h.claimAll}><input type="checkbox" checked={all} onChange={() => setSel(all ? [] : rows.map((x) => x.id))} />Select All</label>
+            <Why why={busy ? "Working…" : !sel.length && "Tick the claims to approve first"}>
+              <button type="button" className="button sm" disabled={!!busy || !sel.length} onClick={() => void approveAll()}>Approve Selected{sel.length ? ` (${sel.length})` : ""}</button>
+            </Why>
+          </span>
+        )}
+      </div>
       <ul className={h.rows}>
         {rows.map((k) => (
-          <li key={k.id} className={h.app}>
+          <li key={k.id} className={`${h.app} ${h.claim}`}>
+            {rows.length > 1 && <input type="checkbox" className={h.claimTick} checked={sel.includes(k.id)} onChange={() => tick(k.id)} aria-label={`Select the claim on ${k.conference}`} />}
             <span className={h.main}>
               <strong><Link className="link" href={`/conferences/${k.slug}`}>{k.conference}</Link></strong>
               <small>{k.name || "No name"} · <a className="link" href={`mailto:${k.email}`}>{k.email}</a> · {k.role}</small>
               <span className={h.quote}>&ldquo;{k.proof}&rdquo;</span>
             </span>
-            <span className={h.btns}>
-              <button type="button" className="button sm" disabled={busy === k.id} onClick={() => void decide(k, true)}>Approve</button>
-              <button type="button" className="button secondary sm" disabled={busy === k.id} onClick={() => void decide(k, false)}>Decline</button>
+            <span className={h.claimBtns}>
+              <button type="button" className="button" disabled={!!busy} onClick={() => void decide(k, true)}>{ICONS.publish}Approve</button>
+              <button type="button" className="button secondary" disabled={!!busy} onClick={() => void decide(k, false)}>{ICONS.close}Decline</button>
             </span>
           </li>
         ))}

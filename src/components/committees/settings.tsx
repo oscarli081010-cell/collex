@@ -287,7 +287,10 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
 
   if (part === "code") return !cloudId ? null : (
     <section className={`panel ${s.share} ${s.codeCard}`} aria-labelledby="st-code">
-      <h2 id="st-code" className={s.h2}>Join Code</h2>
+      <div className={`${s.cardTop} ${s.devTop}`}>
+        <h2 id="st-code" className={s.h2}>Chairs&rsquo; Join Code</h2>
+        {manage && code && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => codeDo("off")}>Turn Off</button></Why>}
+      </div>
       {code === undefined ? (
         <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div>
       ) : code ? (
@@ -297,8 +300,7 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
           <div className={s.codeActions}>
             <button type="button" className="button secondary" onClick={() => copy(code, "Code copied")}>{COPY}Copy Code</button>
             <button type="button" className="button secondary" onClick={() => copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button>
-            {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => codeDo("new")}>New Code</button></Why>}
-            {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => codeDo("off")}>Turn Off</button></Why>}
+            {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" data-wide disabled={busy} onClick={() => codeDo("new")}>New Code</button></Why>}
           </div>
         </>
       ) : manage ? (

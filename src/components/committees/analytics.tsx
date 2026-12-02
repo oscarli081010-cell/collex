@@ -59,7 +59,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
                 {rows.slice(sp * PER_PAGE, (sp + 1) * PER_PAGE).map((r) => (
                   <tr key={r.id}>
                     <th scope="row">
-                      <span className={s.aName}>{r.name}</span>
+                      <span className={s.aName}><Flag name={r.name} />{r.name}</span>
                       {roleOf(r.id).map((x) => <span key={x} className={s.pbadge}>{x}</span>)}
                     </th>
                     <td>{r.speeches}</td>

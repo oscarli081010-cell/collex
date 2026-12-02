@@ -80,18 +80,28 @@
   column-gap: calc(var(--u) * 4); row-gap: 0; align-items: end; min-height: 0;
 }
 .main[data-kind="board"] > .moment > * { grid-column: 1 / -1; }
-.main[data-kind="board"] .kicker { grid-column: 1; grid-row: 1; margin-bottom: calc(var(--u) * 0.6); }
+.main[data-kind="board"] .kickBox { grid-column: 1; grid-row: 1; margin-bottom: calc(var(--u) * 0.6); }
 .main[data-kind="board"] .heading { grid-column: 1; grid-row: 2; }
 .main[data-kind="board"] .votes { display: contents; }
 .main[data-kind="board"] .figures { grid-column: 2; grid-row: 1 / span 3; align-self: end; }
 .main[data-kind="board"] .band { grid-column: 1; grid-row: 3; margin-top: calc(var(--u) * 1.2); }
 .main[data-kind="board"] .split { grid-column: 2; grid-row: 4; margin-top: calc(var(--u) * 1.4); }
-.main[data-kind="board"] .oneLine { grid-row: 5; margin-top: calc(var(--u) * 1.2); }
+.main[data-kind="board"] /* The chair's message: a card beside the caucus clock, its words centred and sized to how many there are. */
+.noteRow { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: calc(var(--u) * 3.2); min-width: 0; }
+.noteRow .clock { align-self: center; margin: 0; }
+.noteCard { display: grid; place-items: center; margin: 0; padding: calc(var(--u) * 2) calc(var(--u) * 2.8); border: 1px solid var(--line); border-radius: calc(var(--u) * 1.6);
+  background: var(--surface); color: var(--ink); text-align: center; font-size: clamp(18px, calc(var(--u) * 3.6 * var(--nk, 1)), 220px); line-height: 1.25; font-weight: 500;
+  letter-spacing: -0.01em; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: balance; min-width: 0; }
+.noteCard[data-solo] { justify-self: start; max-width: 100%; margin-top: calc(var(--u) * 1.2); }
+.oneLine { grid-row: 5; margin-top: calc(var(--u) * 1.2); }
 .main[data-kind="board"] .boardWrap { grid-row: 6; align-self: stretch; min-height: 0; margin-top: calc(var(--u) * 1.6); }
 @keyframes stageIn { from { opacity: 0; transform: translateY(6px); } }
 
 /* The quiet line above the name: the role, the side, the motion. A side is a dot and a colour as well as a word. */
-.kicker { display: flex; align-items: center; gap: 0.5em; font-size: clamp(18px, calc(var(--u) * 3), 150px); font-weight: 500; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
+.kickBox { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
+.kicker { display: flex; align-items: center; gap: 0.5em; font-size: clamp(18px, calc(var(--u) * 3), 150px); font-weight: 600; line-height: 1.25; color: var(--title); overflow-wrap: anywhere; }
+/* Who it is from or for, quieter, under the line above. */
+.kickBy { font-size: clamp(16px, calc(var(--u) * 2.5), 130px); font-weight: 400; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
 .kicker[data-side="for"] { color: var(--ok); }
 .kicker[data-side="against"] { color: var(--danger); }
 
@@ -105,6 +115,8 @@
 /* Who has the floor is the biggest thing in the room: a short name like "China" is a fifth of the screen's width high.
    It wraps at the word rather than shrinking past the step its length gives it. */
 .stage .name { font-size: clamp(40px, calc(var(--u) * 20 * var(--k, 1)), 2200px); line-height: 1.02; padding-bottom: 0.04em; overflow-wrap: break-word; }
+/* The state asking a point of information reads in plain ink, apart from the speaker it asks. */
+.stage .name[data-ink] { color: var(--ink); }
 .name :global(.flag), .heading :global(.flag) { width: auto; height: 0.72em; margin-right: 0.24em; vertical-align: 0.02em; border-radius: var(--r-sm); }
 
 /* The name on the left at full size, its clock on the right, the two on one baseline (the last line of a name that wraps). */
@@ -134,7 +146,7 @@
 
 /* An amendment's own words: plain and readable, at a reading size that steps down as the text gets longer. */
 .quote { margin: 0; }
-.quoteText { max-width: 30em; font-size: clamp(20px, calc(var(--u) * 3 * var(--k, 1)), 300px); font-weight: 400; line-height: 1.3; letter-spacing: var(--tracking-tight); color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; white-space: pre-wrap; }
+.quoteText { font-style: normal; max-width: 30em; font-size: clamp(20px, calc(var(--u) * 3 * var(--k, 1)), 300px); font-weight: 400; line-height: 1.3; letter-spacing: var(--tracking-tight); color: var(--ink); text-wrap: pretty; overflow-wrap: anywhere; white-space: pre-wrap; }
 .quote figcaption { font-size: clamp(15px, calc(var(--u) * 2.4), 110px); color: var(--muted); margin-bottom: 0.5em; }
 
 /* ---------- Votes: three big figures on ruled columns, a flat split bar, then the verdict as a band ---------- */
@@ -195,11 +207,11 @@
   grid-area: name; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); font-size: calc(1em * var(--k, 1)); line-height: 1.1;
 }
 .tile em { grid-area: tag; justify-self: end; align-self: center; font-style: normal; font-size: 0.56em; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
-.tile[data-a="voting"], .tile[data-b="for"] { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
-.tile[data-a="present"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
-.tile[data-a="absent"] { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
-.tile[data-b="against"] { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
-.tile[data-b="abstain"] { background: var(--surface); border-color: transparent; color: var(--ink); }
+.tile[data-a="voting"], .tile[data-b="for"] { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 45%, transparent); color: var(--ok); }
+.tile[data-a="present"] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
+.tile[data-a="absent"] { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
+.tile[data-b="against"] { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
+.tile[data-b="abstain"] { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
 .tile[data-a] .tileName, .tile[data-b] .tileName { color: inherit; }
 .pages { align-self: flex-end; font-size: clamp(13px, calc(var(--u) * 2), 90px); color: var(--muted); font-variant-numeric: tabular-nums; }
 
@@ -212,7 +224,7 @@
 .role dd[data-empty="true"] { color: var(--faint); }
 
 /* The states that signed an amendment. */
-.sigs { display: flex; align-items: baseline; gap: 0.5em 1.2em; flex-wrap: wrap; font-size: clamp(15px, calc(var(--u) * 2.4), 110px); margin-top: calc(var(--u) * 0.6); }
+.sigs { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35em; font-size: clamp(15px, calc(var(--u) * 2.4), 110px); margin-top: calc(var(--u) * 0.6); }
 .sigsLabel { color: var(--muted); }
 .sigs ul { display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; }
 .sigs li { display: inline-flex; align-items: center; gap: 0.4em; font-weight: 500; }
@@ -254,6 +266,7 @@
   .stage { --u: 1.9vw; }
   .floor { grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 0.8); }
   .floor .clock { justify-self: start; }
+  .noteRow { grid-template-columns: minmax(0, 1fr); }
   .stage .name { font-size: clamp(32px, calc(var(--u) * 14 * var(--k, 1)), 2200px); }
   .board { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); min-height: 120vw; }
   .main[data-kind="board"] > .moment { display: flex; flex-direction: column; }

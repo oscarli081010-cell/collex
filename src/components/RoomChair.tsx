@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { CodeBoxes } from "./CodeInput";
 import Flag from "./Flag";
 import IconButton, { ICONS } from "./IconButton";
+import { COPY } from "./committees/shared";
 import Select from "./Select";
 import s from "./Chambers.module.css";
 import mg from "./Manage.module.css";
@@ -201,19 +202,22 @@ export function DevicesCard({ c, cid, act, room, manage, say, refresh }: { c: Ch
       {on && (
         <>
           {code && <CodeBoxes code={code} label="Delegates' code" />}
+          {code && <p className={s.shareNote}>Delegates type this code on their own phone or laptop to take their seat.</p>}
           <div className={s.codeActions}>
-            {code && <button type="button" className="button secondary" onClick={() => copy(code, "Code copied")}>Copy Code</button>}
-            {code && <button type="button" className="button secondary" onClick={() => copy(`${location.origin}/chambers/room?join=${code}`, "Link copied")}>Copy Link</button>}
+            {code && <button type="button" className="button secondary" onClick={() => copy(code, "Code copied")}>{COPY}Copy Code</button>}
+            {code && <button type="button" className="button secondary" onClick={() => copy(`${location.origin}/chambers/room?join=${code}`, "Link copied")}>{COPY}Copy Link</button>}
             {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => void set("new")}>New Code</button></Why>}
             {code && <button type="button" className="button secondary" aria-pressed={!!c.showJoin} onClick={() => act((x) => ch.setShowJoin(x, !x.showJoin), false)}>{c.showJoin ? "Hide Join Code" : "Show Join Code"}</button>}
           </div>
           {c.showJoin && code && <small className="muted">The display shows the code and a QR code to join.</small>}
           {room && room.seats.length > 0 && (
-            <ul className={s.team}>
+            <ul className={`${s.people} ${s.seats}`} aria-label="Seated delegates">
               {room.seats.map((x) => (
                 <li key={x.user_id}>
-                  <span className={s.tname}>{x.name}</span>
-                  <span className="badge"><Flag name={ch.nameOf(c, x.delegate_id)} size={16} />{ch.nameOf(c, x.delegate_id) || "A removed state"}</span>
+                  <span className={s.person}>
+                    <span className={s.whoName}><Flag name={ch.nameOf(c, x.delegate_id)} size={18} />{ch.nameOf(c, x.delegate_id) || "A removed state"}</span>
+                    <span className={s.whoNote}>{x.name}</span>
+                  </span>
                   {x.approved === false && <span className="badge">Waiting</span>}
                   <IconButton label={`Take ${x.name}'s seat away`} icon={ICONS.close} onClick={() => void unseat(x.user_id)} />
                 </li>

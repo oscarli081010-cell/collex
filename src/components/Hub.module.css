@@ -100,3 +100,16 @@ div.flush { margin-top: 0; }
   .accountWork { grid-template-columns: minmax(188px, 1fr) minmax(0, 640px) minmax(0, 1fr); column-gap: 40px; align-items: start; }
   .accountWork > :first-child { width: 188px; }
 }
+
+/* Admin Claims: a tick to take several at once, and Approve over Decline at the width of the review cards' buttons. */
+.claim { flex-wrap: nowrap !important; }
+.claimTick { margin-top: 2px; }
+.claimBtns { flex: none; width: 232px; display: flex; flex-direction: column; gap: 8px; }
+.claimBtns > :global(.button) { height: 44px; gap: 10px; width: 100%; justify-content: flex-start; padding: 0 16px; }
+.claimBulk { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.claimAll { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+@media (max-width: 720px) {
+  .claim { flex-wrap: wrap !important; }
+  .claimBtns { width: 100%; flex-direction: row; }
+  .claimBtns > :global(.button) { flex: 1; justify-content: center; }
+}

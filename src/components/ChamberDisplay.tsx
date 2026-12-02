@@ -181,17 +181,26 @@ type Clock = { text: string; state: "running" | "paused" | "low" | "up" | "over"
 const ClockFace = ({ k, dominant }: { k: Clock; dominant?: boolean }) => (
   <div className={d.clock} data-state={k.state} data-dominant={dominant || undefined} role="timer">{k.text}</div>
 );
+/** How large the chair's message reads: a few words fill the card, a long message steps down so it all fits. */
+const noteScale = (text: string) => {
+  const w = text.trim().split(/\s+/).length;
+  return w <= 3 ? 1.5 : w <= 6 ? 1.25 : w <= 12 ? 1 : w <= 20 ? 0.82 : w <= 32 ? 0.68 : 0.56;
+};
 const Track = ({ k }: { k: Clock }) => (
   <div className={d.track} data-state={k.state} aria-hidden="true"><i style={{ width: `${k.state === "over" ? 100 : k.pct}%` }} /></div>
 );
 
 /** One composition. A quiet line above (`kicker`: the role, the side, the motion), then either a state's name (with its
  *  flag, beside its clock) or a heading in the serif, then lines in plain words, then whatever there is to look at. */
-function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note, clock, dominant, children }: {
+function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note, clock, dominant, ink, children }: {
   kicker?: (string | false | null | undefined)[]; side?: ch.Side; name?: string; heading?: string; k?: number; quote?: string; quoteLabel?: string;
-  lines?: (React.ReactNode | false | null | undefined)[]; note?: string; clock?: Clock | null; dominant?: boolean; children?: React.ReactNode;
+  lines?: (React.ReactNode | false | null | undefined)[]; note?: string; clock?: Clock | null; dominant?: boolean; ink?: boolean; children?: React.ReactNode;
 }) {
-  const text = (kicker ?? []).filter(Boolean).join(" · ");
+  // The kicker reads in two lines: what this is in navy, then who it is from or for in grey beneath it.
+  const parts = (kicker ?? []).filter((x): x is string => !!x);
+  const whose = (x: string) => /^(from|for|to) /.test(x);
+  const text = parts.filter((x) => !whose(x)).join(" · ");
+  const by = parts.filter(whose).join(" · ");
   const rows = (lines ?? []).filter(Boolean);
   const big = name ?? heading;
   // A clock past five characters (a long overtime, +12:30) takes more of the row, so the name beside it steps down too.
@@ -200,22 +209,33 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
   const floorK = hk;
   return (
     <>
-      {text && <p className={d.kicker} data-side={side}>{text}</p>}
+      {(text || by) && (
+        <div className={d.kickBox}>
+          {text && <p className={d.kicker} data-side={side}>{text}</p>}
+          {by && <p className={d.kickBy}>{by.charAt(0).toUpperCase() + by.slice(1)}</p>}
+        </div>
+      )}
       {clock && !dominant ? (
         <div className={d.floor}>
-          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
+          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} data-ink={ink || undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
           <ClockFace k={clock} />
         </div>
-      ) : big && <h1 className={`display ${name ? d.name : d.heading}`} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
+      ) : big && <h1 className={`display ${name ? d.name : d.heading}`} data-ink={ink || undefined} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
       {quote && (
         <figure className={d.quote}>
           {quoteLabel && <figcaption>{quoteLabel}</figcaption>}
           <h1 className={d.quoteText} style={{ "--k": fitQuote(quote) } as React.CSSProperties}>{"“"}{quote}{"”"}</h1>
         </figure>
       )}
-      {clock && dominant && <ClockFace k={clock} dominant />}
+      {clock && dominant && (note ? (
+        // A caucus with the chair's message: the clock on the left, the message beside it, sized to how much it says.
+        <div className={d.noteRow}>
+          <ClockFace k={clock} dominant />
+          <p className={d.noteCard} style={{ "--nk": noteScale(note) } as React.CSSProperties}>{note}</p>
+        </div>
+      ) : <ClockFace k={clock} dominant />)}
       {clock && <Track k={clock} />}
-      {note && <p className={d.note}>{note}</p>}
+      {note && !(clock && dominant) && <p className={d.noteCard} data-solo style={{ "--nk": noteScale(note) } as React.CSSProperties}>{note}</p>}
       {rows.length > 0 && <div className={d.lines}>{rows.map((r, i) => <p key={i}>{r}</p>)}</div>}
       {children}
     </>
@@ -386,6 +406,8 @@ export default function ChamberDisplay() {
   let upNext: { id: string; side?: ch.Side; plain?: boolean }[] | null = null;
   let headlined: string | null = null; // the next speaker, when the stage itself already names them: the strip below starts after them
   let mid: React.ReactNode;
+  // The chair's message for the room while the floor is empty, as in a caucus.
+  const idleNote = c && ch.floorIdle(c) ? ch.caucusNote(c).trim() || undefined : undefined;
   if (!c) {
     mid = status === "signin" ? (
       <Screen heading="Log in to see this committee"><div className={d.act}><Link href="/login" className="button lg">Log In</Link></div></Screen>
@@ -403,7 +425,7 @@ export default function ChamberDisplay() {
     const points = ch.takingPoints(sp);
     const taken = sp.pois > 0 ? `${sp.pois} ${sp.pois === 1 ? "point" : "points"} of information taken` : null;
     mid = sp.phase === "ask" ? (
-      <Screen kicker={["Point of information", `for ${name(sp.who)}`]} name={name(sp.asker)} clock={timer} />
+      <Screen kicker={["Point of information", `for ${name(sp.who)}`]} name={name(sp.asker)} clock={timer} ink />
     ) : sp.phase === "answer" ? (
       <Screen kicker={["Reply", `to ${name(sp.asker)}`]} name={name(sp.who)} clock={timer} />
     ) : sp.phase === "after" && points ? (
@@ -455,12 +477,12 @@ export default function ChamberDisplay() {
     mid = <Screen heading="Opening statements" />;
   } else if (c.step === "general") {
     mid = c.result?.kind === "motion" ? motionResult(c.result)
-      : c.style ? (() => { const up = ch.nextCandidate(c); if (up) headlined = up.id; return <Screen heading={"General speakers’ list"} lines={[up ? `Next: ${name(up.id)}` : "The floor is open"]} />; })()
-      : <Screen heading="The chair is choosing a resolution" />;
+      : c.style ? (() => { const up = ch.nextCandidate(c); if (up) headlined = up.id; return <Screen heading={"General speakers’ list"} lines={[up ? `Next: ${name(up.id)}` : !idleNote && "The floor is open"]} note={idleNote} />; })()
+      : <Screen heading="The chair is choosing a resolution" note={idleNote} />;
   } else if (c.step === "caucus" && c.tr && k?.kind === "mod") {
     mid = <Screen kicker={["Moderated caucus"]} heading={k.topic} clock={kClock} dominant />;
   } else if (c.step === "caucus") {
-    const kNote = typeof k?.note === "string" && k.note.trim() ? k.note.trim() : undefined;
+    const kNote = ch.caucusNote(c).trim() || undefined;
     mid = <Screen heading={k?.kind === "final" ? "Final unmoderated caucus" : c.tr ? "Unmoderated caucus" : "Caucus"} k={0.62} note={kNote} clock={timer} dominant />;
   } else if (c.step === "amend" && amendment && subA) {
     const subPill = ["Amendment to the amendment", `from ${name(subA.by)}`];
@@ -475,17 +497,17 @@ export default function ChamberDisplay() {
     // The ruling on whether to debate stays up until the next vote begins (when it failed, that is the vote to adopt, with no votes yet).
     const ruling = r && (stage === "debate" || (stage === "vote" && c.poll && c.poll.yes + c.poll.no + c.poll.abstain === 0)) ? r : null;
     mid = ruling ? (
-      <Screen kicker={["Amendment", ...amendPill(amendment)]} quote={amendment.text}>
+      <Screen kicker={amendPill(amendment)} quote={amendment.text}>
         <Votes r={ruling} verdict={{ passed: ruling.passed, text: ruling.passed ? "Debate approved" : "Debate not approved" }} small />
         {signatories(amendment)}
       </Screen>
     ) : c.poll ? (
-      <Screen kicker={["Amendment", ...amendPill(amendment)]} heading={stage === "ask" ? "Debate this amendment?" : "Adopt this amendment?"} k={0.62}>
+      <Screen kicker={amendPill(amendment)} heading={stage === "ask" ? "Debate this amendment?" : "Adopt this amendment?"} k={0.62}>
         <Votes r={c.poll} />
         {signatories(amendment)}
       </Screen>
     ) : (
-      <Screen kicker={["Amendment", ...amendPill(amendment)]} quote={amendment.text}>{signatories(amendment)}</Screen>
+      <Screen kicker={amendPill(amendment)} quote={amendment.text}>{signatories(amendment)}</Screen>
     );
   } else if (c.step === "vote" || c.step === "closed") {
     // The vote and its result are laid out alike, so the states on the board stay in the same place from the first
@@ -525,12 +547,10 @@ export default function ChamberDisplay() {
       </Screen>
     ) : <Screen kicker={[c.tr ? "Closing" : "Closing speeches"]} heading="The vote is next" />;
   } else if (c.step === "floor" && c.result?.kind === "amendment" && c.amendments.some((a) => a.id === c.result?.amendment)) {
-    const a = c.amendments.find((x) => x.id === c.result!.amendment)!;
+    const r = c.result;
     mid = (
-      <Screen kicker={["Amendment", ...amendPill(a)]} quote={a.text}>
-        <Votes r={c.result} verdict={{ passed: c.result.passed, text: c.result.passed ? "This amendment passes" : "This amendment fails" }} small />
-        {signatories(a)}
-      </Screen>
+      <Screen kicker={[`${r.yes} For · ${r.no} Against · ${r.abstain} Abstaining`]} heading={r.passed ? "This amendment passes" : "This amendment fails"}
+        lines={[r.passed && "Please make the relevant changes to your resolution."]} />
     );
   } else {
     const who = c.step === "proposer" ? c.roles.proposer : c.step === "seconder" ? c.roles.seconder : c.step === "opposer" ? c.roles.opposer : null;
@@ -538,13 +558,13 @@ export default function ChamberDisplay() {
     mid = who
       ? <Screen kicker={[role, c.step === "opposer" ? SIDE.against : SIDE.for]} side={c.step === "opposer" ? "against" : "for"} name={name(who)} />
       : c.tr
-        ? (c.result?.kind === "motion" ? motionResult(c.result) : <Screen heading={`${resNoun} debate`} lines={[doc?.title]} />)
+        ? (c.result?.kind === "motion" ? motionResult(c.result) : <Screen heading={`${resNoun} debate`} lines={[doc?.title]} note={idleNote} />)
         : (() => { // Evatt: the speakers' list on the resolution comes first; amendments only when no one is listed
           const up = ch.nextCandidate(c);
           if (up) headlined = up.id;
           if (up) return <Screen kicker={["Next to speak", SIDE[up.side]]} side={up.side} name={name(up.id)} />;
-          if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" />;
-          return <Screen heading={"Speakers’ list"} />;
+          if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" note={idleNote} />;
+          return <Screen heading={"Speakers’ list"} note={idleNote} />;
         })();
   }
 

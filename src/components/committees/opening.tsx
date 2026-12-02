@@ -42,9 +42,9 @@ export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
   // Standard and Custom: a third of the member states must be here to open debate. The chair can still go on.
   const q = c.style ? ch.quorum(c, "debate") : null;
   return (
-    <Stage c={c} act={act} view="roll" labelledBy="rc-h" title="Roll Call"
+    <Stage c={c} act={act} view="roll" labelledBy="rc-h" title="Roll Call" chips={<span className={s.chip} data-tone="accent">Attendance</span>}
       body={<>
-        <Stats label="Roll Call So Far" bar items={[
+        <Stats label="Roll Call So Far" bar grid items={[
           { label: "P & V", value: n.voting, tone: "ok" },
           { label: "Present", value: n.present, tone: "accent" },
           { label: "Absent", value: n.absent, tone: "bad" },
@@ -150,7 +150,7 @@ export function Pick({ c, act }: { c: Chamber; act: Act }) {
   const ok = !!(c.roles.proposer && c.roles.seconder); // nobody has to oppose
   const why = ok ? null : !c.roles.proposer && !c.roles.seconder ? "Choose a proposer and seconder" : !c.roles.proposer ? "Choose a proposer" : "Choose a seconder";
   return (
-    <Stage c={c} act={act} view="pick" as="form" onSubmit={(e) => { e.preventDefault(); if (ok) act(ch.startSpeeches); }} label="Choose the Speakers" title="Choose the Speakers"
+    <Stage c={c} act={act} view="pick" as="form" onSubmit={(e) => { e.preventDefault(); if (ok) act(ch.startSpeeches); }} label="Choose the Speakers" title="Choose the Speakers" chips={<span className={s.chip} data-tone="accent">Opening Speakers</span>}
       body={
         <div className={s.pickList}>
           {PICK.map(([role, line, empty]) => {
@@ -179,7 +179,7 @@ export function TrinityPick({ c, act }: { c: Chamber; act: Act }) {
   const pool = here.filter((x) => x.id !== c.roles.proposer && x.id !== c.roles.seconder);
   const title = `Introduce the ${ch.resNoun(c).replace("resolution", "Resolution")}`;
   return (
-    <Stage c={c} act={act} view="pick" as="form" onSubmit={(e) => { e.preventDefault(); act(ch.startSpeeches); }} label={title} title={title}
+    <Stage c={c} act={act} view="pick" as="form" onSubmit={(e) => { e.preventDefault(); act(ch.startSpeeches); }} label={title} title={title} chips={<span className={s.chip} data-tone="accent">Introduction</span>}
       body={<>
         {d && (
           <div className={s.resBox}>

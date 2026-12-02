@@ -143,6 +143,7 @@ export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; id
   const [consensus, setConsensus] = useState(false);
   const [how, setHow] = useState<ch.AmendHow>("amend");
   const [find, setFind] = useState(""); // the name being searched for, to add as a signatory
+  const [listing, setListing] = useState(false); // the box was clicked: show every state that can still sign
   const t = c.tr;
   // Trinity: a proposer, a seconder if there is one, and as many sponsors as possible. A clause already amended needs full consensus.
   const signed = new Set([by, second, ...backers].filter(Boolean)).size;
@@ -151,7 +152,7 @@ export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; id
   const why = ready ? null : !by ? "Choose the state it's from" : !text.trim() ? "Describe the amendment" : "Confirm full consensus for this clause";
   const free = c.delegates.filter((d) => !ch.observing(c, d.id));
   const q = fold(find);
-  const found = q ? free.filter((d) => d.id !== by && d.id !== second && !backers.includes(d.id) && fold(d.name).includes(q)).slice(0, 6) : [];
+  const found = q || listing ? free.filter((d) => d.id !== by && d.id !== second && !backers.includes(d.id) && fold(d.name).includes(q)) : [];
   const sign = (id: string) => { setBackers((b) => (b.includes(id) ? b : [...b, id])); setFind(""); };
   const noun = t ? "Co-sponsors" : "Signatories";
   return (
@@ -191,14 +192,15 @@ export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; id
           <label htmlFor={`${idp}-sig`}>{noun}{backers.length > 0 && <span className={s.signCount}>{backers.length}</span>}</label>
           <input id={`${idp}-sig`} className="control" type="search" value={find} autoComplete="off" placeholder="Search for a state to add"
             aria-controls={`${idp}-sig-list`} aria-describedby={`${idp}-sig-hint`}
-            onChange={(e) => setFind(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (found[0]) sign(found[0].id); } else if (e.key === "Escape") setFind(""); }} />
+            onChange={(e) => { setFind(e.target.value); setListing(true); }}
+            onFocus={() => setListing(true)} onClick={() => setListing(true)} onBlur={() => setListing(false)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (found[0]) sign(found[0].id); } else if (e.key === "Escape") { setFind(""); setListing(false); } }} />
           <span id={`${idp}-sig-hint`} className="sr-only">Enter adds the first match</span>
-          {q && (
+          {(q || listing) && (
             <ul id={`${idp}-sig-list`} className={s.signFound} aria-label="Matching states">
               {found.length
-                ? found.map((d) => <li key={d.id}><button type="button" onClick={() => sign(d.id)}><Flag name={d.name} />{d.name}<span aria-hidden="true">Add</span></button></li>)
-                : <li className={s.signNone}>No state by that name</li>}
+                ? found.map((d) => <li key={d.id}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => sign(d.id)}><Flag name={d.name} />{d.name}<span aria-hidden="true">Add</span></button></li>)
+                : <li className={s.signNone}>{q ? "No state by that name" : "Every state has signed"}</li>}
             </ul>
           )}
           {backers.length > 0 && (
