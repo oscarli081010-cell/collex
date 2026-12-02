@@ -224,6 +224,8 @@
 /* Welcome and thank you: the committee's name alone, as big as it goes. */
 .welcomeTo, .welcomeTopic { font-size: clamp(18px, calc(var(--u) * 3.6), 170px); line-height: 1.3; color: var(--muted); max-width: 40em; }
 .welcomeTo { font-weight: 650; color: var(--title); }
+/* Welcome: only "Welcome to" is navy; the name and the topic are in ink. */
+.main[data-kind="welcome"] .heading, .main[data-kind="welcome"] .welcomeTopic { color: var(--ink); }
 .main[data-kind="welcome"] .moment { gap: calc(var(--u) * 1.2); }
 
 /* ---------- Bottom strip: who is next at the left; a caucus's time and the join code at the right ---------- */
