@@ -153,8 +153,7 @@ function AmendCard({ c, a, by = true, short = false }: { c: Chamber; a: ch.Amend
       {(by || what.length > 0) && (
         <div className={s.amCardHead}>
           {by && <span className={s.amCardBy}><Flag name={name(a.by)} />{name(a.by)}</span>}
-          {a.how && <span className={s.chip} data-tone="next">{HOW[a.how]}</span>}
-          {a.clause && <span className={s.amCardClause}>{a.clause}</span>}
+          {what.length > 0 && <span className={s.amCardClause}>{what.join(" \u00B7 ")}</span>}
         </div>
       )}
       <p className={s.amCardText}>{a.text}</p>

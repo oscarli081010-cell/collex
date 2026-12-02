@@ -1128,7 +1128,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .amCard { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
 .amCardHead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
 .amCardBy { display: inline-flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 600; color: var(--ink); }
-.amCardClause { font-size: 14.5px; color: var(--muted); }
+.amCardClause { font-size: 14.5px; font-weight: 600; color: var(--title); }
 .amCardText { margin: 0; padding-left: 12px; border-left: 3px solid var(--accent); font-size: 17px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 .amCard[data-short] { padding: 10px 14px; gap: 8px; }
