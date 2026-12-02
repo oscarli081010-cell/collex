@@ -7,7 +7,7 @@ import s from "../Chambers.module.css";
 import Select from "../Select";
 import Flag from "../Flag";
 import { ArmedButton, Why } from "../RoomChair";
-import { SIDE, type Act, Duration, SideSwitch, Stats, Seg, NoteBox, Stage, findsState, Kbd } from "./shared";
+import { SIDE, type Act, Duration, SideSwitch, Stats, Seg, NoteBox, Stage, findsState, Kbd, PickState } from "./shared";
 
 /** The chair's words for the room during an unmoderated caucus. Sent a moment after the typing stops (and at once when
  *  the box is left or closed), so the display follows without every key being a change of its own. While the chair is
@@ -98,7 +98,6 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const tm = rp ? rp.timer : c.timer; // the clock on show
   const [replyOpen, setReplyOpen] = useState(false);
   const replyWhy = ch.replyBlock(c);
-  const [asker, setAsker] = useState("");
   const [callSecs, setCallSecs] = useState<number | null>(null);
   const [callBad, setCallBad] = useState(false);
   const [nextRes, setNextRes] = useState("");
@@ -115,7 +114,6 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const waiting = ch.waitingAmendments(c);
   const pct = tm ? Math.min(100, (left / tm.total) * 100) : 0;
   const askers = sp ? c.delegates.filter((d) => d.id !== sp.who && c.roll[d.id] !== "absent" && !ch.observing(c, d.id)) : []; // a state that is away, or only observing, has no point to ask
-  const askerId = asker && askers.some((d) => d.id === asker) ? asker : "";
   const spokeFromList = c.debate.run.length > 1;
   const timeField = <Duration id="fl-secs" label="Time for This Speech" value={callSecs ?? c.speakSecs} min={5} max={3600} onChange={(v, ok) => { setCallBad(!ok); if (ok) setCallSecs(v); }} />;
   // Trinity Grammar MUN
@@ -125,9 +123,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const kRun = ch.running(k?.clock ?? null);
   const kUp = !!k?.clock && kLeft === 0;
   const modLike = !!k && (k.kind === "mod" || k.kind === "amend");
-  const [yTo, setYTo] = useState("");
   const [extSecs, setExtSecs] = useState<number | null>(null);
-  const [stWho, setStWho] = useState("");
   const stNext = ch.nextStatement(c);
   const perField = k && modLike ? <Duration id="fl-per" label="Time per Speaker" value={k.per} min={5} max={Math.max(5, k.total - 1)} onChange={(v, ok) => { if (ok && v !== null) act((x) => ch.setPer(x, v)); }} /> : null;
   const poll = c.poll;
@@ -160,7 +156,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   if (rp) { title = name(rp.by); sub = rp.to ? `Right of reply to ${name(rp.to)}` : "Right of reply"; }
   else if (sp) {
     if (sp.phase === "ask") { title = name(sp.asker); sub = `Point of Information for ${name(sp.who)}`; }
-    else { title = name(sp.who); sub = sp.phase === "speech" ? "" : sp.phase === "answer" ? `Replying to ${name(sp.asker)}` : !points ? `Speech over. How does ${name(sp.who)} yield?` : "Choose who asks the next point, or yield to the Chair"; }
+    else { title = name(sp.who); sub = sp.phase === "speech" ? "" : sp.phase === "answer" ? `Replying to ${name(sp.asker)}` : !points ? "Speech over" : sp.pois ? `${sp.pois} ${sp.pois === 1 ? "point" : "points"} taken so far` : "No points taken yet"; }
   }
   else if (ex) { title = name(ex.id); sub = `Explains their vote (${ex.side === "for" ? "Yes" : "No"} with Rights)`; }
   else if (poll?.kind === "motion") { title = "Motion"; sub = poll.title; }
@@ -229,31 +225,15 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         m: <>
           <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
           {t && (sp.role === "speaker" || sp.role === "amender") && (
-            <div className={s.anyBox}>
-              <label htmlFor="fl-yto" className="sr-only">Yield to Another Country</label>
-              <div className={s.pickRow}>
-                <Select id="fl-yto" className="control" value={yTo} onChange={(e) => setYTo(e.target.value)}>
-                  <option value="">Yield to another country{sp.left ? ` (adds ${ch.clock(sp.left * 1000)})` : ""}</option>
-                  {c.delegates.filter((d) => d.id !== sp.who && c.roll[d.id] !== "absent" && !ch.observing(c, d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </Select>
-                <Why why={!yTo && "Choose a country first"}><button type="button" className="button secondary sm" disabled={!yTo} onClick={() => { act((x) => ch.yieldToCountry(x, sp.who, sp.pois, yTo)); setYTo(""); }}>Yield</button></Why>
-              </div>
-            </div>
+            <PickState id="fl-yto" label={`Yield to Another Country${sp.left ? ` (+${ch.clock(sp.left * 1000)})` : ""}`}
+              states={c.delegates.filter((d) => d.id !== sp.who && c.roll[d.id] !== "absent" && !ch.observing(c, d.id))}
+              onPick={(to) => act((x) => ch.yieldToCountry(x, sp.who, sp.pois, to))} />
           )}
           {c.timer && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back to the Speech</button>}
         </>,
       };
       if (sp.phase === "after") return {
-        b: (
-          <div className="field">
-            <label htmlFor="fl-ask">Point of Information From Who?</label>
-            <Select id="fl-ask" className="control" value={askerId} onChange={(e) => setAsker(e.target.value)}>
-              <option value="">Choose a state</option>
-              {askers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </Select>
-          </div>
-        ),
-        p: <Why why={!askerId && "Choose who is asking first"}><button type="button" className="button" disabled={!askerId} onClick={() => { act((x) => ch.askPoi(x, askerId, sp.who, sp.pois)); setAsker(""); }}>Take the POI</button></Why>,
+        p: <PickState id="fl-ask" primary label="Take a Point of Information" states={askers} onPick={(who) => act((x) => ch.askPoi(x, who, sp.who, sp.pois))} />,
         m: <>
           <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
           {sp.pois === 0 && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back</button>}
@@ -282,7 +262,6 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
       };
       const [first, ...rest] = e.queue;
       return {
-        b: <p className={s.hint}>Voted with rights: each can explain their vote for up to {ch.EXPLAIN_SECS} seconds.</p>,
         p: first && <button type="button" className="button" onClick={() => act((x) => ch.callExplain(x, first.id))}>Call {name(first.id)} ({first.side === "for" ? "Yes" : "No"} with Rights)</button>,
         m: <>
           {first && <button type="button" className={sm} onClick={() => act((x) => ch.skipExplain(x, first.id))}>Skip {name(first.id)}</button>}
@@ -303,16 +282,9 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
           ? <button type="button" className="button" {...nKey(stNext)} onClick={() => act((x) => ch.callStatement(x, stNext))}>Call {name(stNext)}{nHint(stNext)}</button>
           : <button type="button" className="button" onClick={() => act(ch.endStatements)}>Finish the Statements</button>,
         m: stNext && <>
-          <div className={s.anyBox}>
-            <div className={s.pickRow}>
-              <label htmlFor="fl-st" className="sr-only">Call Another State</label>
-              <Select id="fl-st" className="control" value={stWho} onChange={(e) => setStWho(e.target.value)}>
-                <option value="">Call another state first</option>
-                {c.delegates.filter((d) => !t!.opened.includes(d.id) && c.roll[d.id] !== "absent" && !ch.observing(c, d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </Select>
-              <Why why={!stWho && "Choose a state first"}><button type="button" className="button secondary sm" disabled={!stWho} onClick={() => { act((x) => ch.callStatement(x, stWho)); setStWho(""); }}>Call</button></Why>
-            </div>
-          </div>
+          <PickState id="fl-st" label="Call Another State First"
+            states={c.delegates.filter((d) => !t!.opened.includes(d.id) && c.roll[d.id] !== "absent" && !ch.observing(c, d.id))}
+            onPick={(who) => act((x) => ch.callStatement(x, who))} />
           <button type="button" className="button secondary" onClick={() => act(ch.endStatements)}>Finish the Statements</button>
         </>,
       };
@@ -541,9 +513,6 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         title={flagged ? <><Flag name={title as string} em />{title}</> : title}
         sub={sub || null}
         body={<>
-          {sp && points && between && (
-            <p className={s.subBox}><strong className={s.subNum}>{sp.pois}</strong> {sp.pois === 1 ? "Point" : "Points"} of Information taken</p>
-          )}
           {t && c.step === "general" && !sp && !poll && (() => {
             const all = ch.drafts(c);
             const done = all.filter((d) => d.result).length;

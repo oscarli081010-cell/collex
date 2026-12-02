@@ -880,7 +880,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .deskLow { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 /* Jump to: one row of quiet links at the head of the column beside the stage. */
 .jump { display: flex; flex-wrap: wrap; gap: 6px; }
-.jump a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+.jump a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
   font-size: 13px; font-weight: 550; color: var(--ink); text-decoration: none; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
 .jump a:hover { border-color: var(--accent); background: var(--accent-soft); }
 @media (pointer: coarse) { .jump a { height: 40px; } }
@@ -940,7 +940,7 @@ details > summary.head::-webkit-details-marker { display: none; }
    with it on the left; the next move (navy) at the top of the column on the right, the other moves under it; Back,
    the time bar and the time nudges along the foot. */
 .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 34%, 400px); grid-template-rows: minmax(0, 1fr) auto;
-  gap: 14px 28px; padding: 18px 22px 12px; min-height: 440px; }
+  gap: 14px 28px; padding: 18px 22px 12px; min-height: 500px; }
 .stageMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .stageChips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 26px; }
 .stageTitle { font-size: clamp(36px, 3.6vw, 56px); line-height: 1.04; overflow-wrap: anywhere; }
@@ -955,7 +955,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageMain > .resBox .resText { font-size: clamp(20px, 2vw, 28px); }
 .stageActions { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: start; }
 /* Sized to sit beside a name and a clock this large: the next move is the biggest thing in the column, the others a step down. */
-.stageActions :global(.button) { width: 100%; min-height: 56px; height: auto; padding-block: 10px; font-size: 16.5px; font-weight: 500; white-space: normal; text-align: center; line-height: 1.2; border-radius: 12px; }
+.stageActions :global(.button) { position: relative; width: 100%; min-height: 56px; height: auto; padding: 10px 50px; font-size: 16.5px; font-weight: 500; white-space: normal; text-align: center; line-height: 1.2; border-radius: 8px; }
 .stagePrimary :global(.button) { font-weight: 600; } /* the same size as the others: only its colour marks it as the next move */
 /* Every move after the first is one size; only a button inside a small form here (Extend, Call) is a step smaller. */
 .stageActions div:not(.stagePrimary) :global(.button.sm) { min-height: 46px; font-size: 15px; }
@@ -967,6 +967,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageActions [data-hk]::after { content: attr(data-hk); display: inline-grid; place-items: center; min-width: 24px; height: 22px; margin-left: 10px; padding: 0 6px;
   border: 1px solid currentColor; border-radius: 6px; font-family: var(--sans); font-size: 11.5px; font-weight: 600; line-height: 1; letter-spacing: 0.02em; vertical-align: 0.1em; opacity: 0.55; }
 .stagePrimary .kbd { display: none; }
+/* On the stage the words sit in the middle of the button and its key at the far right, the same place on every button. */
+.stageActions [data-hk]::after, .stageActions .kbd { position: absolute; top: 50%; right: 14px; margin: 0; transform: translateY(-50%); }
+.stageActions .btnRow :global(.button) { padding-inline: 40px; }
 :global(html[data-keyhints="off"]) .kbd, :global(html[data-keyhints="off"]) .stageActions [data-hk]::after { display: none; }
 @media (hover: none) and (pointer: coarse) { .kbd, .stageActions [data-hk]::after { display: none; } }
 .stageActions > :global(.tip), .stagePrimary > :global(.tip) { display: flex; flex-direction: column; }
@@ -985,3 +988,20 @@ details > summary.head::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) { .stageFoot > .track { transition: none; } }
 /* The devices' on and off switch, square like every other button on the console. */
 .shareCol :global(.button)[aria-pressed] { border-radius: 10px !important; box-shadow: none; }
+/* The stage's line under the title: plain words, never a box, on every step. */
+.stageSub { margin: 0; font-size: 17px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+/* An amendment's words on the stage read as a quotation, ruled at the left rather than boxed. */
+.stageMain > .amText { padding: 2px 0 2px 14px; border-left: 3px solid var(--line-strong); border-radius: 0; background: none; font-size: 16px; }
+.stageMain > .result, .stageMain > .caucClock { border-radius: 8px; }
+/* A stage button that opens a list of states to type into and pick from (a Point of Information, a yield, a statement). */
+.pickState { position: relative; display: flex; flex-direction: column; }
+.pickState > :global(.tip) { display: flex; flex-direction: column; }
+.pickPop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.16); }
+.pickPop :global(.control) { height: 40px; }
+.pickPop ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; }
+.pickPop li button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--ink); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
+.pickPop li[aria-selected="true"] button { background: var(--surface); }
+.tipSay { margin: 0; padding-left: 12px; border-left: 3px solid var(--accent); font-size: 15.5px; line-height: 1.45; font-weight: 550; color: var(--ink); text-wrap: pretty; }
+.tipNote { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }

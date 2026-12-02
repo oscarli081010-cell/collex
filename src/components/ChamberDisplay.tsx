@@ -186,7 +186,7 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
   const floorK = hk;
   return (
     <>
-      {text && <p className={d.kicker} data-side={side}>{side && <i aria-hidden="true" />}{text}</p>}
+      {text && <p className={d.kicker} data-side={side}>{text}</p>}
       {clock && !dominant ? (
         <div className={d.floor}>
           {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
@@ -393,10 +393,10 @@ export default function ChamberDisplay() {
     ) : sp.phase === "answer" ? (
       <Screen kicker={["Reply", `to ${name(sp.asker)}`]} name={name(sp.who)} clock={timer} />
     ) : sp.phase === "after" && points ? (
-      <Screen kicker={["Points of information"]} name={name(sp.who)} lines={[taken ?? "Raise your placard to ask"]} />
+      <Screen kicker={["Points of information"]} name={name(sp.who)} lines={[taken]} />
     ) : (
       <Screen kicker={[sentence(ch.roleName(c, sp.role)), sideOf(sp) && SIDE[sp.side]]} side={sideOf(sp)} name={name(sp.who)}
-        lines={[sp.phase === "after" ? "How do you yield?" : null, kLine]} clock={sp.phase === "speech" ? timer : null} />
+        lines={[kLine]} clock={sp.phase === "speech" ? timer : null} />
     );
   } else if (c.explain?.who) {
     const e = c.explain.who;
@@ -528,9 +528,9 @@ export default function ChamberDisplay() {
         : (() => { // Evatt: the speakers' list on the resolution comes first; amendments only when no one is listed
           const up = ch.nextCandidate(c);
           if (up) headlined = up.id;
-          if (up) return <Screen kicker={["Speakers’ list", SIDE[up.side]]} side={up.side} name={name(up.id)} lines={["Next to speak"]} />;
-          if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" lines={["Send amendments to the chair’s desk"]} />;
-          return <Screen heading={"Speakers’ list"} lines={["Send a note to the chair’s desk to be added", "Send amendments to the chair’s desk"]} />;
+          if (up) return <Screen kicker={["Next to speak", SIDE[up.side]]} side={up.side} name={name(up.id)} />;
+          if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" />;
+          return <Screen heading={"Speakers’ list"} />;
         })();
   }
 
@@ -562,7 +562,7 @@ export default function ChamberDisplay() {
           {c && upNext.length > 0 && (
             <>
               <span className={d.lowerLabel}>Next</span>
-              <ol>{upNext.map((x) => <li key={x.id} data-side={x.side} data-plain={x.plain}><i aria-hidden="true" /><Flag name={name(x.id)} size={32} /><span className={d.nextName} title={name(x.id)}>{ch.shortName(name(x.id))}</span></li>)}</ol>
+              <ol>{upNext.map((x) => <li key={x.id} data-side={x.side} data-plain={x.plain}><Flag name={name(x.id)} size={32} /><span className={d.nextName} title={name(x.id)}>{ch.shortName(name(x.id))}</span></li>)}</ol>
             </>
           )}
         </div>

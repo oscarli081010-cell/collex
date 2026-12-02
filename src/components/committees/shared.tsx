@@ -6,6 +6,7 @@ import type { Chamber, Side } from "@/lib/chamber";
 import { usePill } from "../usePill";
 import IconButton, { ICONS } from "../IconButton";
 import { Why } from "../RoomChair";
+import Flag from "../Flag";
 import s from "../Chambers.module.css";
 
 const svg = (d: React.ReactNode) => <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -155,7 +156,7 @@ export function Stage({ c, act, view, label, labelledBy, chips, title, titleText
     if (top) give(top, "Enter");
     let n = 0;
     el.querySelectorAll<HTMLElement>("button").forEach((b) => {
-      if (n >= 9 || b.closest("[data-primary], [role=group]") || b.hasAttribute("aria-keyshortcuts")) return;
+      if (n >= 9 || b.closest("[data-primary], [role=group], [data-nokey]") || b.hasAttribute("aria-keyshortcuts")) return;
       give(b, String(++n));
     });
   });
@@ -167,7 +168,7 @@ export function Stage({ c, act, view, label, labelledBy, chips, title, titleText
       <div className={s.stageMain} data-swap>
         <div className={s.stageChips}>{chips}</div>
         <h2 id={labelledBy} className={`serif ${s.stageTitle}`} data-long={long || undefined}>{title}</h2>
-        {sub ? <div className={s.subBox}>{sub}</div> : null}
+        {sub ? <p className={s.stageSub}>{sub}</p> : null}
         {body}
       </div>
       <div ref={acts} className={s.stageActions} data-swap>
@@ -233,6 +234,55 @@ export const findsState = (name: string, q: string) => {
   const k = q.trim().toLowerCase();
   return !k || name.toLowerCase().includes(k) || ch.shortName(name).toLowerCase().includes(k);
 };
+
+/** A stage button that names a state in one go: press it, type a few letters, and pick (Enter takes the first match).
+ *  Choosing calls `onPick` straight away, so there is no separate button to press afterwards. */
+export function PickState({ id, label, states, onPick, primary }: {
+  id: string; label: string; states: { id: string; name: string }[]; onPick: (id: string) => void; primary?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [hi, setHi] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const found = states.filter((d) => findsState(d.name, q));
+  const at = Math.min(hi, Math.max(0, found.length - 1));
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  const shut = () => { setOpen(false); setQ(""); setHi(0); };
+  const pick = (who: string) => { shut(); onPick(who); };
+  return (
+    <div ref={box} className={s.pickState}>
+      <Why why={!states.length && "No state can be chosen"}>
+        <button type="button" className={primary ? "button" : "button secondary"} disabled={!states.length} aria-expanded={open} aria-controls={`${id}-pop`}
+          onClick={() => (open ? shut() : setOpen(true))}>{label}</button>
+      </Why>
+      {open && (
+        <div id={`${id}-pop`} className={s.pickPop} data-nokey>
+          <input autoFocus className="control" role="combobox" aria-label={label} aria-expanded="true" aria-controls={`${id}-list`} aria-autocomplete="list"
+            aria-activedescendant={found[at] ? `${id}-o-${found[at].id}` : undefined} placeholder="Type a state" value={q}
+            onChange={(e) => { setQ(e.target.value); setHi(0); }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") { e.preventDefault(); setHi(Math.min(at + 1, found.length - 1)); }
+              else if (e.key === "ArrowUp") { e.preventDefault(); setHi(Math.max(at - 1, 0)); }
+              else if (e.key === "Enter") { e.preventDefault(); if (found[at]) pick(found[at].id); }
+              else if (e.key === "Escape") { e.preventDefault(); shut(); }
+            }} />
+          <ul id={`${id}-list`} role="listbox" aria-label={label}>
+            {found.length ? found.map((d, i) => (
+              <li key={d.id} id={`${id}-o-${d.id}`} role="option" aria-selected={i === at}>
+                <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHi(i)} onClick={() => pick(d.id)}><Flag name={d.name} />{d.name}</button>
+              </li>
+            )) : <li className={s.signNone}>No state by that name</li>}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** What the chairs write about one state, in a box that saves itself. There are two kinds, and they never mix:
  *  - `private` (the default): the chairs' Private Notes, written while the state has the floor, from the attendance

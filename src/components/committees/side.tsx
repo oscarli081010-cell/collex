@@ -8,6 +8,7 @@ import Flag from "../Flag";
 import { type Act, SIDE } from "./shared";
 import { Lists, AddToList, listHeading, AmendmentForm, AmendmentQueue, DecidedAmendments, HOW } from "./amendments";
 import { Motions, Documents } from "./motions";
+import { chairTip } from "@/lib/tips";
 
 export type SidePanel = "list" | "amend" | "motions" | "docs";
 
@@ -33,16 +34,18 @@ export function Sections({ c, act, show }: { c: Chamber; act: Act; show: Record<
 /* The column beside the stage, which the chair fills with what they reach for most: adding to the speakers' list, the
    list itself in the order it will be called, the amendments waiting and a form to hand one in. The choice is kept in
    this browser. */
-type Widget = "add" | "next" | "amends" | "amendAdd" | "attend";
+type Widget = "tips" | "jump" | "add" | "next" | "amends" | "amendAdd" | "attend";
 const WIDGETS: { id: Widget; label: string }[] = [
+  { id: "tips", label: "Chair\u2019s Script" },
+  { id: "jump", label: "Jump To" },
   { id: "add", label: "Add to Speakers\u2019 List" },
   { id: "next", label: "Speakers\u2019 List" },
   { id: "amends", label: "Next Amendments" },
   { id: "amendAdd", label: "Add an Amendment" },
   { id: "attend", label: "Attendance" },
 ];
-const KEY = "collex:console-side-2"; // a new name, so the column starts again from the new set rather than an old choice
-const DEFAULT: Widget[] = ["add", "next", "amends", "amendAdd"];
+const KEY = "collex:console-side-3"; // a new name, so the column starts again from the new set rather than an old choice
+const DEFAULT: Widget[] = ["tips", "jump", "add", "next", "amends", "amendAdd"];
 
 function load(): Widget[] {
   try {
@@ -88,6 +91,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
   const amends = [...(live ? [live] : []), ...waiting];
   const n = ch.rollCount(c);
   const name = (id: string) => ch.nameOf(c, id);
+  const tip = on.includes("tips") ? chairTip(c) : null;
   const jumps: [string, string][] = [
     ["ch-stage", "Stage"],
     ...(show.list ? [["sec-list", "Speakers\u2019 List"] as [string, string]] : []),
@@ -98,10 +102,22 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
 
   return (
     <aside className={s.sideRail} aria-label="Quick tools">
+      {/* What to read out now, and the one rule worth remembering at this point. */}
+      {on.includes("tips") && (
+        <section className={`panel ${s.widget}`} aria-labelledby="w-tip">
+          <h2 id="w-tip" className={s.wTitle}>Chair&rsquo;s Script</h2>
+          {tip?.say && <p className={s.tipSay}>{tip.say}</p>}
+          {tip?.note && <p className={s.tipNote}>{tip.note}</p>}
+          {!tip?.say && !tip?.note && <p className={s.wNone}>Nothing to read out</p>}
+        </section>
+      )}
       {/* The column stays in view as the page scrolls, so these reach any part of the page from any other. */}
-      {jumps.length > 1 && (
-        <nav className={s.jump} aria-label="Jump to">
-          {jumps.map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }}>{label}</a>)}
+      {on.includes("jump") && jumps.length > 1 && (
+        <nav className={`panel ${s.widget}`} aria-labelledby="w-jump">
+          <h2 id="w-jump" className={s.wTitle}>Jump To</h2>
+          <div className={s.jump}>
+            {jumps.map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }}>{label}</a>)}
+          </div>
         </nav>
       )}
       {on.includes("add") && (
@@ -151,7 +167,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
         <section className={`panel ${s.widget}`} aria-labelledby="w-att">
           <h2 id="w-att" className={s.wTitle}>Attendance</h2>
           <dl className={s.wCounts}>
-            <div data-tone="ok"><dt>Present &amp; Voting</dt><dd className="num">{n.voting}</dd></div>
+            <div data-tone="ok"><dt><abbr title="Present and Voting">P &amp; V</abbr></dt><dd className="num">{n.voting}</dd></div>
             <div data-tone="accent"><dt>Present</dt><dd className="num">{n.present}</dd></div>
             <div data-tone="danger"><dt>Absent</dt><dd className="num">{n.absent}</dd></div>
           </dl>

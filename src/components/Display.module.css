@@ -92,7 +92,6 @@
 
 /* The quiet line above the name: the role, the side, the motion. A side is a dot and a colour as well as a word. */
 .kicker { display: flex; align-items: center; gap: 0.5em; font-size: clamp(18px, calc(var(--u) * 3), 150px); font-weight: 500; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
-.kicker i { flex: none; width: 0.5em; height: 0.5em; border-radius: var(--r-full); background: currentColor; }
 .kicker[data-side="for"] { color: var(--ok); }
 .kicker[data-side="against"] { color: var(--danger); }
 
@@ -108,9 +107,9 @@
 .stage .name { font-size: clamp(40px, calc(var(--u) * 20 * var(--k, 1)), 2200px); line-height: 1.02; padding-bottom: 0.04em; overflow-wrap: break-word; }
 .name :global(.flag), .heading :global(.flag) { width: auto; height: 0.72em; margin-right: 0.24em; vertical-align: 0.02em; border-radius: var(--r-sm); }
 
-/* The name on the left at full size, its clock on the right, both sitting on the line that runs under them. */
-.floor { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: calc(var(--u) * 4); min-width: 0; }
-.floor .clock { justify-self: end; }
+/* The name on the left at full size, its clock on the right, the two on one baseline (the last line of a name that wraps). */
+.floor { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: last baseline; gap: calc(var(--u) * 4); min-width: 0; }
+.floor .clock { justify-self: end; margin-bottom: 0; }
 .clock {
   font-family: var(--sans); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); line-height: 1;
   font-size: clamp(80px, calc(var(--u) * 13), 1600px); white-space: nowrap; margin-bottom: -0.06em;
@@ -235,9 +234,6 @@
 .next { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 0.4em 1em; }
 .next ol { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; min-width: 0; }
 .next li { display: inline-flex; align-items: center; gap: 0.4em; min-width: 0; max-width: 100%; font-weight: 500; }
-.next li i { flex: none; width: 0.42em; height: 0.42em; border-radius: var(--r-full); background: var(--ok); }
-.next li[data-side="against"] i { background: var(--danger); }
-.next li[data-plain] i { display: none; }
 .next li :global(.flag) { width: auto; height: 0.78em; margin: 0; }
 .nextName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .end { display: flex; align-items: flex-end; gap: calc(var(--u) * 1.4) calc(var(--u) * 3); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
