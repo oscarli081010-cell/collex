@@ -74,9 +74,9 @@
 .moment { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--u) * 1.3); min-width: 0; animation: stageIn var(--duration-fast) var(--ease-smooth-out) both; }
 /* A board (the roll call, the roll call vote) fills the stage: the heading and the figures share the first row, the
    figures at the right, and the tiles take all the height left under them. */
-.main[data-kind="board"] { align-content: stretch; padding-block: calc(var(--u) * 2) calc(var(--u) * 1.6); }
+.main[data-kind="board"] { align-content: safe center; padding-block: calc(var(--u) * 2) calc(var(--u) * 1.6); }
 .main[data-kind="board"] > .moment {
-  display: grid; grid-template-columns: fit-content(46%) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+  display: grid; grid-template-columns: fit-content(46%) minmax(0, 1fr); grid-template-rows: repeat(6, auto);
   column-gap: calc(var(--u) * 4); row-gap: 0; align-items: end; min-height: 0;
 }
 .main[data-kind="board"] > .moment > * { grid-column: 1 / -1; }

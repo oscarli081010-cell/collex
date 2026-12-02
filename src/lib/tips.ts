@@ -4,9 +4,22 @@
 import * as ch from "./chamber";
 import type { Chamber, Role } from "./chamber";
 
-export type Tip = { say: string | null; note: string | null };
+/** One piece of the script: words to read out (`say`, ruled at the left), or what the chair does between them (`do`). */
+export type Part = { say: string } | { do: string };
+export type Tip = { say: string | null; note: string | null; parts?: Part[] };
 
 const tip = (say: string | null): Tip => ({ say, note: null });
+/** A script in pieces, read out in turn: a vote by placards, a roll call. */
+const pieces = (parts: Part[]): Tip => ({ say: parts.map((x) => ("say" in x ? x.say : "")).filter(Boolean).join(" "), note: null, parts });
+/** A vote by placards: each side raises them in turn, and the chair counts between. */
+const placards = (open: string, yes: string, no: string): Tip => pieces([
+  { say: `${open} ${yes}, please raise your placards now.` },
+  { do: "Count the placards and add them to For." },
+  { say: `${no}, please raise your placards now.` },
+  { do: "Add them to Against." },
+  { say: "Delegations abstaining, please raise your placards now." },
+  { do: "Add them to Abstain, then record the result." },
+]);
 
 /** A speaking time as it is said aloud: "2 minutes", "1 minute 30 seconds", "45 seconds". */
 export function spoken(ms: number): string {
@@ -22,40 +35,44 @@ export function chairTip(c: Chamber): Tip | null {
   const call = (id: string | null | undefined, why = "") => `The Chair calls upon the delegation of ${name(id)}${why}.`;
   const sp = c.speech;
 
-  if (c.reply) return tip(`The delegation of ${name(c.reply.by)} has the floor for a right of reply${c.reply.to ? ` to ${name(c.reply.to)}` : ""}.`);
+  // Whenever a clock is about to run, the line gives the time: "you have 30 seconds on the floor to …, starting now."
+  const onFloor = (ms: number | undefined, what = "") => (ms ? `you have ${spoken(ms)} on the floor${what}, starting now.` : `you have the floor${what}.`);
+  if (c.reply) return tip(`Delegation of ${name(c.reply.by)}, ${onFloor(c.reply.timer?.total, ` for a right of reply${c.reply.to ? ` to the delegation of ${name(c.reply.to)}` : ""}`)}`);
 
   if (sp) {
     if (sp.phase === "speech") {
-      const time = c.timer ? ` you have ${spoken(c.timer.total)} on the floor, starting now.` : " you have the floor.";
+      const time = ` ${onFloor(c.timer?.total)}`;
       // The seconder's speech opens the speakers' list: from here states pass notes to the Chair and may negotiate.
       const open = evatt && sp.role === "seconder" ? " Note passing and the negotiation chamber are now open." : "";
       return tip(`Delegation of ${name(sp.who)},${time}${open}`);
     }
-    if (sp.phase === "ask") return tip(`Delegation of ${name(sp.asker)}, your point.`);
-    if (sp.phase === "answer") return tip(`Delegation of ${name(sp.who)}, your reply.`);
+    if (sp.phase === "ask") return tip(`Thank you, delegation of ${name(sp.asker)}. ${onFloor(c.timer?.total, ` to ask the delegation of ${name(sp.who)} a POI`).replace(/^y/, "Y")}`);
+    if (sp.phase === "answer") return tip(`Delegation of ${name(sp.who)}, ${onFloor(c.timer?.total, " to reply")}`);
     if (ch.takingPoints(sp)) return tip(`Any delegations wishing to ask the delegation of ${name(sp.who)} a POI, please raise your placards now.`);
     return tip(`Thank you, delegation of ${name(sp.who)}. How would you like to yield?`);
   }
 
   if (c.explain) {
     const w = c.explain.who;
-    return tip(w ? `The delegation of ${name(w.id)} may explain their vote.` : "Delegations that voted with rights may now explain their vote.");
+    return tip(w ? `Delegation of ${name(w.id)}, ${onFloor(c.timer?.total, " to explain your vote")}` : "Delegations that voted with rights may now explain their vote.");
   }
 
   if (c.step === "amend" && c.amend) {
     const a = c.amendments.find((x) => x.id === c.amend!.id);
     switch (c.amend.stage) {
       case "read": return tip(`The Chair will now read the amendment from the delegation of ${name(a?.by)}.`);
-      case "ask": return tip("We now vote on whether to debate this amendment. All those in favour?");
-      case "vote": return tip("We now vote on the amendment. All those in favour?");
+      case "ask": return placards("We now vote on whether to debate this amendment.", "Delegations voting to debate this amendment", "Delegations voting against debating it");
+      case "vote": return placards("We now vote on the amendment.", "Delegations voting for this amendment", "Delegations voting against this amendment");
       default: {
         const nx = ch.nextCandidate(c);
         if (!c.debate.run.length) return tip(call(a?.by, " to speak to their amendment"));
-        return tip(nx ? call(nx.id) : "Are there any delegations wishing to speak on this amendment?");
+        return tip(nx ? call(nx.id) : "Are there any delegations wishing to speak on this amendment? If so, please add yourselves to the speakers’ list by sending a note to the Chair or raising your placards now.");
       }
     }
   }
-  if (c.poll) return tip(`We now vote on ${c.poll.kind === "motion" ? "the motion" : "this"}. All those in favour?`);
+  if (c.poll) return c.poll.kind === "motion"
+    ? placards("We now vote on the motion.", "Delegations voting for the motion", "Delegations voting against the motion")
+    : placards("We now vote on this amendment to the amendment.", "Delegations voting for it", "Delegations voting against it");
 
   const roles: Partial<Record<Role, string>> = { proposer: " to propose the resolution", seconder: " to second the resolution", opposer: " to speak against the resolution" };
   switch (c.step) {
@@ -89,10 +106,20 @@ export function chairTip(c: Chamber): Tip | null {
         ? tip("The Chair would look favourably upon amendments and further speakers. Send a note to the Chair, or raise your placards now to be added to the speakers’ list.")
         : null;
     }
-    case "closing": return tip("Debate is now closed.");
-    case "vote": return tip("We now move into a roll-call vote on the resolution. Answer for, against or abstain when your state is called.");
+    case "closing": {
+      // Each of the three is called by their part in the debate, then by name.
+      const nx = ch.closingRoles(c).find((r) => !c.closers.includes(r.id));
+      const lead = c.closers.length ? "" : "Debate is now closed. ";
+      return tip(nx ? `${lead}I call upon the ${ch.roleName(c, nx.role).toLowerCase()}, the delegation of ${name(nx.id)}, to give their closing speech.` : "That concludes the closing speeches. We now move to the vote.");
+    }
+    case "vote": return pieces([
+      { say: "We now move into a roll-call vote on the resolution. When your state is called, please answer for, against or abstain." },
+      { do: "Read out each state in turn and mark its answer." },
+      { say: "Every state has now answered. The voting is closed." },
+      { do: "Record the result." },
+    ]);
     case "closed":
-      return c.outcome ? tip(`The resolution ${c.outcome.passed ? "passes" : "does not pass"}, with ${c.outcome.yes} for, ${c.outcome.no} against and ${c.outcome.abstain} abstaining.`) : null;
+      return c.outcome ? tip(`The resolution ${c.outcome.passed ? "passes" : "does not pass"}, with ${c.outcome.yes} for, ${c.outcome.no} against and ${c.outcome.abstain} abstaining.${c.outcome.passed ? " Clapping is in order." : ""}`) : null;
     default: return null;
   }
 }

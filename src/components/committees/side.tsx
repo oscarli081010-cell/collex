@@ -106,7 +106,9 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
       {on.includes("tips") && (
         <section className={`panel ${s.widget}`} aria-labelledby="w-tip">
           <h2 id="w-tip" className={s.wTitle}>Chair&rsquo;s Script</h2>
-          {tip?.say && <p className={s.tipSay}>{tip.say}</p>}
+          {tip?.parts
+            ? <div className={s.tipParts}>{tip.parts.map((x, i) => ("say" in x ? <p key={i} className={s.tipSay}>{x.say}</p> : <p key={i} className={s.tipDo}>{x.do}</p>))}</div>
+            : tip?.say && <p className={s.tipSay}>{tip.say}</p>}
           {!tip?.say && <p className={s.wNone}>Nothing to read out</p>}
         </section>
       )}

@@ -141,9 +141,9 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
 /* Opening, 3: the chair chooses the Proposer, Seconder and Opposer, one under the other, each under the line the chair
    reads out to ask for it. Each choice is saved as it is made, so the display shows it at once. */
 const PICK = [
-  ["proposer", "I\u2019d like to call a state to propose the resolution.", "Select a proposer"],
-  ["seconder", "I\u2019d like to call a state to second the resolution.", "Select a seconder"],
-  ["opposer", "I\u2019d like a state to oppose the resolution.", "No opposer"],
+  ["proposer", "Proposer", "Select a proposer"],
+  ["seconder", "Seconder", "Select a seconder"],
+  ["opposer", "Opposer", "No opposer"],
 ] as const;
 export function Pick({ c, act }: { c: Chamber; act: Act }) {
   const pool = c.delegates.filter((d) => ch.isHere(c, d.id)); // a state not marked counts as present

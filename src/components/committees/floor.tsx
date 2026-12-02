@@ -88,6 +88,84 @@ function ReplyPicker({ c, act, close }: { c: Chamber; act: Act; close: () => voi
   );
 }
 
+/* Take a POI: the search box is open from the start. Type, click the state (or Enter), and it sits in the box as the one
+   asking; then Take a POI. The button names them, so the chair sees who they are about to call before they do. */
+function AskPicker({ states, name, onTake }: { states: { id: string; name: string }[]; name: (id: string) => string; onTake: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const [who, setWho] = useState("");
+  const [hi, setHi] = useState(0);
+  const btn = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const found = q.trim() ? states.filter((d) => findsState(d.name, q)) : [];
+  const at = Math.min(hi, Math.max(0, found.length - 1));
+  const chosen = states.find((d) => d.id === who);
+  const pick = (id: string) => { setWho(id); setQ(""); setHi(0); requestAnimationFrame(() => btn.current?.focus()); };
+  const clear = () => { setWho(""); requestAnimationFrame(() => field.current?.focus()); };
+  return (
+    <div className={s.askPick}>
+      <Why why={!chosen && (states.length ? "Find who is asking first" : "No state can ask")}>
+        <button ref={btn} type="button" className="button" disabled={!chosen} onClick={() => { if (chosen) { onTake(chosen.id); setWho(""); } }}>
+          {chosen ? `Take a POI from ${name(chosen.id)}` : "Take a POI"}
+        </button>
+      </Why>
+      <div className={s.askFind} data-nokey>
+        {chosen ? (
+          <div className={s.askChosen}>
+            <span className={s.askAsks}>Asking</span>
+            <Flag name={chosen.name} /><b>{chosen.name}</b>
+            <button type="button" aria-label="Choose another state" onClick={clear}>×</button>
+          </div>
+        ) : (
+          <input ref={field} className="control" type="search" role="combobox" aria-label="Who is asking the POI" aria-expanded={found.length > 0} aria-controls="fl-ask-list" aria-autocomplete="list"
+            aria-activedescendant={found[at] ? `fl-ask-o-${found[at].id}` : undefined} placeholder="Find who is asking" value={q} autoComplete="off"
+            onChange={(e) => { setQ(e.target.value); setHi(0); }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") { e.preventDefault(); setHi(Math.min(at + 1, found.length - 1)); }
+              else if (e.key === "ArrowUp") { e.preventDefault(); setHi(Math.max(at - 1, 0)); }
+              else if (e.key === "Enter") { e.preventDefault(); if (found[at]) pick(found[at].id); }
+              else if (e.key === "Escape") { e.preventDefault(); setQ(""); }
+            }} />
+        )}
+        {!chosen && q.trim() && (
+          <ul id="fl-ask-list" role="listbox" aria-label="States that can ask" className={s.pickPop}>
+            {found.length ? found.map((d, i) => (
+              <li key={d.id} id={`fl-ask-o-${d.id}`} role="option" aria-selected={i === at}>
+                <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHi(i)} onClick={() => pick(d.id)}><Flag name={d.name} />{d.name}</button>
+              </li>
+            )) : <li className={s.signNone}>No state by that name</li>}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* An amendment on the stage: who handed it in and how it changes the resolution, its words, and its signatories. */
+function AmendCard({ c, a, by = true, short = false }: { c: Chamber; a: ch.Amendment; by?: boolean; short?: boolean }) {
+  const name = (id: string) => ch.nameOf(c, id);
+  const what = [a.how && HOW[a.how], a.clause].filter(Boolean);
+  const signs = a.backers.filter((id) => id !== a.by);
+  return (
+    <div className={s.amCard} data-short={short || undefined}>
+      {(by || what.length > 0) && (
+        <div className={s.amCardHead}>
+          {by && <span className={s.amCardBy}><Flag name={name(a.by)} />{name(a.by)}</span>}
+          {a.how && <span className={s.chip} data-tone="accent">{HOW[a.how]}</span>}
+          {a.clause && <span className={s.amCardClause}>{a.clause}</span>}
+        </div>
+      )}
+      <p className={s.amCardText}>{a.text}</p>
+      {!short && signs.length > 0 && (
+        <div className={s.amCardSigns} aria-label="Signatories">
+          <span>{signs.length} {signs.length === 1 ? "signatory" : "signatories"}</span>
+          {signs.slice(0, 8).map((id) => <span key={id} className="tip" data-tip={name(id)}><Flag name={name(id)} /></span>)}
+          {signs.length > 8 && <span>+{signs.length - 8}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* The floor: who has it, the time, and the one thing the chair does next. */
 export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: Act; left: number; now: number; state: string; toggle: () => void }) {
   const sp = c.speech;
@@ -146,7 +224,9 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const sm = "button secondary sm";
   // After a speech the chair asks how the speaker yields. Once they yield to Points of Information (POIs), those are taken one at a time.
   const points = !!sp && ch.takingPoints(sp);
-  const between = !rp && sp?.phase === "after"; // no clock is shown: the speech's own has stopped, and a point's has not started
+  const between = !rp && sp?.phase === "after";
+  // Who has asked the speaker a POI since their speech, in turn.
+  const askedBy = sp && sp.pois ? c.stats.filter((x) => x.kind === "poi" && x.with === sp.who).slice(-sp.pois).map((x) => x.who) : []; // no clock is shown: the speech's own has stopped, and a point's has not started
 
   // What the floor is showing: a name or title, and a line under it.
   let title: React.ReactNode = "";
@@ -155,8 +235,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const subA = c.amend?.sub ? c.amendments.find((a) => a.id === c.amend!.sub!.id) : undefined;
   if (rp) { title = name(rp.by); sub = rp.to ? `Right of reply to ${name(rp.to)}` : "Right of reply"; }
   else if (sp) {
-    if (sp.phase === "ask") { title = name(sp.asker); sub = `POI for ${name(sp.who)}`; }
-    else { title = name(sp.who); sub = sp.phase === "speech" ? "" : sp.phase === "answer" ? `Replying to ${name(sp.asker)}` : !points ? "Speech over" : sp.pois ? `${sp.pois} ${sp.pois === 1 ? "point" : "points"} taken so far` : "No points taken yet"; }
+    if (sp.phase === "ask") { title = name(sp.asker); sub = <span className={s.subWho}>Asking <Flag name={name(sp.who)} />{name(sp.who)}</span>; }
+    else { title = name(sp.who); sub = sp.phase === "answer" ? <span className={s.subWho}>Replying to <Flag name={name(sp.asker)} />{name(sp.asker)}</span> : sp.phase === "after" && !points ? "Speech over" : ""; }
   }
   else if (ex) { title = name(ex.id); sub = `Explains their vote (${ex.side === "for" ? "Yes" : "No"} with Rights)`; }
   else if (poll?.kind === "motion") { title = "Motion"; sub = poll.title; }
@@ -170,14 +250,14 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   else if (c.step === "floor" && t) { title = `${ch.resNoun(c).replace("resolution", "Resolution")} Debate`; sub = ch.currentDoc(c)?.title ?? ""; }
   else if (c.step === "floor") { // Evatt: the speakers' list on the resolution comes first; amendments only when no one is listed
     if (next) { title = name(next.id); }
-    else if (waiting.length) { title = "Amendments"; sub = `${waiting.length} waiting`; }
+    else if (waiting.length) { title = "Next Amendment"; }
     else { title = "Speakers\u2019 List Is Empty"; }
   }
   else if (c.step === "closing") { title = t ? "Closing" : "Closing speeches"; }
   else if (c.step === "vote") { title = "Roll Call Vote"; sub = ch.partText(c) ?? ""; }
   else if (c.step === "ended") { title = "Committee Ended"; }
   else if (c.step === "closed") { title = `${t ? ch.resNoun(c).replace("resolution", "Resolution") : "Resolution"} ${c.outcome?.passed ? "Passes" : "Does Not Pass"}`; sub = c.outcome ? `${c.outcome.yes} for, ${c.outcome.no} against, ${c.outcome.abstain} abstaining` : ""; }
-  else if (c.step === "amend" && c.amend?.stage === "read") { title = `Amendment from ${name(amendment?.by ?? null)}`; sub = [amendment?.how && HOW[amendment.how], amendment?.clause].filter(Boolean).join(" \u00B7 "); }
+  else if (c.step === "amend" && c.amend?.stage === "read") { title = name(amendment?.by ?? null); }
   else if (c.step === "amend" && c.amend?.stage === "ask") { title = "Debate This Amendment?"; }
   else if (c.step === "amend" && c.amend?.stage === "vote") { title = "Adopt This Amendment?"; }
   else if (subA && c.amend?.sub?.stage === "vote") { title = "Adopt This Amendment to the Amendment?"; }
@@ -208,18 +288,20 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const poll3 = (): Slots => ({ b: <PollCount c={c} act={act} />, p: <PollRecord c={c} act={act} />, m: <PollOverrule key={`${poll?.kind}|${poll?.motion ?? aid}`} c={c} act={act} />, under: <PollBallots c={c} act={act} /> });
   const addStates = (primary = false) => <button type="button" className={primary ? "button" : "button secondary"} onClick={toList}>Add States to Speakers&apos; List</button>;
   const slots = ((): Slots => {
+    // When a clock runs out, the navy button moves to what comes next (End Speech, the reply, …) and the clock's own button steps down.
+    const up = state === "up";
     if (rp) return {
-      p: timerBtn("button"),
+      p: up ? <button type="button" className="button" onClick={() => act((x) => ch.finishReply(x, null, ch.now()))}>End Reply</button> : timerBtn("button"),
       m: <>
-        <button type="button" className="button secondary" onClick={() => act((x) => ch.finishReply(x, null, ch.now()))}>End Reply</button>
+        {up ? timerBtn("button secondary") : <button type="button" className="button secondary" onClick={() => act((x) => ch.finishReply(x, null, ch.now()))}>End Reply</button>}
         <button type="button" className={sm} onClick={() => act(ch.cancelReply)}>Cancel Reply</button>
       </>,
     };
     if (sp) {
-      if (sp.phase === "speech") return {
-        p: timerBtn("button"),
-        m: <button type="button" className="button secondary" aria-keyshortcuts="E" onClick={() => act((x) => ch.endSpeech(x, ch.now(), sp.who))}>End Speech<Kbd k="E" /></button>,
-      };
+      const endSpeech = (cls: string) => <button type="button" className={cls} aria-keyshortcuts="E" onClick={() => act((x) => ch.endSpeech(x, ch.now(), sp.who))}>End Speech<Kbd k="E" /></button>;
+      if (sp.phase === "speech") return up
+        ? { p: endSpeech("button"), m: timerBtn("button secondary") }
+        : { p: timerBtn("button"), m: endSpeech("button secondary") };
       if (sp.phase === "after" && !points) return {
         p: <button type="button" className="button" onClick={() => act((x) => ch.yieldToPoints(x, sp.who))}>Yield to POIs</button>,
         m: <>
@@ -233,33 +315,33 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         </>,
       };
       if (sp.phase === "after") return {
-        p: <PickState id="fl-ask" primary label="Take a POI" states={askers} onPick={(who) => act((x) => ch.askPoi(x, who, sp.who, sp.pois))} />,
+        p: <AskPicker states={askers} name={name} onTake={(who) => act((x) => ch.askPoi(x, who, sp.who, sp.pois))} />,
         m: <>
           <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
           {sp.pois === 0 && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back</button>}
         </>,
       };
+      const replies = (cls: string) => <button type="button" className={cls} onClick={() => act((x) => ch.answerPoi(x, sp.who, sp.asker ?? "", sp.pois, ch.now()))}>{name(sp.who)} Replies</button>;
+      const finished = (cls: string) => <button type="button" className={cls} onClick={() => act((x) => ch.donePoi(x, sp.who, sp.asker ?? "", sp.pois, ch.now()))}>Reply Finished</button>;
       if (sp.phase === "ask") return {
-        p: timerBtn("button"),
+        p: up ? replies("button") : timerBtn("button"),
         m: <>
-          <button type="button" className="button secondary" onClick={() => act((x) => ch.answerPoi(x, sp.who, sp.asker ?? "", sp.pois, ch.now()))}>{name(sp.who)} Replies</button>
+          {up ? timerBtn("button secondary") : replies("button secondary")}
           <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Cancel</button>
         </>,
       };
       return {
-        p: timerBtn("button"),
+        p: up ? finished("button") : timerBtn("button"),
         m: <>
-          <button type="button" className="button secondary" onClick={() => act((x) => ch.donePoi(x, sp.who, sp.asker ?? "", sp.pois, ch.now()))}>Reply Finished</button>
+          {up ? timerBtn("button secondary") : finished("button secondary")}
           <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back to the Question</button>
         </>,
       };
     }
     if (c.explain) {
       const e = c.explain;
-      if (e.who) return {
-        p: timerBtn("button"),
-        m: <button type="button" className="button secondary" onClick={() => act((x) => ch.endExplain(x, e.who!.id))}>Done</button>,
-      };
+      const done = (cls: string) => <button type="button" className={cls} onClick={() => act((x) => ch.endExplain(x, e.who!.id))}>Done</button>;
+      if (e.who) return up ? { p: done("button"), m: timerBtn("button secondary") } : { p: timerBtn("button"), m: done("button secondary") };
       const [first, ...rest] = e.queue;
       return {
         p: first && <button type="button" className="button" onClick={() => act((x) => ch.callExplain(x, first.id))}>Call {name(first.id)} ({first.side === "for" ? "Yes" : "No"} with Rights)</button>,
@@ -326,7 +408,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
           </>,
         };
       case "floor": {
-        const entertain = (cls: string) => waiting[0] ? <button type="button" className={cls} onClick={() => act((x) => ch.entertain(x, waiting[0].id))}>Entertain the Next Amendment</button> : null;
+        const entertain = (cls: string) => waiting[0] ? <button type="button" className={cls} onClick={() => act((x) => ch.entertain(x, waiting[0].id))}>Entertain Next Amendment</button> : null;
         const call = (cls: string) => next ? <button type="button" className={cls} {...nKey(next.id)} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side, secs))}>Call {name(next.id)}{nHint(next.id)}</button> : null;
         const close = (cls: string) => <button type="button" className={cls} onClick={() => act(ch.closeDebate)}>Close the Debate</button>;
         const caucus = <button type="button" className="button secondary" onClick={() => act((x) => ch.callCaucus(x, t ? 300 : 120))}>Call a Caucus</button>;
@@ -496,7 +578,10 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
     : ex ? "Explanation of Vote"
     : c.explain ? "Explanations of Vote"
     : next && typeof title === "string" && title === name(next.id) ? "Next to Speak"
+    : c.step === "amend" && c.amend?.stage === "read" ? "Amendment"
+    : c.step === "floor" && !next && waiting.length ? "Amendments"
     : null;
+  const waitChip = c.step === "floor" && !sp && !rp && !next && waiting.length ? `${waiting.length} Waiting` : null;
 
   const showClock = !!tm && !between && (!!rp || !!c.explain?.who || (c.step !== "closed" && c.step !== "ended"));
   const flagged = typeof title === "string" && c.delegates.some((d) => d.name === title);
@@ -509,6 +594,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         chips={<>
           {doing && <span className={s.chip} data-tone="accent">{doing}</span>}
           {chipSide && <span className={s.chip} data-side={chipSide}>{SIDE[chipSide]}</span>}
+          {waitChip && <span className={s.chip}>{waitChip}</span>}
         </>}
         title={flagged ? <><Flag name={title as string} em />{title}</> : title}
         sub={sub || null}
@@ -518,7 +604,24 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
             const done = all.filter((d) => d.result).length;
             return <Stats label="Resolutions" items={[{ label: "Debated", value: done, tone: "ok" }, { label: "Still to Debate", value: all.length - done }]} />;
           })()}
-          {amendment && c.step === "amend" && <p className={`${s.subBox} ${s.amText}`}>{amendment.text}</p>}
+          {amendment && c.step === "amend" && <AmendCard c={c} a={amendment} by={c.amend?.stage !== "read"} short={c.amend?.stage !== "read"} />}
+          {c.step === "floor" && !sp && !rp && !next && waiting[0] && (
+            <>
+              <AmendCard c={c} a={waiting[0]} />
+              {waiting.length > 1 && (
+                <p className={s.amThen}>Then {waiting.slice(1, 4).map((w) => <span key={w.id}><Flag name={name(w.by)} />{name(w.by)}</span>)}{waiting.length > 4 && <span>+{waiting.length - 4} more</span>}</p>
+              )}
+            </>
+          )}
+          {sp && points && sp.phase === "after" && (
+            <div className={s.poiTrail}>
+              <span className={s.poiTrailHead}>POIs Taken<b className="num">{sp.pois}</b></span>
+              <ol>
+                {askedBy.map((id, i) => <li key={`${id}-${i}`}><span className="num">{i + 1}</span><Flag name={name(id)} /><span>{name(id)}</span></li>)}
+                <li data-next><span className="num">{askedBy.length + 1}</span><span>Next POI</span></li>
+              </ol>
+            </div>
+          )}
           {c.result && !c.poll && <p className={s.result} data-pass={c.result.passed}><strong>{c.result.passed ? "Passed" : "Failed"}:</strong> {c.result.yes} For, {c.result.no} Against, {c.result.abstain} Abstaining</p>}
           {showClock && <div className={s.time} data-state={state} data-over={ch.overtime(tm!, now) > 0 || undefined} role="timer">{ch.timerText(tm!, now)}</div>}
           {k?.clock && (

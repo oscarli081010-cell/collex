@@ -26,6 +26,12 @@ export function PollCount({ c, act }: { c: Chamber; act: Act }) {
   const byRoll = !!p.ballots;
   return (
     <>
+      {/* The verdict as it stands wraps the three counts, so the chair reads the result and the numbers as one. */}
+      <div className={s.pollBox} data-pass={cast > 0 ? would : undefined}>
+      <div className={s.pollHead}>
+        <strong>{cast ? (would ? "Would Pass" : "Would Fail") : "No Votes Counted Yet"}</strong>
+        <span className="num">{cast} counted</span>
+      </div>
       <div className={s.counters}>
         {([["yes", "For"], ["no", "Against"], ["abstain", "Abstain"]] as const).map(([k, label]) => (
           <div key={k} className={s.counter} data-kind={k}>
@@ -40,8 +46,8 @@ export function PollCount({ c, act }: { c: Chamber; act: Act }) {
           </div>
         ))}
       </div>
+      </div>
       {!byRoll && cast > ch.present(c) && <p className={s.hint} role="status" data-tone="warn">{cast} counted, {ch.present(c)} present. Count the placards again.</p>}
-      {cast > 0 && <p className={s.verdict}><strong data-pass={would}>{would ? "Would pass" : "Would fail"}</strong></p>}
     </>
   );
 }
