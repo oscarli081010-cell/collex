@@ -1,4 +1,5 @@
 import s from "./home.module.css";
+import StatementGlint from "./StatementGlint";
 
 // The statement: the page holds still while the sentence lights up word by word, then, as the page scrolls on, the two
 // places people used to hunt through are struck out. Each word gets its own stretch of the scroll (its animation range); without scroll-driven
@@ -18,14 +19,19 @@ const range = (i: number) => {
 };
 
 // The accented words also catch a glint once both are lit: a light runs through "every", then on through
-// "conference," (each word's share of the sweep matches its length, so it reads as one pass).
+// "conference," (each word's share of the sweep matches its length, so it reads as one pass). It plays on a clock, not
+// the scroll: StatementGlint starts it when the scroll passes LIT.
 const EM = FIRST.flatMap((p, i) => (typeof p === "object" && "em" in p ? [{ i, len: p.em.length }] : []));
 const LIT = START + (EM[EM.length - 1].i / COUNT) * SPAN + 9; // where the last accented word is fully lit (see range)
-const SWEEP = 12;
-const glintRange = (i: number) => {
+const SWEEP_MS = 1100;
+const glintTiming = (i: number) => {
   const total = EM.reduce((n, e) => n + e.len, 0);
-  let a = LIT;
-  for (const e of EM) { const b = a + (e.len / total) * SWEEP; if (e.i === i) return { animationRange: `${range(i).animationRange}, contain ${a.toFixed(1)}% contain ${b.toFixed(1)}%` }; a = b; }
+  let a = 0;
+  for (const e of EM) {
+    const d = (e.len / total) * SWEEP_MS;
+    if (e.i === i) return { ...range(i), "--glint-delay": `${Math.round(a)}ms`, "--glint-ms": `${Math.round(d)}ms` } as React.CSSProperties;
+    a += d;
+  }
   return range(i);
 };
 
@@ -39,7 +45,7 @@ function Words({ parts, from }: { parts: Part[]; from: number }) {
     const i = from + j;
     const space = j < parts.length - 1 ? " " : null;
     if (typeof p === "string") return <span key={i}><span className={s.w} style={range(i)}>{p}</span>{space}</span>;
-    if ("em" in p) return <span key={i}><em className={`${s.w} ${s.glint}`} style={glintRange(i)}>{p.em}</em>{space}</span>;
+    if ("em" in p) return <span key={i}><em className={`${s.w} ${s.glint}`} style={glintTiming(i)}>{p.em}</em>{space}</span>;
     return (
       <span key={i}>
         <span className={s.w} style={range(i)}>
@@ -59,6 +65,7 @@ function Words({ parts, from }: { parts: Part[]; from: number }) {
 export default function Statement() {
   return (
     <section className={s.statement} aria-label="Why Collex">
+      <StatementGlint at={LIT} />
       <div className={s.statementHold}>
         <p className={`container serif ${s.statementText}`}>
           <span className={s.line}><Words parts={FIRST} from={0} /></span>{" "}

@@ -446,12 +446,17 @@
     /* "every conference," : a light runs through the letters once they are lit. The text is painted by its background, so
        the padding (taken back by the margin) leaves room for the italic's overhang and the descenders. */
     .w.glint {
-      animation: wordLit linear both, wordGlint linear both; animation-timeline: --st, --st;
       color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
       background-image: linear-gradient(105deg, var(--accent) 0 36%, color-mix(in oklab, var(--accent) 28%, #fff) 50%, var(--accent) 64% 100%);
       background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat;
       padding: 0.08em 0.14em 0.24em; margin: -0.08em -0.14em -0.24em;
     }
+    /* The sweep itself runs on a clock once the words are lit (StatementGlint sets data-glint): "every" first, then
+       "conference," straight after, each for its share of the pass. Once played it rests on the plain accent. */
+    .statement[data-glint="play"] .w.glint {
+      animation: wordLit linear both, wordGlint var(--glint-ms, 600ms) linear var(--glint-delay, 0ms) both; animation-timeline: --st, auto;
+    }
+    .statement[data-glint="done"] .w.glint { background-position: 0% 0; }
     /* The strikes are drawn once the hold lets go, while the sentence scrolls on up, so the page never sits still at the end
        looking like its bottom. */
     .strike { animation: strike linear both; animation-timeline: --st; animation-range: exit 0% exit 28%; }

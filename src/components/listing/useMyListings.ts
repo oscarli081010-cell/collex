@@ -22,7 +22,7 @@ export function useMyListings(userId: string, version = 0) {
       // my_listings returns the listings you sent or help run, with the review fields only their own team may read.
       const { data } = await db.rpc("my_listings").order("created_at", { ascending: false });
       const list = ((data ?? []) as (Parameters<typeof fromRow>[0] & { status: string; review_note: string; submitted_by: string | null })[])
-        .map((r) => ({ c: fromRow(r), status: r.status, note: r.review_note, mine: r.submitted_by === userId, canEdit: r.submitted_by === userId || roleOf.get(r.id) === "editor" }));
+        .map((r) => ({ c: fromRow(r), status: r.status, note: r.review_note, mine: r.submitted_by === userId || roleOf.get(r.id) === "owner", canEdit: r.submitted_by === userId || roleOf.get(r.id) === "editor" || roleOf.get(r.id) === "owner" }));
       if (current) setRows(list);
     })();
     return () => { current = false; };

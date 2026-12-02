@@ -12,7 +12,7 @@ import auth from "@/app/auth.module.css";
 import s from "@/app/inner.module.css";
 import m from "../../Manage.module.css";
 
-export type Member = { user_id: string; name: string; email: string; is_owner: boolean; accepted: boolean; role: "editor" | "viewer" };
+export type Member = { user_id: string; name: string; email: string; is_owner: boolean; accepted: boolean; role: "editor" | "viewer" | "owner" };
 
 const who = (p: Member) => p.name || p.email;
 
@@ -49,7 +49,7 @@ function Organisers({ ctx }: { ctx: ListingCtx }) {
   return (
     <>
       <Section id="sec-people" title="People" count={team?.length}>
-        {!owner && <p className={m.note}>Only the person who listed this conference can invite or remove organisers, or change what they can do.</p>}
+        {!owner && <p className={m.note}>Only the listing’s owners can invite or remove organisers, or change what they can do.</p>}
         {team === null ? <p className={m.note}>Loading…</p> : (
           <ol className={s.rowsList}>
             {team.map((p) => (
@@ -58,13 +58,13 @@ function Organisers({ ctx }: { ctx: ListingCtx }) {
                   <span className={auth.listingName}>{who(p)}{p.user_id === userId && <span className="muted"> (you)</span>}</span>
                   <span className={auth.listingMeta}>
                     {p.name && <span>{p.email}</span>}
-                    <span className={auth.tag}>{p.is_owner ? "Listed it" : p.accepted ? "Co-organiser" : "Invited"}</span>
+                    <span className={auth.tag}>{p.is_owner ? "Owner" : p.accepted ? "Co-organiser" : "Invited"}</span>
                     {!p.is_owner && p.role === "viewer" && <span className={auth.tag}>View only</span>}
                   </span>
                 </div>
-                {!p.is_owner && (owner || p.user_id === userId) && (
+                {(p.is_owner ? p.role === "owner" && p.user_id === userId : owner || p.user_id === userId) && (
                   <div className={s.teamActions}>
-                    {owner && (
+                    {owner && !p.is_owner && (
                       <Select className={`control ${s.roleSelect}`} value={p.role} aria-label={`What ${who(p)} can do`} onChange={(e) => changeRole(p, e.target.value as Member["role"])}>
                         <option value="editor">Can edit</option>
                         <option value="viewer">View only</option>
