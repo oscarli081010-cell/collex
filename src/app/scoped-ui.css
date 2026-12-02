@@ -545,9 +545,10 @@ a.row:active, button.row:active { background: var(--surface); }
 .drawing { color: var(--muted); flex: none; }
 .drawingDisc { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
 .tip { position: relative; display: inline-flex; }
-.tip::after { content: attr(data-tip); position: absolute; z-index: var(--z-toast); right: 0; white-space: nowrap; font-size: var(--text-xs); font-weight: 500; line-height: var(--lh-snug); padding: 6px 8px; border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); pointer-events: none; bottom: 100%; border-bottom: 6px solid transparent; background-clip: padding-box; opacity: 0; translate: 0 4px; scale: 0; transition: opacity var(--duration-quick), translate var(--duration-quick), scale 0s linear var(--duration-quick); }
+.tip::after { content: attr(data-tip); position: absolute; z-index: var(--z-toast); right: 0; white-space: nowrap; font-size: var(--text-xs); font-weight: 500; line-height: var(--lh-snug); padding: 6px 8px; border-radius: var(--r-sm); background: var(--tip-bg); color: #fff; pointer-events: none; bottom: 100%; border-bottom: 6px solid transparent; background-clip: padding-box; opacity: 0; translate: 0 4px; scale: 0; transition: opacity var(--duration-quick), translate var(--duration-quick), scale 0s linear var(--duration-quick); }
 .tip > :disabled, .tip > [aria-disabled="true"] { pointer-events: none; }
 .tip:has(> :disabled), .tip:has(> [aria-disabled="true"]) { cursor: not-allowed; }
+.tip[data-tip-below]::after { bottom: auto; top: 100%; border-bottom: 0; border-top: 6px solid transparent; translate: 0 -4px; }
 .tip:hover::after { opacity: 1; translate: 0 0; scale: 1; transition-delay: var(--delay-tip); pointer-events: auto; }
 .tip:has(:focus-visible)::after, .tip[data-tip-open]::after, .tip[data-tip-show]::after { opacity: 1; translate: 0 0; scale: 1; transition-delay: 0ms; pointer-events: auto; }
 .tip[data-tip-dismissed]::after { opacity: 0 !important; pointer-events: none !important; transition-delay: 0ms; }

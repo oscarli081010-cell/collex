@@ -141,7 +141,7 @@
 .panelBody { display: flex; flex-direction: column; gap: 14px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .dur { display: flex; align-items: center; gap: 8px; }
-.dur .control { width: 72px; text-align: center; padding-inline: 8px; }
+.dur :global(.control) { width: 72px; text-align: center; padding-inline: 8px; }
 .dur span { font-size: 13px; color: var(--muted); margin-right: 6px; }
 
 .counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -242,7 +242,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .procMark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .procMark svg { width: 15px; height: 15px; }
 .procText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.procText strong { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.05; }
+.procText strong { color: var(--title); font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.05; }
 .procText small { font-size: 13.5px; color: var(--muted); line-height: 1.45; }
 
 @media (prefers-reduced-motion: reduce) { .track i, .dot, .proc, .seg3 button { transition: none; } }
@@ -401,7 +401,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .welcome { padding: clamp(26px, 5vw, 56px); display: flex; flex-direction: column; gap: 22px; align-items: stretch; }
 .welcomeTitle { font-size: clamp(34px, 5vw, 60px); line-height: 1.04; overflow-wrap: anywhere; }
 .resBox { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--wash); }
-.resText { font-size: clamp(22px, 2.6vw, 32px); line-height: 1.2; overflow-wrap: anywhere; }
+.resText { color: var(--title); font-size: clamp(22px, 2.6vw, 32px); line-height: 1.2; overflow-wrap: anywhere; }
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .nextRes { display: flex; flex-direction: column; gap: 10px; }
 
@@ -427,7 +427,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 
 /* Settings: the display's background photo */
 .strong { font-size: 15px; font-weight: 500; }
-.bgPreview { width: 100%; aspect-ratio: 16 / 9; max-height: 380px; border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; color: var(--faint); font-size: 14px; }
+.bgPreview { width: 100%; aspect-ratio: 16 / 9; max-height: 260px; border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; color: var(--faint); font-size: 14px; }
 .bgPreview[data-empty] { background: repeating-linear-gradient(-45deg, transparent 0 12px, color-mix(in srgb, var(--accent) 6%, transparent) 12px 13px), var(--accent-soft); }
 .bgPreview img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bgActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -634,24 +634,40 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .seenTag::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
 .seenTag[data-seen="false"]::before { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 
-.timesGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px 24px; }
-/* All Speeches leads the card: centred and larger, since it sets every speech at once. Space, not a rule, sets it apart. */
-.timesAll { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-.timesAll > :global(.field) { width: min(100%, 280px); }
+/* Speaking Times: one list, a row a speech, its name on the left and its minutes and seconds on the right. All Speeches
+   leads it, a rule under it, since it sets every speech at once. */
+.timesList { display: flex; flex-direction: column; }
+.timesList > :global(.field) { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.timesList > :global(.field):first-child { padding-top: 0; border-top: 0; font-weight: 600; }
+.timesList > :global(.field):nth-child(2) { border-top-color: var(--line-strong); }
+.timesList > :global(.field):last-child { padding-bottom: 0; }
+.timesList .dur { gap: 4px; flex: none; }
+.timesList .dur :global(.control) { width: 46px; flex: none; height: 34px; min-height: 0; padding: 0 4px; font-size: 14px; }
+.timesList .dur span { font-size: 12.5px; margin-right: 4px; }
+.timesList .dur span:last-child { margin-right: 0; }
+.checks { display: flex; flex-direction: column; gap: 10px; }
+.addBy { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.addBy .h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 
-/* Share tab: two columns of cards, each only as tall as it needs. The people, with adding someone under them, and the
-   conference on the left; the join code and delegates' devices on the right. Narrow: one under another. */
-.shareGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.shareGrid[data-solo] { grid-template-columns: minmax(0, 640px); }
-.shareCol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* Share and Settings: two columns of cards at one width and one padding, every title the same; the last card in each
+   column stretches so both columns end on one line. Narrow: one under another. */
+.tabGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.tabGrid[data-solo] { grid-template-columns: minmax(0, 640px); }
+.tabWide { grid-column: 1 / -1; min-width: 0; }
+.tabWide:empty { display: none; }
+.tabGrid h2 { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.3; color: var(--ink); }
+.tabCol > :last-child { flex: 1; }
+/* The empty photo frame takes whatever height its card has to spare, so the column ends level with the other. */
+.tabGrid .bgPreview[data-empty] { flex: 1; min-height: 180px; max-height: none; aspect-ratio: auto; }
+.tabCol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .devTop.devTop { align-items: center; } /* the title level with the Turn On or Off button */
-.shareCol > :global(.panel) { padding: 20px 22px; gap: 14px; }
-@media (max-width: 860px) { .shareGrid { grid-template-columns: minmax(0, 1fr); } }
+.tabCol > :global(.panel) { padding: 20px 22px; gap: 14px; }
+@media (max-width: 860px) { .tabGrid { grid-template-columns: minmax(0, 1fr); } }
 .shareNote { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
 /* The code a chair reads out or types: smaller tiles, set left like everything else on the card. */
-.shareCol [role="img"] { gap: 6px; justify-content: center; } /* both join codes sit in the middle of their box */
-.shareCol [role="img"] > span { width: 42px; height: 50px; font-size: 24px; border-radius: 10px; }
-.shareCol [role="img"] > span:nth-child(3) { margin-right: 6px; }
+.tabCol [role="img"] { gap: 6px; justify-content: center; } /* both join codes sit in the middle of their box */
+.tabCol [role="img"] > span { width: 42px; height: 50px; font-size: 24px; border-radius: 10px; }
+.tabCol [role="img"] > span:nth-child(3) { margin-right: 6px; }
 .codeWait { min-height: 50px; border-radius: 10px; background: var(--wash); }
 /* People: a letter, the name with what the role means under it, the role, and a quiet remove. */
 .people { display: flex; flex-direction: column; }
@@ -668,9 +684,6 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .people :global(.iconbtn) svg { width: 14px; height: 14px; }
 .peopleGap { flex: none; width: 32px; }
 @media (pointer: coarse) { .people :global(.iconbtn) { width: 44px; height: 44px; } .peopleGap { width: 44px; } }
-/* Device Sounds and Display Sounds side by side in Settings, at one height. */
-.pairTop { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-@media (max-width: 860px) { .pairTop { grid-template-columns: minmax(0, 1fr); } }
 .codeActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .codeActions :global(.button) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
 .joinForm { display: flex; flex-direction: column; gap: 18px; }
@@ -694,7 +707,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 @media (prefers-reduced-motion: reduce) { .yourCard:hover, .yourCard:active { transform: none; } }
 .yourCard small { color: var(--muted); font-size: 13px; }
 .yourTop { display: flex; align-items: center; gap: 10px; }
-.yourName { flex: 1; min-width: 0; font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.yourName { flex: 1; min-width: 0; color: var(--title); font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .yourGo { flex: none; color: var(--faint); font-size: 18px; line-height: 1; padding-left: 4px; transition: transform var(--duration-fast) var(--ease-smooth-out), color var(--duration-quick); }
 .yourCard:hover .yourGo { transform: translateX(4px); color: var(--ink); }
 .yourTopic { font-size: 14px; color: var(--ink); opacity: 0.85; overflow-wrap: anywhere; }
@@ -723,10 +736,12 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 /* A full round button with room of its own under the panel's content, so it never sits on top of the text. */
 .floor, .opening, .welcome { padding-bottom: 58px; }
 .undo:global(.tip) { position: absolute; left: 14px; bottom: 14px; z-index: 1; }
-.undo :global(.iconbtn) { position: relative; width: 32px; height: 32px; border-color: var(--line); background: var(--panel); color: var(--muted); }
-.undo :global(.iconbtn):hover:not(:disabled) { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
-.undo :global(.iconbtn)::after { content: ""; position: absolute; inset: -6px; }
-.undo :global(.iconbtn) svg { width: 16px; height: 16px; }
+/* Undo: the arrow and the word, small and quiet in the stage's corner. */
+.undo :global(.button) { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; min-height: 0; padding: 0 12px 0 10px;
+  border-color: var(--line); background: var(--panel); color: var(--muted); font-size: 13.5px; font-weight: 550; }
+.undo :global(.button):hover:not(:disabled) { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+.undo :global(.button)::after { content: ""; position: absolute; inset: -6px; }
+.undo :global(.button) svg { width: 15px; height: 15px; flex: none; }
 /* Whoever has the floor, large. */
 .whoBig { font-size: clamp(40px, 4.8vw, 64px); line-height: 1.02; }
 /* The words under the floor heading (the resolution, the motion, the amendment) sit in the same wash box as the result and the caucus clock. */
@@ -764,8 +779,8 @@ details > summary.head::-webkit-details-marker { display: none; }
 .offlineLine::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
 .offlineLine[data-tone="ok"]::before { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
 /* Keyboard shortcuts, in Settings. */
-.keys { display: grid; gap: 8px; margin: 0; }
-.keys > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 12px; align-items: baseline; }
+.keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin: 0; font-size: 13.5px; }
+.keys > div { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 10px; align-items: baseline; }
 .keys dt kbd { font: inherit; font-size: 13px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--surface); white-space: nowrap; }
 .keys dd { margin: 0; color: var(--muted); }
 /* A choice a state can't make (Present and Voting can't abstain): greyed, with its reason on hover. */
@@ -841,7 +856,16 @@ details > summary.head::-webkit-details-marker { display: none; }
 .deskTabs button:hover { color: #fff; }
 .deskTabs button:hover::after { opacity: 0.3; }
 .deskTabs button[aria-selected="true"] { color: #fff; }
-.deskTabs button[aria-selected="true"]::after { opacity: 1; }
+/* The open tab's rule is one bar that slides from tab to tab (usePill writes its place and width). */
+.deskTabs { position: relative; }
+.deskRule { bottom: 0; height: 3px; }
+.deskRule::after { content: ""; position: absolute; inset: 0 12px; border-radius: 3px 3px 0 0; background: #fff; }
+/* A view comes in with a short slide from the side of its tab and a fade; reduced motion has the fade only. */
+.console[data-from] > [role="tabpanel"] { animation: tabIn 220ms var(--ease-smooth-out) both; }
+.console[data-from="left"] > [role="tabpanel"] { --tab-dx: -14px; }
+@keyframes tabIn { from { opacity: 0; transform: translateX(var(--tab-dx, 14px)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .console[data-from] > [role="tabpanel"] { animation: tabFade 150ms ease-out both; } }
+@keyframes tabFade { from { opacity: 0; } }
 .deskTabs button:focus-visible { outline-offset: -4px; border-radius: 6px; }
 .deskBadge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; display: inline-grid; place-items: center; font-size: 11.5px; font-variant-numeric: tabular-nums; background: #fff; color: var(--bar); }
 .deskActions { display: flex; gap: 6px; align-items: center; flex: none; }
@@ -869,6 +893,7 @@ details > summary.head::-webkit-details-marker { display: none; }
   .deskTabs { margin-bottom: 0; }
   .deskTabs button { height: 42px; padding: 0 10px; }
   .deskTabs button::after { left: 10px; right: 10px; }
+  .deskRule::after { inset: 0 10px; }
   .deskActions::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .deskTabs button, .deskTabs button::after { transition: none; } }
@@ -878,12 +903,15 @@ details > summary.head::-webkit-details-marker { display: none; }
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 21vw, 320px); gap: 16px; align-items: start; }
 .deskMain { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .deskLow { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-/* Jump to: one row of quiet links at the head of the column beside the stage. */
-.jump { display: flex; flex-wrap: wrap; gap: 6px; }
-.jump a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
-  font-size: 13px; font-weight: 550; color: var(--ink); text-decoration: none; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
-.jump a:hover { border-color: var(--accent); background: var(--accent-soft); }
-@media (pointer: coarse) { .jump a { height: 40px; } }
+/* Jump to: a list, one row a part of the page, like the speakers' list beside it, with an arrow at the right. */
+.jump { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; }
+.jump li + li { box-shadow: inset 0 1px 0 var(--line); }
+.jump a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 4px 8px; border-radius: 8px;
+  font-size: 14px; color: var(--ink); text-decoration: none; transition: background-color var(--duration-fast), color var(--duration-fast); }
+.jump a::after { content: ""; flex: none; width: 6px; height: 6px; margin-right: 3px; border: solid var(--faint); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: border-color var(--duration-fast), transform var(--duration-fast); }
+.jump a:hover { background: var(--accent-soft); color: var(--title); }
+.jump a:hover::after { border-color: var(--accent); transform: translateX(2px) rotate(-45deg); }
+@media (pointer: coarse) { .jump a { min-height: 44px; } }
 .stage, .section { scroll-margin-top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); }
 .section { scroll-margin-top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); min-width: 0; }
 .sideRail { position: sticky; top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); max-height: calc(100dvh - var(--topbar-h) - var(--deskbar-h) - 32px);
@@ -892,6 +920,12 @@ details > summary.head::-webkit-details-marker { display: none; }
 .wNone { margin: 0; font-size: 13.5px; color: var(--muted); }
 .addRow[data-compact] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .addRow[data-compact] :global(.button) { width: 100%; }
+/* In the column, the picker, the side and Add are the column's size: 36px high, 14px words. */
+.addRow[data-compact] :global(.control) { height: 36px; min-height: 0; font-size: 14px; }
+.addRow[data-compact] :global(.button) { height: 36px; min-height: 0; font-size: 14px; }
+.addRow[data-compact] .seg3 { padding: 3px; border-radius: 9px; }
+.addRow[data-compact] .seg3 button { min-height: 30px; font-size: 13.5px; }
+.addRow[data-compact] .segPill { top: 3px; bottom: 3px; }
 /* The speakers' list in the order it will be called, the next one marked. */
 .wCount { margin-left: 8px; font-size: 12.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .wQueue, .wAmends { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; }
@@ -943,7 +977,7 @@ details > summary.head::-webkit-details-marker { display: none; }
   gap: 14px 28px; padding: 18px 22px 12px; min-height: 500px; }
 .stageMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .stageChips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 26px; }
-.stageTitle { font-size: clamp(36px, 3.6vw, 56px); line-height: 1.04; overflow-wrap: anywhere; }
+.stageTitle { color: var(--title); font-size: clamp(36px, 3.6vw, 56px); line-height: 1.04; overflow-wrap: anywhere; }
 .stageTitle[data-long] { font-size: clamp(30px, 2.8vw, 44px); }
 .stageMain > .time { font-size: clamp(76px, 8.4vw, 132px); margin-top: 4px; }
 .stageMain > .amText { max-height: 9.5em; overflow-y: auto; }
@@ -975,7 +1009,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageActions > :global(.tip), .stagePrimary > :global(.tip) { display: flex; flex-direction: column; }
 .stagePrimary { display: flex; flex-direction: column; }
 .stageFoot { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; min-height: 50px; padding-top: 10px; border-top: 1px solid var(--line); }
-.stageFoot .undo:global(.tip) { position: static; }
+/* The tip opens from Undo itself (not from the stage around it), on one line. */
+.stageFoot .undo:global(.tip) { position: relative; left: auto; bottom: auto; }
+.undo:global(.tip)::after { white-space: nowrap; max-width: none; }
 .stageFoot > .track { flex: 1; transition: opacity var(--duration-fast); }
 .stageFoot > .track[data-off] { opacity: 0.4; }
 .stageFoot > .nudges :global(.button) { height: 36px; padding: 0 12px; }
@@ -987,7 +1023,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .stageFoot > .track { transition: none; } }
 /* The devices' on and off switch, square like every other button on the console. */
-.shareCol :global(.button)[aria-pressed] { border-radius: 10px !important; box-shadow: none; }
+.tabCol :global(.button)[aria-pressed] { border-radius: 10px !important; box-shadow: none; }
 /* The stage's line under the title: plain words, never a box, on every step. */
 .stageSub { margin: 0; font-size: 17px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
 /* An amendment's words on the stage read as a quotation, ruled at the left rather than boxed. */
@@ -1005,3 +1041,15 @@ details > summary.head::-webkit-details-marker { display: none; }
 .pickPop li[aria-selected="true"] button { background: var(--surface); }
 .tipSay { margin: 0; padding-left: 12px; border-left: 3px solid var(--accent); font-size: 15.5px; line-height: 1.45; font-weight: 550; color: var(--ink); text-wrap: pretty; }
 .tipNote { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
+/* The welcome: the committee's name as large as the stage allows, the resolution under a rule, and Start Roll Call as one
+   wide navy bar along the foot beside Back, the one grand move of the step. */
+.welcomeKick { display: block; margin-bottom: 6px; font-family: var(--sans); font-size: 19px; font-weight: 650; letter-spacing: 0; line-height: 1.2; color: var(--title); }
+.stage[data-stage="welcome"] { grid-template-columns: auto minmax(0, 1fr); }
+.stage[data-stage="welcome"] .stageMain { grid-column: 1 / -1; justify-content: center; gap: 22px; padding-bottom: 8px; }
+.stage[data-stage="welcome"] .stageChips { display: none; }
+.stage[data-stage="welcome"] .stageTitle { font-size: clamp(48px, 5.4vw, 80px); line-height: 1; }
+.stage[data-stage="welcome"] .stageMain > div.resBox { max-width: 640px; gap: 6px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.stage[data-stage="welcome"] .stageMain > div.resBox .resText { font-size: clamp(24px, 2.4vw, 32px); }
+.stage[data-stage="welcome"] .stageActions { grid-row: 2; grid-column: 2; align-self: center; }
+.stage[data-stage="welcome"] .stageActions :global(.button) { min-height: 64px; font-size: 18px; }
+.stage[data-stage="welcome"] .stageFoot { grid-row: 2; grid-column: 1; align-self: center; border-top: 0; padding-top: 0; }

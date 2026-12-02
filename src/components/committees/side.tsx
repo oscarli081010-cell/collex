@@ -115,9 +115,9 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
       {on.includes("jump") && jumps.length > 1 && (
         <nav className={`panel ${s.widget}`} aria-labelledby="w-jump">
           <h2 id="w-jump" className={s.wTitle}>Jump To</h2>
-          <div className={s.jump}>
-            {jumps.map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }}>{label}</a>)}
-          </div>
+          <ul className={s.jump}>
+            {jumps.map(([id, label]) => <li key={id}><a href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }}>{label}</a></li>)}
+          </ul>
         </nav>
       )}
       {on.includes("add") && (
@@ -167,7 +167,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
         <section className={`panel ${s.widget}`} aria-labelledby="w-att">
           <h2 id="w-att" className={s.wTitle}>Attendance</h2>
           <dl className={s.wCounts}>
-            <div data-tone="ok"><dt><abbr title="Present and Voting">P &amp; V</abbr></dt><dd className="num">{n.voting}</dd></div>
+            <div data-tone="ok"><dt><abbr title="Present and Voting">P&amp;V</abbr></dt><dd className="num">{n.voting}</dd></div>
             <div data-tone="accent"><dt>Present</dt><dd className="num">{n.present}</dd></div>
             <div data-tone="danger"><dt>Absent</dt><dd className="num">{n.absent}</dd></div>
           </dl>

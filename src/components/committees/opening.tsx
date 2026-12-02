@@ -16,7 +16,7 @@ import { type Act, Seg, Stats, NoteBox, Stage, findsState } from "./shared";
 export function Welcome({ c, act }: { c: Chamber; act: Act }) {
   const [text, setText] = useState("");
   return (
-    <Stage c={c} act={act} view="welcome" label="Welcome" title={`Welcome to ${c.name}`}
+    <Stage c={c} act={act} view="welcome" label="Welcome" titleText={c.name} title={<><span className={s.welcomeKick}>Welcome to</span>{c.name}</>}
       body={c.topic ? (
         <div className={s.resBox}>
           <span className={s.tag}>{c.tr ? "Topic" : "Resolution"}</span>
@@ -45,7 +45,7 @@ export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
     <Stage c={c} act={act} view="roll" labelledBy="rc-h" title="Roll Call"
       body={<>
         <Stats label="Roll Call So Far" bar items={[
-          { label: "P & V", value: n.voting, tone: "ok" },
+          { label: "P&V", value: n.voting, tone: "ok" },
           { label: "Present", value: n.present, tone: "accent" },
           { label: "Absent", value: n.absent, tone: "bad" },
           { label: "Not Marked Yet", value: n.unmarked, tone: "none" },
@@ -104,7 +104,7 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
         <h2 id="at-h" className={s.h2}>Attendance</h2>
       </div>
       <Stats label="Attendance" bar items={[
-        { label: "P & V", value: n.voting, tone: "ok" },
+        { label: "P&V", value: n.voting, tone: "ok" },
         { label: "Present", value: n.present, tone: "accent" },
         { label: "Absent", value: n.absent, tone: "bad" },
         ...(n.unmarked ? [{ label: "Not Marked", value: n.unmarked, tone: "none" as const }] : []),

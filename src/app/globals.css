@@ -12,6 +12,7 @@
   --faint: #63666e;
   --control-line: var(--line-strong); /* borders of inputs and checkboxes: the soft line, as before */
   --accent: #213a73;
+  --title: #1b2a57; /* the deep Collex navy of the footer band, for the serif titles */
   --accent-soft: #e8ecf5;
   --wash: #edf1f8; /* the washed-out blue behind boxes of content: empty states, notes, editor rows, drop areas */
   --on-accent: #ffffff;
@@ -42,6 +43,7 @@
   /* The home page's dark navy band, also the site footer: deep navy with a lighter glow at the top. */
   --stage: #0f1830;
   --stage-2: #1b2a57;
+  --tip-bg: #1b2a57; /* tooltips: Collex deep navy, like the Follow button */
   --stage-ink: #f3f2ee;
   --stage-muted: rgba(243, 242, 238, 0.66);
   --stage-line: rgba(255, 255, 255, 0.1);
@@ -57,6 +59,8 @@
 
 /* Dark theme: chosen in account settings, or following the device when set to System. */
 :root[data-theme="dark"] {
+  --title: var(--ink);
+  --tip-bg: #2a3f7e;
   --stage: #0c1226;
   --stage-2: #18244b;
   --bg: #121316;
@@ -91,6 +95,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
+    --title: var(--ink);
+    --tip-bg: #2a3f7e;
     --stage: #0c1226;
     --stage-2: #18244b;
     --bg: #121316;
@@ -511,7 +517,7 @@ p, li, dd, small, figcaption { text-wrap: pretty; }
 .tip::after {
   content: attr(data-tip); position: absolute; z-index: 60; right: 0;
   white-space: nowrap; font-size: 12.5px; font-weight: 500; padding: 6px 10px; border-radius: 8px;
-  background: var(--ink); color: var(--on-ink); pointer-events: none;
+  background: var(--tip-bg); color: #fff; pointer-events: none;
   /* The gap under the bubble is part of it (a clear border), so the pointer can travel from the control onto the text
      without the tip closing, and the text can be selected or zoomed (WCAG 1.4.13). */
   bottom: 100%; border-bottom: 8px solid transparent; background-clip: padding-box;
@@ -523,6 +529,8 @@ p, li, dd, small, figcaption { text-wrap: pretty; }
 /* A disabled control swallows taps; let them land on the tip around it. */
 .tip > :disabled, .tip > [aria-disabled="true"] { pointer-events: none; }
 .tip:has(> :disabled), .tip:has(> [aria-disabled="true"]) { cursor: not-allowed; }
+/* No room above (the top of the window, or a bar stuck over it): the tip opens under its control (Motion.tsx decides). */
+.tip[data-tip-below]::after { bottom: auto; top: 100%; border-bottom: 0; border-top: 8px solid transparent; translate: 0 -4px; }
 .tip:hover::after { opacity: 1; translate: 0 0; scale: 1; transition-delay: 500ms; pointer-events: auto; }
 .tip:has(:focus-visible)::after, .tip[data-tip-open]::after, .tip[data-tip-show]::after { opacity: 1; translate: 0 0; scale: 1; transition-delay: 0ms; pointer-events: auto; }
 /* Escape dismisses a tip without moving the pointer or focus (Motion.tsx); it returns the next time it is hovered or focused. */

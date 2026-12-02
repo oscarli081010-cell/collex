@@ -54,14 +54,14 @@ export function RollPanel({ c, act }: { c: Chamber; act: Act }) {
 /* The keys a chair can use on the console. None of them work while typing in a box. */
 export function Shortcuts() {
   const rows: [string, string][] = [
-    ["Enter", "Press the navy button on the stage, whatever the next move is"],
-    ["1 to 9", "Press the stage\u2019s other buttons, as numbered on them"],
-    ["Space", "Start or pause the timer (the reply\u2019s own, during a right of reply)"],
-    ["N", "Call the next speaker (or the proposer, co-sponsor or opposer at their turn)"],
+    ["Enter", "The navy button"],
+    ["1\u20139", "The stage\u2019s other buttons"],
+    ["Space", "Start or pause the timer"],
+    ["N", "Next speaker"],
     ["E", "End the speech"],
     ["Y", "Yield to the chair"],
-    ["R", "Give a right of reply"],
-    ["Ctrl or \u2318 Z", "Back one step (only your own)"],
+    ["R", "Right of reply"],
+    ["\u2318 Z", "Back one step (Ctrl Z on Windows)"],
   ];
   // Whether the keys show beside the stage's buttons, in this browser. The console reads the same setting when it opens.
   const [hints, setHints] = useState(() => typeof document === "undefined" || document.documentElement.dataset.keyhints !== "off");
@@ -94,34 +94,29 @@ export function OfflineNote({ st }: { st: OfflineState }) {
   );
 }
 
-export function Sound() {
+/* Sounds: the chime on this laptop (kept on this device) and the display's own sounds for the room (saved with the
+   committee, off unless the chair turns them on). */
+export function Sounds({ c, act }: { c: Chamber; act: Act }) {
   const [on, setOn] = useState(true);
   useEffect(() => { setOn(soundOn()); }, []);
   return (
     <section className={`panel ${s.share}`} aria-labelledby="st-sound">
-      <h2 id="st-sound" className={s.h2}>Device Sounds</h2>
-      <label className="check">
-        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); try { localStorage.setItem(SOUND_KEY, e.target.checked ? "on" : "off"); } catch { /* private window */ } if (e.target.checked) chime(true); }} />
-        <span>Play a chime on this device when a speaker&rsquo;s time is up</span>
-      </label>
-    </section>
-  );
-}
-
-/* Sounds on the display window, for the room: off unless the chair turns them on. Saved with the committee. */
-export function DisplaySounds({ c, act }: { c: Chamber; act: Act }) {
-  return (
-    <section className={`panel ${s.share}`} aria-labelledby="st-dsound">
-      <h2 id="st-dsound" className={s.h2}>Display Sounds</h2>
-      <label className="check">
-        <input type="checkbox" checked={!!c.chime?.end} onChange={(e) => act((x) => ch.setChime(x, "end", e.target.checked), false)} />
-        <span>Chime at the End of a Speech, and again 10 seconds later</span>
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={!!c.chime?.warn} onChange={(e) => act((x) => ch.setChime(x, "warn", e.target.checked), false)} />
-        <span>Warning Tone 10 Seconds Before the End</span>
-      </label>
-      <p className={s.hint}>The display plays these. Browsers need a click on the display before it can make a sound.</p>
+      <h2 id="st-sound" className={s.h2}>Sounds</h2>
+      <div className={s.checks}>
+        <label className="check">
+          <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); try { localStorage.setItem(SOUND_KEY, e.target.checked ? "on" : "off"); } catch { /* private window */ } if (e.target.checked) chime(true); }} />
+          <span>Chime on this laptop when a speaker&rsquo;s time is up</span>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={!!c.chime?.end} onChange={(e) => act((x) => ch.setChime(x, "end", e.target.checked), false)} />
+          <span>Chime on the display at the end of a speech, and 10 seconds later</span>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={!!c.chime?.warn} onChange={(e) => act((x) => ch.setChime(x, "warn", e.target.checked), false)} />
+          <span>Warning tone on the display 10 seconds before the end</span>
+        </label>
+      </div>
+      <p className={s.hint}>The display needs one click before a browser lets it make a sound.</p>
     </section>
   );
 }
@@ -142,11 +137,9 @@ export function Times({ c, act }: { c: Chamber; act: Act }) {
   return (
     <section className={`panel ${s.share}`} aria-labelledby="st-times">
       <h2 id="st-times" className={s.h2}>Speaking Times</h2>
-      <div className={s.timesAll}>
+      <div className={s.timesList}>
         <Duration id="tm-all" label="All Speeches" value={c.speakSecs} min={5} max={ch.TR.maxCaucus}
           onChange={(v, ok) => { if (ok && v !== null) act((x) => ch.setAllSpeeches(x, v)); }} />
-      </div>
-      <div className={s.timesGrid}>
         {rows.map((r) => (
           <Duration key={r.k} id={`tm-${r.k}`} label={r.label} value={ch.timeOf(c, r.k)} min={r.min} max={r.max}
             onChange={(v, ok) => { if (ok && v !== null) act((x) => (r.k === "proposer" ? ch.setTime(ch.setTime(ch.setTime(ch.setTime(x, "proposer", v), "seconder", v), "opposer", v), "closer", v) : ch.setTime(x, r.k, v))); }} />
@@ -324,9 +317,8 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
     </section>
   );
 
-  // The people with the committee, and adding someone, each in a box of its own.
+  // The people with the committee, and adding someone under them, in one box.
   return (
-    <>
       <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
         <h2 id="st-share" className={s.h2}>People</h2>
       <ul className={s.people}>
@@ -347,17 +339,16 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
           );
         })}
       </ul>
-      </section>
-      <section className={`panel ${s.share}`} aria-labelledby="ch-inv-h">
-        <h2 id="ch-inv-h" className={s.h2}>Add by Email</h2>
+      <div className={s.addBy}>
+        <h3 id="ch-inv-h" className={s.h3}>Add by Email</h3>
         {manage ? (
-          <form className={s.addRow2} onSubmit={add}>
+          <form className={s.addRow2} onSubmit={add} aria-labelledby="ch-inv-h">
             <label htmlFor="ch-inv" className="sr-only">Email on their Collex account</label>
             <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email on their Collex account" maxLength={254} />
-            <Why why={busy ? "Saving…" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={busy || !email.trim()}>Add</button></Why>
+            <Why why={busy ? "Saving\u2026" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={busy || !email.trim()}>Add</button></Why>
           </form>
         ) : <p className={s.shareNote}>Only the person who shared it can add people.</p>}
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

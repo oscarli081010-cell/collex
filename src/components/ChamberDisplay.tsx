@@ -69,18 +69,15 @@ function usePage(n: number, first: number) {
   return { pages, at: pages < 2 ? 0 : first !== -1 ? Math.floor(first / PER) : turn % pages };
 }
 const Pages = ({ at, pages }: { at: number; pages: number }) => (pages > 1 ? <p className={d.pages} aria-live="polite">Page {at + 1} of {pages}</p> : null);
-/** A state's name on a tile: its flag first (a dot where it has none), the short form of the name where there is one, the full name on hover. A long name steps down in size and takes up to three lines, so it is never cut short. */
-const fitTile = (text: string) => {
-  const n = text.length;
-  const word = Math.max(...text.split(/\s+/).map((w) => w.length)); // the longest word must fit across the tile, unbroken
-  return Math.min(n <= 10 ? 1 : n <= 14 ? 0.86 : n <= 20 ? 0.76 : n <= 26 ? 0.66 : n <= 40 ? 0.58 : 0.46, 8 / Math.max(8, word));
-};
+/** A state's name on a tile: its flag, then the short form of the name where there is one (the full name on hover), on
+ *  one line. A longer name steps down in size to stay on that line; only the very longest wrap, at a space, onto a second. */
+const fitTile = (text: string) => Math.max(0.55, Math.min(1, 8.6 / text.length));
 const Seat = ({ name }: { name: string }) => {
   const short = ch.shortName(name);
   return <>{flagCode(name) ? <Flag name={name} size={64} /> : <i className={d.noFlag} />}<span className={d.tileName} title={name} style={{ "--k": fitTile(short) } as React.CSSProperties}>{short}</span></>;
 };
 /** How a state was marked, short enough for a tile: the tallies above spell the letters out. */
-const ATTEND_SHORT: Record<ch.Attend, string> = { voting: "P & V", present: "P", absent: "A" };
+const ATTEND_SHORT: Record<ch.Attend, string> = { voting: "P&V", present: "P", absent: "A" };
 
 /** The roll call as pages of 15 states, filling in as the chair marks them. */
 function RollBoard({ c, tag }: { c: ch.Chamber; tag: (id: string) => React.ReactNode }) {
@@ -425,7 +422,7 @@ export default function ChamberDisplay() {
     kind = "board";
     mid = (
       <Screen heading="Roll call" k={0.8}>
-        <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Present and voting (P & V)", "Present (P)", "Absent (A)"]} small roll />
+        <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Present and voting (P&V)", "Present (P)", "Absent (A)"]} small roll />
         <RollBoard c={c} tag={obsTag} />
       </Screen>
     );

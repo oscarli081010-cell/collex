@@ -5,6 +5,7 @@ import PageBand from "./PageBand";
 import SignInGate from "./SignInGate";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { usePill } from "./usePill";
 import * as ch from "@/lib/chamber";
 import { supabase } from "@/lib/supabase";
 import { forgetChamber, isId, useChamber } from "@/lib/useChamber";
@@ -45,7 +46,7 @@ import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "
 import { Floor } from "./committees/floor";
 import { RollCall } from "./committees/voting";
 import { Side, Sections } from "./committees/side";
-import { Resolutions, RollPanel, Shortcuts, OfflineNote, Sound, DisplaySounds, Times, Background, Share } from "./committees/settings";
+import { Resolutions, RollPanel, Shortcuts, OfflineNote, Sounds, Times, Background, Share } from "./committees/settings";
 import { Analytics } from "./committees/analytics";
 
 export { useNow, Seg } from "./committees/shared";
@@ -65,6 +66,13 @@ export default function Chambers() {
   const { c, status, owner, manage, act, setLocal, notice, clearNotice, me } = useChamber(cloudId, { signedIn: !!session, authReady });
   const [live, setLive] = useState("");
   const [view, setView] = useState<"manage" | "room" | "analytics" | "settings" | "share">("manage");
+  // Which side the next view comes in from: from the right when its tab is further along the bar.
+  const [from, setFrom] = useState<"left" | "right">();
+  const goView = (v: typeof view) => {
+    const order = ["manage", "room", "analytics", "share", "settings"];
+    if (v !== view) setFrom(order.indexOf(v) > order.indexOf(view) ? "right" : "left");
+    setView(v);
+  };
   // Delegates' devices, for a shared committee. Asked for often while they are on; otherwise only now and then.
   const [devOn, setDevOn] = useState(false);
   const rm = useChairRoom(cloudId && session && status !== "denied" && status !== "signin" ? cloudId : null, devOn);
@@ -288,7 +296,7 @@ export default function Chambers() {
 
   return (
     <BackCtx.Provider value={{ me, say }}>
-    <main id="top" className={`container ${s.page} ${s.console}`}>
+    <main id="top" className={`container ${s.page} ${s.console}`} data-from={from}>
       <header className={s.deskBar}>
         <div className={s.deskId}>
           <h1 className={`serif ${s.deskName}`}>
@@ -299,7 +307,7 @@ export default function Chambers() {
             {c.topic && <div className={s.deskTopic}><dt className="sr-only">{t ? "Topic" : "Resolution"}</dt><dd title={c.topic}>{c.topic}</dd></div>}
           </dl>
         </div>
-        <DeskTabs tab={view} setTab={setView}
+        <DeskTabs tab={view} setTab={goView}
           tabs={[{ id: "manage", label: "Manage", badge: (devOn && (rm.data ? rm.data.asks.length + rm.data.seats.filter((x) => x.approved === false).length : 0)) || undefined }, ...(devOn ? [{ id: "room" as const, label: "Room" }] : []), { id: "analytics", label: "Analytics" }, { id: "share", label: "Share" }, { id: "settings", label: status === "offline" ? "Settings (offline)" : "Settings" }]} />
         <div className={s.deskActions}>
           <span className="tip" data-tip="Committees"><Link className="button secondary iconbtn" href="/chambers?tab=yours" aria-label="Committees">{LEFT}</Link></span>
@@ -343,13 +351,13 @@ export default function Chambers() {
           <Side c={c} act={act} show={sideShow} />
         </div>
       ) : view === "share" ? (
-        <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.shareGrid} data-solo={!cloudId || undefined}>
-          <div className={s.shareCol}>
+        <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.tabGrid} data-solo={!cloudId || undefined}>
+          <div className={s.tabCol}>
             <Share part="people" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
             {cloudId && <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />}
           </div>
           {cloudId && (
-            <div className={s.shareCol}>
+            <div className={s.tabCol}>
               <Share part="code" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
               <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage={manage} say={say} refresh={rm.refresh} />
             </div>
@@ -364,16 +372,17 @@ export default function Chambers() {
       ) : view === "analytics" ? (
         <Analytics c={c} say={say} act={act} cloudId={cloudId} />
       ) : (
-        <div id="chv-panel-settings" role="tabpanel" aria-labelledby="chv-tab-settings" className={s.manage}>
-          {t && !c.style && <Resolutions c={c} act={act} />}
-          <Times c={c} act={act} />
-          <div className={s.pairTop}>
-            <Sound />
-            <DisplaySounds c={c} act={act} />
+        <div id="chv-panel-settings" role="tabpanel" aria-labelledby="chv-tab-settings" className={s.tabGrid}>
+          {t && !c.style && <div className={s.tabWide}><Resolutions c={c} act={act} /></div>}
+          <div className={s.tabCol}>
+            <Times c={c} act={act} />
+            <Shortcuts />
           </div>
-          <Shortcuts />
-          <Background c={c} act={act} say={say} userId={session?.user.id} />
-          <OfflineNote st={offline} />
+          <div className={s.tabCol}>
+            <Sounds c={c} act={act} />
+            <Background c={c} act={act} say={say} userId={session?.user.id} />
+          </div>
+          <div className={s.tabWide}><OfflineNote st={offline} /></div>
         </div>
       )}
       {node}
@@ -393,8 +402,12 @@ function DeskTabs<T extends string>({ tabs, tab, setTab }: { tabs: DeskTab<T>[];
     setTab(tabs[to].id);
     document.getElementById(`chv-tab-${tabs[to].id}`)?.focus();
   };
+  // The white rule under the open tab slides to the next one rather than jumping.
+  const row = useRef<HTMLDivElement>(null);
+  const pill = usePill(row, '[aria-selected="true"]', tab);
   return (
-    <div className={s.deskTabs} role="tablist" aria-label="Committee" onKeyDown={onKey}>
+    <div ref={row} className={s.deskTabs} role="tablist" aria-label="Committee" onKeyDown={onKey}>
+      <span ref={pill} className={`t-pill ${s.deskRule}`} aria-hidden="true" />
       {tabs.map((x) => (
         <button key={x.id} id={`chv-tab-${x.id}`} type="button" role="tab" aria-selected={tab === x.id} aria-controls={`chv-panel-${x.id}`}
           tabIndex={tab === x.id ? 0 : -1} onClick={() => setTab(x.id)}>

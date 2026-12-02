@@ -106,10 +106,26 @@ export default function Motion() {
       const to = (e as PointerEvent | FocusEvent).relatedTarget as Node | null;
       if (t && !(to && t.contains(to))) t.removeAttribute("data-tip-dismissed");
     };
+    // A tip opens above its control, unless that would put it off the top of the window or under a bar stuck there (the
+    // site's bar, a committee's navy bar): then it opens below. Decided as the pointer or focus arrives, before it shows.
+    const place = (e: Event) => {
+      const tip = (e.target as Element | null)?.closest?.<HTMLElement>(TIPS);
+      if (!tip) return;
+      const r = tip.getBoundingClientRect();
+      let below = r.top < 44;
+      for (let el = below ? null : document.elementFromPoint(r.left + r.width / 2, r.top - 22); el && el !== document.body; el = el.parentElement) {
+        if (el.contains(tip)) break;
+        const pos = getComputedStyle(el).position;
+        if (pos === "sticky" || pos === "fixed") { below = true; break; }
+      }
+      tip.toggleAttribute("data-tip-below", below);
+    };
+    document.addEventListener("pointerover", place);
+    document.addEventListener("focusin", place);
     document.addEventListener("keydown", key);
     document.addEventListener("pointerout", reset);
     document.addEventListener("focusout", reset);
-    return () => { clearTimeout(later); watch.disconnect(); document.removeEventListener("keydown", key); document.removeEventListener("pointerout", reset); document.removeEventListener("focusout", reset); };
+    return () => { clearTimeout(later); watch.disconnect(); document.removeEventListener("pointerover", place); document.removeEventListener("focusin", place); document.removeEventListener("keydown", key); document.removeEventListener("pointerout", reset); document.removeEventListener("focusout", reset); };
   }, []);
 
   // Phones don't hover and a disabled button can't be focused, so tapping a tip shows its reason for a few seconds.

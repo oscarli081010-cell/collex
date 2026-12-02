@@ -114,7 +114,7 @@ export function Undo({ c, act }: { c: Chamber; act: Act }) {
   };
   return (
     <span className={`tip ${s.undo}`} data-tip={`${label} (Ctrl or ⌘ Z)`} data-tip-align="start">
-      <button type="button" className="button secondary iconbtn" aria-label={label} aria-keyshortcuts="Control+Z Meta+Z" disabled={!can} onClick={() => void back()}>{BACK}</button>
+      <button type="button" className="button secondary" aria-keyshortcuts="Control+Z Meta+Z" disabled={!can} onClick={() => void back()}>{BACK}<span>Undo</span></button>
     </span>
   );
 }
