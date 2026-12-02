@@ -8,6 +8,7 @@
 // so each function checks that the committee is still at the step, phase, speaker and question the click was made for
 // and otherwise does nothing; and ids are made by the caller, never in here, so a replay doesn't invent new ones. The
 // President's ruling is final, so the console steers by the rules and rarely refuses: the chair is never stuck.
+import { acronym } from "./flags";
 
 export type Side = "for" | "against";
 /** A state's answer at roll call. */
@@ -173,6 +174,11 @@ export type Chamber = {
       saved before this was kept has neither, and any chair can take it back. */
   by?: string;
   what?: string;
+  /** On an older step kept for Back only: its minutes and its record of speeches are left out (the committee holds them
+      both, and they only grow), so fifty steps fit where twelve whole copies did. `logCut` says the minutes keep only
+      their last line; `statsN` is how many of the speeches it had. */
+  logCut?: boolean;
+  statsN?: number;
   /** The display shows the delegates' join code and a QR code to the join page. The chair's own setting, like the photo. */
   showJoin?: boolean;
   /** The display's sounds, the chair's own setting (both off unless turned on): a soft tone when a speech reaches 0:00
@@ -275,14 +281,21 @@ export const timerFor = (label: string, secs: number): Timer => ({ label, total:
 // usual short form; any other long name is cut off with an ellipsis by the page, never turned into bare initials.
 const SHORT: Record<string, string> = {
   "united states of america": "USA", "united states": "USA", "united kingdom": "UK", "united arab emirates": "UAE",
+  "united kingdom of great britain and northern ireland": "UK",
   "democratic republic of the congo": "DRC", "democratic republic of congo": "DRC", "central african republic": "CAR",
   "russian federation": "Russia", "peoples republic of china": "China", "republic of korea": "South Korea",
   "democratic peoples republic of korea": "North Korea", "great britain": "UK",
+  "islamic republic of iran": "Iran", "iran (islamic republic of)": "Iran", "syrian arab republic": "Syria",
+  "united republic of tanzania": "Tanzania", "lao peoples democratic republic": "Laos", "federated states of micronesia": "Micronesia",
+  "bolivarian republic of venezuela": "Venezuela", "venezuela (bolivarian republic of)": "Venezuela", "plurinational state of bolivia": "Bolivia",
+  "bolivia (plurinational state of)": "Bolivia", "kingdom of saudi arabia": "Saudi Arabia", "state of palestine": "Palestine",
+  "republic of moldova": "Moldova", "brunei darussalam": "Brunei",
 };
-/** A state's name for a tight space: its usual short form if it has one ("USA"), otherwise the name as it is. */
+/** A state's name for a tight space: its usual short form if it has one ("USA", "Iran"), the initials of a long name of
+    three words or more ("PNG"), otherwise the name as it is. Names are kept this way from when they are typed in. */
 export function shortName(name: string): string {
   const clean = name.trim().replace(/\s+/g, " ");
-  return SHORT[clean.toLowerCase().replace(/[.'’]/g, "")] ?? clean;
+  return SHORT[clean.toLowerCase().replace(/[.'’]/g, "")] ?? acronym(clean) ?? clean;
 }
 /** A state's name as it is kept: spaces tidied and at most 60 characters, counted so an emoji or flag is never cut in half. */
 export const cleanName = (raw: string) => Array.from(raw.trim().replace(/\s+/g, " ")).slice(0, 60).join("").trim();
@@ -292,13 +305,13 @@ export const cleanName = (raw: string) => Array.from(raw.trim().replace(/\s+/g, 
 const nameKey = (n: string) => cleanName(n).toLocaleLowerCase("en-AU");
 export const sameName = (a: string, b: string) => nameKey(a) === nameKey(b) || nameKey(shortName(a)) === nameKey(shortName(b));
 
-// Names typed one per line or separated by commas; blanks and repeats dropped. Each is kept in full.
+// Names typed one per line or separated by commas; blanks and repeats dropped. A long name is kept short (see shortName).
 export function parseNames(text: string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of text.split(/[\n,;]+/)) {
-    const name = cleanName(raw);
-    if (!name || seen.has(nameKey(name)) || seen.has(nameKey(shortName(name)))) continue;
+    const name = shortName(cleanName(raw));
+    if (!name || seen.has(nameKey(name))) continue;
     seen.add(nameKey(name)); seen.add(nameKey(shortName(name)));
     out.push(name);
   }
@@ -403,11 +416,13 @@ export function normalise(x: unknown): Chamber | null {
 
 /* Back: every action the chair takes keeps the committee as it was, so the last few can be taken back. The photo and its strength
    are the chair's own setting, not part of the debate, so they are neither kept nor taken back. */
-export const HISTORY = 12;
+export const HISTORY = 50;
+/** The newest steps stay whole copies, minutes and all, so a console still open on an older build goes back as it did. */
+const WHOLE = 3;
 /* A shared committee is saved whole, and the database takes at most 256 KB. Two things grow without end, so both are
    kept in check here: the minutes keep their most recent LOG_MAX lines, and if the steps kept for Back are too big
-   together, the oldest go first. Each step is a whole copy, as it has always been, so every console (an older one left
-   open included) restores it the same way. */
+   together, the oldest go first. The newest WHOLE steps are whole copies; older ones leave out the minutes and the
+   speeches, which Back cuts back from the committee's own (see slim). */
 export const LOG_MAX = 400;
 /** The most the committee and its steps for Back may come to, in bytes of JSON (UTF-8, as the database counts): well under
     the database's 256 KB. Counted in bytes, not characters, so writing in Chinese, Arabic or accented letters is counted at its real size. */
@@ -431,6 +446,16 @@ function within(c: Chamber, kept: Chamber[]): Chamber[] {
     chair who made the change (their user id), so another chair's Back can't take it away; the step also keeps what the
     change was, in the words the minutes used, so Back can say what it will undo. */
 const unmarked = (step: Chamber): Chamber => { if (!step.scores) return step; const { scores: _s, ...rest } = step; return rest; };
+/** A step without its own minutes and speeches: both only grow, so the committee's own hold them, and Back cuts them
+    back to where this step left off (its last line of the minutes, its number of speeches). */
+const slim = (step: Chamber): Chamber => (step.logCut ? step : { ...step, log: step.log.slice(-1), stats: [], logCut: true, statsN: step.stats.length });
+/** The minutes as they stood at a slim step: the committee's own, up to that step's last line. */
+function cutLog(now: Entry[], step: Entry[]): Entry[] {
+  const last = step[step.length - 1];
+  if (!last) return now;
+  for (let i = now.length - 1; i >= 0; i--) if (now[i].at === last.at && now[i].text === last.text) return now.slice(0, i + 1);
+  return now;
+}
 export function remember(before: Chamber, after: Chamber, by?: string): Chamber {
   if (after === before) return after;
   // The chairs' marks and notes are never taken back (goBack keeps the ones in place), so a step doesn't carry a copy:
@@ -438,7 +463,8 @@ export function remember(before: Chamber, after: Chamber, by?: string): Chamber 
   const { hist, by: _by, what: _what, scores: _sc, ...rest } = before;
   const last = after.log[after.log.length - 1];
   const what = last && last !== before.log[before.log.length - 1] ? last.text.slice(0, 120) : undefined;
-  const kept = [...(hist ?? []).slice(-(HISTORY - 1)).map(unmarked), { ...rest, background: null, ...(by ? { by } : {}), ...(what ? { what } : {}) }];
+  const all = [...(hist ?? []).slice(-(HISTORY - 1)).map(unmarked), { ...rest, background: null, ...(by ? { by } : {}), ...(what ? { what } : {}) }];
+  const kept = all.map((x, i) => (i < all.length - WHOLE ? slim(x) : x));
   // `by` and `what` belong on kept steps only. A console still on the last build copies them onto the committee when it
   // goes back; left there they would tag the next step with the wrong chair.
   const { by: _b, what: _w, ...live } = after;
@@ -467,7 +493,9 @@ export function goBack(c: Chamber, at: number, by?: string): Chamber {
   const hist = c.hist ?? [];
   const top = hist[hist.length - 1];
   if (!top || backIsOthers(c, by)) return c;
-  const { by: _by, what: _what, ...prev } = top;
+  const { by: _by, what: _what, logCut, statsN, ...kept } = top;
+  // A slim step takes its minutes and speeches from the committee's own, cut back to where it left off.
+  const prev = { ...kept, ...(logCut ? { log: cutLog(c.log, kept.log) } : {}), ...(statsN !== undefined ? { stats: c.stats.slice(0, statsN) } : {}) };
   const stop = (t: Timer | null) => (t && t.endsAt !== null ? { ...t, endsAt: null, left: remaining(t, at), ...(overtime(t, at) ? { over: overtime(t, at) } : {}) } : t);
   // Going back over the start of a right of reply: the clock underneath was running in the step kept, and has waited,
   // paused, ever since. It comes back as it waits now, so the reply's time isn't taken off the speech (or the caucus).
@@ -552,7 +580,7 @@ export function setBackgroundStrength(c: Chamber, n: number): Chamber {
 
 /* People */
 export function addDelegate(c: Chamber, id: string, name: string): Chamber {
-  const clean = cleanName(name);
+  const clean = shortName(cleanName(name));
   if (!clean || c.delegates.length >= MAX_DELEGATES || c.delegates.some((d) => d.id === id || sameName(d.name, clean))) return c;
   return { ...c, delegates: [...c.delegates, { id, name: clean }].sort(byName) };
 }

@@ -107,8 +107,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
         <section className={`panel ${s.widget}`} aria-labelledby="w-tip">
           <h2 id="w-tip" className={s.wTitle}>Chair&rsquo;s Script</h2>
           {tip?.say && <p className={s.tipSay}>{tip.say}</p>}
-          {tip?.note && <p className={s.tipNote}>{tip.note}</p>}
-          {!tip?.say && !tip?.note && <p className={s.wNone}>Nothing to read out</p>}
+          {!tip?.say && <p className={s.wNone}>Nothing to read out</p>}
         </section>
       )}
       {/* The column stays in view as the page scrolls, so these reach any part of the page from any other. */}
@@ -167,7 +166,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
         <section className={`panel ${s.widget}`} aria-labelledby="w-att">
           <h2 id="w-att" className={s.wTitle}>Attendance</h2>
           <dl className={s.wCounts}>
-            <div data-tone="ok"><dt><abbr title="Present and Voting">P&amp;V</abbr></dt><dd className="num">{n.voting}</dd></div>
+            <div data-tone="ok"><dt>P &amp; V</dt><dd className="num">{n.voting}</dd></div>
             <div data-tone="accent"><dt>Present</dt><dd className="num">{n.present}</dd></div>
             <div data-tone="danger"><dt>Absent</dt><dd className="num">{n.absent}</dd></div>
           </dl>

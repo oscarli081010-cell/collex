@@ -17,8 +17,8 @@ const present = (c: ch.Chamber) => ch.markAllRoll(ch.startRoll(c), "voting");
 
 /* ---------- setup ---------- */
 // Names are kept in full; the short form is only for tight spaces, and never bare initials when a known one exists.
-assert.deepEqual(ch.parseNames("United States of America, Russian Federation, Democratic Republic of the Congo"), ["United States of America", "Russian Federation", "Democratic Republic of the Congo"]);
-assert.deepEqual(ch.parseNames("Bosnia and Herzegovina\nIran (Islamic Republic of)"), ["Bosnia and Herzegovina", "Iran (Islamic Republic of)"]);
+assert.deepEqual(ch.parseNames("United States of America, Russian Federation, Democratic Republic of the Congo"), ["USA", "Russia", "DRC"], "long names are kept short from the start");
+assert.deepEqual(ch.parseNames("Bosnia and Herzegovina\nIran (Islamic Republic of)\nPapua New Guinea\nSaint Vincent and the Grenadines"), ["Bosnia and Herzegovina", "Iran", "PNG", "SVG"]);
 assert.deepEqual(ch.parseNames("Bosnia and Herzegovina, Bosnia  and herzegovina, Burkina Helvetia"), ["Bosnia and Herzegovina", "Burkina Helvetia"], "repeats are found by the full name, and two names with the same initials both stay");
 assert.equal(ch.shortName("United States of America"), "USA");
 assert.equal(ch.shortName("Bosnia and Herzegovina"), "Bosnia and Herzegovina", "no known short form: the name as it is, for the page to cut off");

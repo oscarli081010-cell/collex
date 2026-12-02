@@ -6,10 +6,24 @@ const RAW = `af Afghanistan|al Albania|dz Algeria|ad Andorra|ao Angola|ag Antigu
 const key = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/['’.]/g, "")
   .replace(/[^a-z0-9]+/g, " ").replace(/\b(the|republic of|kingdom of|state of|federation of|delegation of)\b/g, " ").replace(/\s+/g, " ").trim();
 
+/** A long name of three words or more, as the initials of its main words: "Papua New Guinea" is PNG, "Saint Vincent and
+    the Grenadines" SVG. Words such as "and" and "of" are left out. Null for a shorter name, or one that starts with
+    something other than a letter (an emoji flag), which is kept as it is. */
+const SMALL = new Set(["and", "of", "the", "da", "de", "del", "do", "dos", "et", "la", "le", "&"]);
+export function acronym(name: string): string | null {
+  const words = name.replace(/\([^)]*\)/g, " ").trim().split(/\s+/).filter((w) => w && !SMALL.has(w.toLowerCase()));
+  if (words.length < 3 || name.length <= 14 || !words.every((w) => /^\p{L}/u.test(w))) return null;
+  return words.map((w) => w[0].toUpperCase()).join("");
+}
+
 const MAP = new Map<string, string>();
 for (const row of RAW.split("|")) {
   const code = row.slice(0, 2);
   for (const n of row.slice(3).split(",")) MAP.set(key(n), code);
+}
+// A name a chair typed in full may be kept as its initials (see acronym), and still has its flag.
+for (const row of RAW.split("|")) {
+  for (const n of row.slice(3).split(",")) { const a = acronym(n); if (a && !MAP.has(key(a))) MAP.set(key(a), row.slice(0, 2)); }
 }
 
 /** The flag's code for a delegation's name, or null when it has none. */

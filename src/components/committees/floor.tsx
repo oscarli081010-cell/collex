@@ -144,7 +144,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const nKey = (who: string | null | undefined) => (who && who === nTo ? { "aria-keyshortcuts": "N", "data-key": "n" } : {});
   const nHint = (who: string | null | undefined) => (who && who === nTo ? <Kbd k="N" /> : null);
   const sm = "button secondary sm";
-  // After a speech the chair asks how the speaker yields. Once they yield to Points of Information, those are taken one at a time.
+  // After a speech the chair asks how the speaker yields. Once they yield to Points of Information (POIs), those are taken one at a time.
   const points = !!sp && ch.takingPoints(sp);
   const between = !rp && sp?.phase === "after"; // no clock is shown: the speech's own has stopped, and a point's has not started
 
@@ -155,7 +155,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const subA = c.amend?.sub ? c.amendments.find((a) => a.id === c.amend!.sub!.id) : undefined;
   if (rp) { title = name(rp.by); sub = rp.to ? `Right of reply to ${name(rp.to)}` : "Right of reply"; }
   else if (sp) {
-    if (sp.phase === "ask") { title = name(sp.asker); sub = `Point of Information for ${name(sp.who)}`; }
+    if (sp.phase === "ask") { title = name(sp.asker); sub = `POI for ${name(sp.who)}`; }
     else { title = name(sp.who); sub = sp.phase === "speech" ? "" : sp.phase === "answer" ? `Replying to ${name(sp.asker)}` : !points ? "Speech over" : sp.pois ? `${sp.pois} ${sp.pois === 1 ? "point" : "points"} taken so far` : "No points taken yet"; }
   }
   else if (ex) { title = name(ex.id); sub = `Explains their vote (${ex.side === "for" ? "Yes" : "No"} with Rights)`; }
@@ -221,7 +221,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         m: <button type="button" className="button secondary" aria-keyshortcuts="E" onClick={() => act((x) => ch.endSpeech(x, ch.now(), sp.who))}>End Speech<Kbd k="E" /></button>,
       };
       if (sp.phase === "after" && !points) return {
-        p: <button type="button" className="button" onClick={() => act((x) => ch.yieldToPoints(x, sp.who))}>Yield to Points of Information</button>,
+        p: <button type="button" className="button" onClick={() => act((x) => ch.yieldToPoints(x, sp.who))}>Yield to POIs</button>,
         m: <>
           <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
           {t && (sp.role === "speaker" || sp.role === "amender") && (
@@ -233,7 +233,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         </>,
       };
       if (sp.phase === "after") return {
-        p: <PickState id="fl-ask" primary label="Take a Point of Information" states={askers} onPick={(who) => act((x) => ch.askPoi(x, who, sp.who, sp.pois))} />,
+        p: <PickState id="fl-ask" primary label="Take a POI" states={askers} onPick={(who) => act((x) => ch.askPoi(x, who, sp.who, sp.pois))} />,
         m: <>
           <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
           {sp.pois === 0 && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back</button>}
@@ -492,7 +492,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
 
   // What is happening on the floor right now, named in the first tag, so a row of yield or point buttons is never the only clue.
   const doing = rp ? "Right of Reply"
-    : sp ? (sp.phase === "speech" ? ch.roleName(c, sp.role) : sp.phase === "ask" ? "Point of Information" : sp.phase === "answer" ? "Reply to a Point" : points ? "Points of Information" : "Yield")
+    : sp ? (sp.phase === "speech" ? ch.roleName(c, sp.role) : sp.phase === "ask" ? "POI" : sp.phase === "answer" ? "Reply to a POI" : points ? "POIs" : "Yield")
     : ex ? "Explanation of Vote"
     : c.explain ? "Explanations of Vote"
     : next && typeof title === "string" && title === name(next.id) ? "Next to Speak"

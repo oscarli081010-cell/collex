@@ -175,27 +175,24 @@
 .band[data-pass="false"] { background: var(--danger-soft); color: var(--danger); }
 
 /* ---------- Boards: the roll call and the roll call vote, as tiles that fill in ---------- */
-/* The page of 15 is always five across and three down, so a state keeps its place from page to page and a short last
-   page doesn't stretch. The tiles share whatever height the stage has left, and their type follows the tile's own size
-   (the board is a container), so they are as big as the screen allows and still fit when the board is short. */
+/* The page of 15 is always five across and three down, so a state keeps its place from page to page. Each tile is one
+   line high, its type following the board's width (the board is a container), so the board takes only the room it needs. */
 .boardWrap { display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); min-height: 0; }
 .board {
-  flex: 1 1 auto; min-height: 0; container-type: size;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 0.8);
+  flex: none; min-height: 0; container-type: inline-size;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; gap: calc(var(--u) * 0.8);
 }
-.main:not([data-kind="board"]) .board { min-height: calc(var(--u) * 24); }
 .tile {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "flag name tag"; align-items: center; gap: 0.5em;
-  min-width: 0; min-height: 0; padding: 0.5em 0.65em 0.55em; border-radius: var(--r-md); overflow: hidden;
+  min-width: 0; min-height: 0; padding: 0.62em 0.6em; border-radius: var(--r-md); overflow: hidden;
   border: 1px solid var(--line-strong); background: var(--panel); color: var(--muted); font-weight: 500; line-height: 1.12;
-  font-size: clamp(12px, min(1.9cqw, 5.5cqh), 100px);
+  font-size: clamp(12px, 1.75cqw, 64px);
   transition: background-color var(--duration-quick) var(--ease-smooth-out), color var(--duration-quick) var(--ease-smooth-out), border-color var(--duration-quick) var(--ease-smooth-out);
 }
 .tile :global(.flag) { grid-area: flag; width: auto; height: 1em; margin: 0; border-radius: 0.08em; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
 .noFlag { grid-area: flag; align-self: center; flex: none; width: 0.5em; height: 0.5em; border-radius: var(--r-full); background: var(--line-strong); }
 .tileName {
-  grid-area: name; min-width: 0; overflow: hidden; overflow-wrap: normal; word-break: normal; color: var(--ink); font-size: calc(1em * var(--k, 1)); line-height: 1.1;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  grid-area: name; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); font-size: calc(1em * var(--k, 1)); line-height: 1.1;
 }
 .tile em { grid-area: tag; justify-self: end; align-self: center; font-style: normal; font-size: 0.56em; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .tile[data-a="voting"], .tile[data-b="for"] { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
@@ -210,7 +207,7 @@
 .roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 3); margin: calc(var(--u) * 1) 0 0; }
 .role { display: flex; flex-direction: column; gap: 0.4em; padding-top: calc(var(--u) * 1.2); border-top: 1px solid var(--line-strong); min-width: 0; }
 .role dt { font-size: clamp(14px, calc(var(--u) * 2.6), 120px); font-weight: 500; color: var(--muted); }
-.role dd { margin: 0; color: var(--title); font-family: var(--serif); font-size: clamp(22px, calc(var(--u) * 7.2 * var(--k, 1)), 800px); font-weight: 400; line-height: 1.05; letter-spacing: var(--tracking-tight); overflow-wrap: break-word; text-wrap: balance; }
+.role dd { margin: 0; color: var(--title); font-family: var(--serif); font-size: clamp(20px, calc(var(--u) * 6.2 * var(--k, 1)), 700px); font-weight: 400; line-height: 1.05; letter-spacing: var(--tracking-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .role dd :global(.flag) { width: auto; height: 0.72em; margin-right: 0.3em; vertical-align: 0.02em; }
 .role dd[data-empty="true"] { color: var(--faint); }
 
@@ -224,8 +221,8 @@
 /* Welcome and thank you: the committee's name alone, as big as it goes. */
 .welcomeTo, .welcomeTopic { font-size: clamp(18px, calc(var(--u) * 3.6), 170px); line-height: 1.3; color: var(--muted); max-width: 40em; }
 .welcomeTo { font-weight: 650; color: var(--title); }
-/* Welcome: only "Welcome to" is navy; the name and the topic are in ink. */
-.main[data-kind="welcome"] .heading, .main[data-kind="welcome"] .welcomeTopic { color: var(--ink); }
+/* Welcome: only "Welcome to" is navy; the name is in ink and the topic stays grey. */
+.main[data-kind="welcome"] .heading { color: var(--ink); }
 .main[data-kind="welcome"] .moment { gap: calc(var(--u) * 1.2); }
 
 /* ---------- Bottom strip: who is next at the left; a caucus's time and the join code at the right ---------- */

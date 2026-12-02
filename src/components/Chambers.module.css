@@ -174,9 +174,11 @@
 .signFound button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .signFound button span { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--accent); }
 .signNone { padding: 8px; font-size: 13.5px; color: var(--muted); }
-.signed { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.signed li { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13.5px; }
-.signed button { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.signed { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.signed li { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 32px; padding: 0 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
+.signed li :global(.flag) { flex: none; }
+.signed li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.signed button { position: absolute; right: 3px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
 .signed button:hover { background: var(--panel); color: var(--danger); }
 .signed button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; cursor: pointer; user-select: none; transition: background-color var(--duration-quick) var(--ease-smooth-out), border-color var(--duration-quick) var(--ease-smooth-out), transform var(--duration-quick) var(--ease-smooth-out); }
@@ -402,6 +404,10 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .welcomeTitle { font-size: clamp(34px, 5vw, 60px); line-height: 1.04; overflow-wrap: anywhere; }
 .resBox { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--wash); }
 .resText { color: var(--title); font-size: clamp(22px, 2.6vw, 32px); line-height: 1.2; overflow-wrap: anywhere; }
+.pickList { display: flex; flex-direction: column; gap: 14px; max-width: 520px; margin-top: 4px; }
+.pickList :global(.field) { gap: 7px; }
+.pickList :global(.field) > label { font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.35; }
+.pickList :global(.control) { width: 100%; }
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .nextRes { display: flex; flex-direction: column; gap: 10px; }
 
@@ -567,7 +573,9 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 
 /* Motion and document cards: a title, who is behind it, and one row of actions. */
 .queue li.card { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 10px; padding: 14px; }
-.cardSide { display: flex; align-items: center; gap: 6px; flex: none; }
+.cardSide { display: flex; align-items: center; gap: 4px; flex: none; }
+.cardSide :global(.iconbtn) { width: 28px; height: 28px; }
+.cardSide :global(.iconbtn) svg { width: 14px; height: 14px; }
 .cardTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cardTitle { font-size: 15.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
 .nextTag { flex: none; padding: 2px 9px; border-radius: 6px; background: var(--accent); color: var(--on-ink); font-size: 11.5px; font-weight: 500; }
@@ -979,6 +987,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageChips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 26px; }
 .stageTitle { color: var(--title); font-size: clamp(36px, 3.6vw, 56px); line-height: 1.04; overflow-wrap: anywhere; }
 .stageTitle[data-long] { font-size: clamp(30px, 2.8vw, 44px); }
+/* A state's name with its flag sits a size up from the step titles, so the speaker reads first. */
+.stageTitle:has(> :global(.flag)) { font-size: clamp(40px, 4vw, 62px); }
+.stageTitle[data-long]:has(> :global(.flag)) { font-size: clamp(33px, 3.1vw, 48px); }
 .stageMain > .time { font-size: clamp(76px, 8.4vw, 132px); margin-top: 4px; }
 .stageMain > .amText { max-height: 9.5em; overflow-y: auto; }
 .stageMain > .resBox { padding: 14px 16px; }
@@ -1040,7 +1051,6 @@ details > summary.head::-webkit-details-marker { display: none; }
   color: var(--ink); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
 .pickPop li[aria-selected="true"] button { background: var(--surface); }
 .tipSay { margin: 0; padding-left: 12px; border-left: 3px solid var(--accent); font-size: 15.5px; line-height: 1.45; font-weight: 550; color: var(--ink); text-wrap: pretty; }
-.tipNote { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 /* The welcome: the committee's name as large as the stage allows, the resolution under a rule, and Start Roll Call as one
    wide navy bar along the foot beside Back, the one grand move of the step. */
 .welcomeKick { display: block; margin-bottom: 6px; font-family: var(--sans); font-size: 19px; font-weight: 650; letter-spacing: 0; line-height: 1.2; color: var(--title); }

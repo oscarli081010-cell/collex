@@ -83,7 +83,12 @@ export function Lists({ c, act }: { c: Chamber; act: Act }) {
               </li>
             ))}
           </ol>
-        ) : <p className={s.empty}>No one yet.</p>}
+        ) : (
+          <div className={`${board.empty} ${s.emptyCard}`}>
+            <Placard />
+            <p className={board.emptyTitle}>No <em>Speakers</em> Right Now</p>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -199,7 +204,7 @@ export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; id
           {backers.length > 0 && (
             <ul className={s.signed} aria-label={noun}>
               {backers.map((id) => (
-                <li key={id}><Flag name={name0(c, id)} />{name0(c, id)}<button type="button" aria-label={`Take off ${name0(c, id)}`} onClick={() => setBackers((b) => b.filter((x) => x !== id))}>{"\u00D7"}</button></li>
+                <li key={id}><Flag name={name0(c, id)} /><span>{name0(c, id)}</span><button type="button" aria-label={`Take off ${name0(c, id)}`} onClick={() => setBackers((b) => b.filter((x) => x !== id))}>{"\u00D7"}</button></li>
               ))}
             </ul>
           )}

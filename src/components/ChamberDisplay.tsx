@@ -48,7 +48,7 @@ const fitBeside = (text: string) => {
 // A state named in one of three columns (the speakers chosen, the closing speeches) steps down sooner, its column being narrow.
 const fitRole = (text: string) => {
   const n = text.length;
-  return n <= 8 ? 1 : n <= 12 ? 0.8 : n <= 18 ? 0.64 : n <= 26 ? 0.56 : 0.48;
+  return n <= 7 ? 1 : n <= 9 ? 0.88 : n <= 12 ? 0.74 : n <= 18 ? 0.56 : n <= 26 ? 0.44 : 0.36;
 };
 // An amendment's own words: big while short, a reading size once long.
 const fitQuote = (text: string) => {
@@ -70,8 +70,8 @@ function usePage(n: number, first: number) {
 }
 const Pages = ({ at, pages }: { at: number; pages: number }) => (pages > 1 ? <p className={d.pages} aria-live="polite">Page {at + 1} of {pages}</p> : null);
 /** A state's name on a tile: its flag, then the short form of the name where there is one (the full name on hover), on
- *  one line. A longer name steps down in size to stay on that line; only the very longest wrap, at a space, onto a second. */
-const fitTile = (text: string) => Math.max(0.55, Math.min(1, 8.6 / text.length));
+ *  one line. A longer name steps down in size to stay on that line. */
+const fitTile = (text: string) => Math.max(0.5, Math.min(1, 8.2 / text.length));
 const Seat = ({ name }: { name: string }) => {
   const short = ch.shortName(name);
   return <>{flagCode(name) ? <Flag name={name} size={64} /> : <i className={d.noFlag} />}<span className={d.tileName} title={name} style={{ "--k": fitTile(short) } as React.CSSProperties}>{short}</span></>;
@@ -422,7 +422,7 @@ export default function ChamberDisplay() {
     kind = "board";
     mid = (
       <Screen heading="Roll call" k={0.8}>
-        <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Present and voting (P&V)", "Present (P)", "Absent (A)"]} small roll />
+        <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Present & voting (P&V)", "Present (P)", "Absent (A)"]} small roll />
         <RollBoard c={c} tag={obsTag} />
       </Screen>
     );

@@ -86,12 +86,27 @@ const w0 = () => (w0Last ??= ch.createStandard("S", "T", 60, names, names.map((_
   // a step kept the old way, with its own minutes, still goes back
   const old = { ...y, hist: [{ ...y, hist: undefined, log: y.log.slice(0, 3) }] } as ch.Chamber;
   ok(ch.goBack(old, ch.now()).log.length === 4, "old-style step");
-  // small committees keep all twelve steps
+  // small committees keep all fifty steps
   let w = ch.createStandard("S", "T", 60, names, names.map((_, i) => `d${i}`));
-  for (let i = 0; i < 20; i++) w = ch.remember(w, ch.note(w, `s${i}`));
-  ok(w.hist!.length === ch.HISTORY, "twelve steps: " + w.hist!.length);
-  // every step is a whole copy with its own minutes, so a console on the older version goes back the same way
-  ok(w.hist!.every((h, i) => h.log.length === w.log.length - (w.hist!.length - i)), "each step keeps its own minutes");
+  for (let i = 0; i < 60; i++) w = ch.remember(w, ch.note(w, `s${i}`));
+  ok(w.hist!.length === ch.HISTORY && ch.HISTORY === 50, "fifty steps: " + w.hist!.length);
+  // the newest steps are whole copies with their own minutes, so a console on the older version goes back the same way
+  ok(w.hist!.slice(-3).every((h, i) => !h.logCut && h.log.length === w.log.length - (3 - i)), "the newest steps keep their own minutes");
+  ok(w.hist!.slice(0, -3).every((h) => h.logCut && h.log.length === 1), "older steps leave the minutes to the committee");
+  // going back all fifty steps, the minutes are each time exactly as they were
+  let wb = w;
+  for (let k = 1; k <= 50; k++) {
+    wb = ch.goBack(wb, ch.now());
+    if (wb.log.at(-2)!.text !== `s${59 - k}` || wb.log.at(-1)!.text !== "Went back one step" || wb.logCut || wb.statsN !== undefined) { ok(false, `Back ${k}: ` + wb.log.at(-2)?.text); break; }
+  }
+  ok(!ch.canGoBack(wb), "fifty Backs empty the steps");
+  // a long session: every step a full committee with many speeches still keeps fifty steps under the budget
+  let lg = ch.createStandard("L", "T", 60, names, names.map((_, i) => `d${i}`));
+  for (let i = 0; i < 150; i++) lg = { ...ch.note(lg, `Line ${i} `.padEnd(70, "x")), stats: [...lg.stats, { at: i, who: "d0", kind: "speaker" as const, secs: 60, res: "T" }] };
+  for (let i = 0; i < 60; i++) lg = ch.remember(lg, { ...ch.note(lg, `L${i}`), stats: [...lg.stats, { at: 1000 + i, who: "d1", kind: "speaker" as const, secs: 60, res: "T" }] });
+  ok(lg.hist!.length === 50 && JSON.stringify(lg).length <= ch.SIZE_BUDGET, "a long session keeps fifty steps: " + lg.hist!.length + ", " + JSON.stringify(lg).length);
+  const lb = ch.goBack(ch.goBack(ch.goBack(ch.goBack(lg, ch.now()), ch.now()), ch.now()), ch.now());
+  ok(lb.stats.length === lg.stats.length - 4 && lb.log.at(-2)!.text === "L55", "Back past the whole copies cuts the speeches and minutes back: " + lb.stats.length + " " + lb.log.at(-2)?.text);
   // a photo kept in this browser doesn't count towards the size, so Back still works with one
   let ph = { ...ch.createStandard("P", "T", 60, names, names.map((_, i) => `d${i}`)), background: "data:image/jpeg;base64," + "A".repeat(300000) } as ch.Chamber;
   for (let i = 0; i < 5; i++) ph = ch.remember(ph, ch.note(ph, `p${i}`));

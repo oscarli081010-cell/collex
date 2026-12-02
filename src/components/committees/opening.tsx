@@ -45,7 +45,7 @@ export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
     <Stage c={c} act={act} view="roll" labelledBy="rc-h" title="Roll Call"
       body={<>
         <Stats label="Roll Call So Far" bar items={[
-          { label: "P&V", value: n.voting, tone: "ok" },
+          { label: "P & V", value: n.voting, tone: "ok" },
           { label: "Present", value: n.present, tone: "accent" },
           { label: "Absent", value: n.absent, tone: "bad" },
           { label: "Not Marked Yet", value: n.unmarked, tone: "none" },
@@ -104,7 +104,7 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
         <h2 id="at-h" className={s.h2}>Attendance</h2>
       </div>
       <Stats label="Attendance" bar items={[
-        { label: "P&V", value: n.voting, tone: "ok" },
+        { label: "P & V", value: n.voting, tone: "ok" },
         { label: "Present", value: n.present, tone: "accent" },
         { label: "Absent", value: n.absent, tone: "bad" },
         ...(n.unmarked ? [{ label: "Not Marked", value: n.unmarked, tone: "none" as const }] : []),
@@ -138,8 +138,13 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
   );
 }
 
-/* Opening, 3: the chair chooses the Proposer, Seconder and Opposer. Each choice is saved as it is made, so the display shows it at once. */
-const PICK = [["proposer", "Proposer"], ["seconder", "Seconder"], ["opposer", "Opposer (optional)"]] as const;
+/* Opening, 3: the chair chooses the Proposer, Seconder and Opposer, one under the other, each under the line the chair
+   reads out to ask for it. Each choice is saved as it is made, so the display shows it at once. */
+const PICK = [
+  ["proposer", "I\u2019d like to call a state to propose the resolution.", "Select a proposer"],
+  ["seconder", "I\u2019d like to call a state to second the resolution.", "Select a seconder"],
+  ["opposer", "I\u2019d like a state to oppose the resolution.", "No opposer"],
+] as const;
 export function Pick({ c, act }: { c: Chamber; act: Act }) {
   const pool = c.delegates.filter((d) => ch.isHere(c, d.id)); // a state not marked counts as present
   const ok = !!(c.roles.proposer && c.roles.seconder); // nobody has to oppose
@@ -147,14 +152,14 @@ export function Pick({ c, act }: { c: Chamber; act: Act }) {
   return (
     <Stage c={c} act={act} view="pick" as="form" onSubmit={(e) => { e.preventDefault(); if (ok) act(ch.startSpeeches); }} label="Choose the Speakers" title="Choose the Speakers"
       body={
-        <div className={s.three}>
-          {PICK.map(([role, label]) => {
+        <div className={s.pickList}>
+          {PICK.map(([role, line, empty]) => {
             const taken = PICK.filter(([k]) => k !== role).map(([k]) => c.roles[k]);
             return (
               <div key={role} className="field">
-                <label htmlFor={`pk-${role}`}>{label}</label>
+                <label htmlFor={`pk-${role}`}>{line}</label>
                 <Select id={`pk-${role}`} className="control" value={c.roles[role] ?? ""} onChange={(e) => act((x) => ch.pickRole(x, role, e.target.value || null))}>
-                  <option value="">{role === "opposer" ? "No opposer" : "Choose a state"}</option>
+                  <option value="">{empty}</option>
                   {pool.filter((d) => !taken.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </Select>
               </div>

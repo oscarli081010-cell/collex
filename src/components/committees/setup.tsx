@@ -184,6 +184,8 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
   const joinQ = params.get("join");
   const [tab, setTab] = useState<"start" | "join" | "yours">(joinQ !== null ? "join" : params.get("tab") === "yours" ? "yours" : "start");
   const names = ch.parseNames(text);
+  // Long names are kept as their short form (PNG, SVG), so the chair sees which ones before the committee starts.
+  const cut = [...new Set(text.split(/[\n,;]+/).map(ch.cleanName).filter((n) => n && ch.shortName(n) !== n).map(ch.shortName))];
   const ok = name.trim().length >= 2 && resolution.trim().length >= 2 && (proc !== "trinity" || res.every((r) => r.trim().length >= 2)) && speakOk && speak !== null && names.length > 0;
   const why = !signedIn ? "Log in to start a committee" : name.trim().length < 2 ? "Name the committee"
     : resolution.trim().length < 2 ? (proc !== "evatt" ? "Add the topic" : "Add the resolution")
@@ -251,7 +253,7 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
           <div className="field">
             <label htmlFor="cs-names">Member States</label>
             <textarea id="cs-names" className="control" value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder="One per line, or separated by commas" />
-            {names.length > 0 && <small>{names.length} {names.length === 1 ? "state" : "states"}</small>}
+            {names.length > 0 && <small>{names.length} {names.length === 1 ? "state" : "states"}{cut.length > 0 && ` \u00B7 long names shortened to ${cut.join(", ")}`}</small>}
           </div>
           <div className="field">
               <Select id="cs-group" className="control" value="" aria-label="Add a group of member states" onChange={(e) => {
