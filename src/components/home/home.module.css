@@ -264,7 +264,9 @@
 .stepText { max-width: 34ch; color: var(--muted); font-size: 17px; line-height: 1.5; }
 .stepShot { display: none; }
 .tourStage { position: relative; }
-.tourSticky { position: sticky; top: calc(36px + 50svh - 14vw); width: 100%; margin-top: clamp(56px, 11vw, 160px); } /* starts well below the heading */
+/* Starts well below the heading. The space under the laptop's base is given back (the negative margin), so it can stay
+   level with the last step's words instead of being pushed up by the end of the column. */
+.tourSticky { position: sticky; top: calc(36px + 50svh - 14vw); width: 100%; margin-top: clamp(56px, 11vw, 160px); margin-bottom: -20vw; }
 /* The laptop's angle is a pose for the step (eased over 1600ms when the step changes) plus a sway the scroll drives the
    whole time, so it keeps turning between steps instead of sitting still. */
 @property --pose-x { syntax: "<angle>"; inherits: false; initial-value: 0deg; }

@@ -5,11 +5,11 @@
 
 export type GuideSection = { id: string; title: string; text?: string[]; steps?: string[] };
 /** `updated` is the day the guide was last checked (yyyy-mm-dd). Guides written before the field existed have none. */
-export type Guide = { slug: string; title: string; accent: string; lead: string; for: "Chairs" | "Delegates" | "Organisers"; minutes: number; updated?: string; sections: GuideSection[] };
+export type Guide = { slug: string; title: string; accent: string; lead: string; for: "Chairs" | "Delegates" | "Organisers"; minutes: number; updated?: string; pdf?: string; sections: GuideSection[] };
 
 export const GUIDES: Guide[] = [
   {
-    slug: "chairing-with-committees", title: "Chair a committee on", accent: "Collex", for: "Chairs", minutes: 8, updated: "2026-11-22",
+    slug: "chairing-with-committees", title: "Chair a committee on", accent: "Collex", for: "Chairs", minutes: 8, updated: "2026-11-22", pdf: "/files/collex-chairs-guide.pdf",
     lead: "From opening the committee to the final vote, on one laptop and a projector.",
     sections: [
       { id: "before", title: "Before the session", steps: [

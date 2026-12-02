@@ -62,6 +62,8 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         <GuideNav label={name} sections={g.sections} chairs={g.for === "Chairs"} />
         <article className={`${s.body} ${gs.guide}`}>
           <p className={gs.intro}>{g.lead}</p>
+          {/* The full guide as a PDF, to read offline or print for the chair's desk. */}
+          {g.pdf && <a className={`button block ${gs.pdf}`} href={g.pdf} download="The Chair's Guide (Collex).pdf">Download the Chair&rsquo;s Guide (PDF)</a>}
           {g.sections.map((x) => (
             <section key={x.id} id={x.id}>
               <h2>{x.title}</h2>

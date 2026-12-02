@@ -25,3 +25,6 @@
 .guide .intro { margin-bottom: 8px; }
 /* The words a guide marks as the ones not to miss, in the band's accent italic. */
 .guide em { font-style: italic; color: var(--accent); }
+
+/* The guide as a PDF, under its opening line. */
+.pdf { margin-block: 4px 8px; }
