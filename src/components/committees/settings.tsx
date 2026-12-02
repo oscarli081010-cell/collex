@@ -9,6 +9,7 @@ import { backgroundData, dataToBlob, uploadBackground, uploadBackgroundBlob } fr
 import { supabase } from "@/lib/supabase";
 import IconButton, { ICONS } from "../IconButton";
 import s from "../Chambers.module.css";
+import h from "../Hub.module.css";
 import { CodeBoxes } from "../CodeInput";
 import CoverFrame from "../CoverFrame";
 import { Why } from "../RoomChair";
@@ -214,10 +215,8 @@ const teamSeen = new Map<string, Member[]>();
 
 // Who can run this committee. A committee kept in this browser can be shared, which moves it to Collex so the people
 // added (by the email on their account) can open the console and the display from their own devices.
-export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part }: {
+export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
   c: Chamber; cloudId: string | null; manage: boolean; signedIn: boolean; meId?: string; say: (t: string) => void; setLocal: (c: Chamber | null) => void;
-  /** The Share tab sets the people (and adding them) in one column and the join code in the other. */
-  part: "people" | "code";
 }) {
   const router = useRouter();
   const [team, setTeamState] = useState<Member[] | null>(() => (cloudId ? teamSeen.get(cloudId) ?? null : null));
@@ -225,7 +224,7 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const load = async () => {
-    if (!cloudId || !supabase || part !== "people") return;
+    if (!cloudId || !supabase) return;
     const { data } = await supabase.rpc("chamber_team", { cid: cloudId });
     setTeam((data as Member[] | null) ?? []);
   };
@@ -266,9 +265,9 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
   const [code, setCodeState] = useState<string | null | undefined>(() => (cloudId && supabase ? codeSeen.get(cloudId) : null));
   const setCode = (v: string | null) => { if (cloudId) codeSeen.set(cloudId, v); setCodeState(v); };
   useEffect(() => {
-    if (!cloudId || !supabase || part !== "code") return;
+    if (!cloudId || !supabase) return;
     supabase.rpc("chamber_code", { cid: cloudId, action: "get" }).then(({ data }) => { codeSeen.set(cloudId, (data as string | null) ?? null); setCodeState((data as string | null) ?? null); });
-  }, [cloudId, part]);
+  }, [cloudId]);
   const codeDo = async (action: "new" | "off") => {
     if (!supabase || !cloudId) return;
     setBusy(true);
@@ -285,30 +284,6 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
     if (error) say(error.message); else void load();
   };
 
-  if (part === "code") return !cloudId ? null : (
-    <section className={`panel ${s.share} ${s.codeCard}`} aria-labelledby="st-code">
-      <div className={`${s.cardTop} ${s.devTop}`}>
-        <h2 id="st-code" className={s.h2}>Chairs&rsquo; Join Code</h2>
-        {manage && code && <Why why={busy && "Saving…"}><button type="button" className="button secondary" disabled={busy} onClick={() => codeDo("off")}>Turn Off</button></Why>}
-      </div>
-      {code === undefined ? (
-        <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div>
-      ) : code ? (
-        <>
-          <CodeBoxes code={code} label="Join code" />
-          <p className={s.shareNote}>Other chairs choose Join on Committees and type this code. They need to be logged in.</p>
-          <div className={s.codeActions}>
-            <button type="button" className="button secondary" onClick={() => copy(code, "Code copied")}>{COPY}Copy Code</button>
-            <button type="button" className="button secondary" onClick={() => copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button>
-            {manage && <Why why={busy && "Saving…"}><button type="button" className="button secondary" data-wide disabled={busy} onClick={() => codeDo("new")}>New Code</button></Why>}
-          </div>
-        </>
-      ) : manage ? (
-        <Why why={busy && "Saving…"}><button type="button" className="button block" disabled={busy} onClick={() => codeDo("new")}>Make a Join Code</button></Why>
-      ) : <p className={s.shareNote}>There is no join code. The person who shared it can make one.</p>}
-    </section>
-  );
-
   if (!cloudId) return (
     <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
       <h2 id="st-share" className={s.h2}>Share</h2>
@@ -319,10 +294,24 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
     </section>
   );
 
-  // The people with the committee, and adding someone under them, in one box.
+  // The chairs' card mirrors the delegates' one beside it: a switch in the head, the code (six empty boxes while it is
+  // off), what to do with it, then who has the committee and adding someone by email.
+  const noCode = code === undefined ? "Loading the code\u2026" : !code && "Turn on the join code first";
   return (
-      <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
-        <h2 id="st-share" className={s.h2}>People</h2>
+    <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
+      <div className={s.accessTop}>
+        <h2 id="st-share" className={s.h2}>Chairs&rsquo; Join Code</h2>
+        <Why why={!manage ? "Only the person who shared the committee can change this" : busy && "Saving\u2026"}>
+          <button type="button" role="switch" aria-checked={!!code} aria-labelledby="st-share" className={h.switch} disabled={!manage || busy || code === undefined} onClick={() => codeDo(code ? "off" : "new")} />
+        </Why>
+      </div>
+      {code === undefined ? <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div> : <CodeBoxes code={code} label="Chairs' join code" />}
+      <div className={s.codeActions}>
+        <Why why={noCode}><button type="button" className="button secondary" disabled={!code} onClick={() => code && copy(code, "Code copied")}>{COPY}Copy Code</button></Why>
+        <Why why={noCode}><button type="button" className="button secondary" disabled={!code} onClick={() => code && copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button></Why>
+        <Why why={noCode || (!manage && "Only the person who shared the committee can change this") || (busy && "Saving\u2026")}><button type="button" className="button secondary" data-wide disabled={!code || !manage || busy} onClick={() => codeDo("new")}>New Code</button></Why>
+      </div>
+      <h3 className={s.subH}>People</h3>
       <ul className={s.people}>
         {(team ?? []).map((m) => {
           const r = m.role ?? (m.is_owner ? "owner" : "chair");
@@ -341,16 +330,13 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal, part 
           );
         })}
       </ul>
-      <div className={s.addBy}>
-        <h3 id="ch-inv-h" className={s.h3}>Add by Email</h3>
-        {manage ? (
-          <form className={s.addRow2} onSubmit={add} aria-labelledby="ch-inv-h">
-            <label htmlFor="ch-inv" className="sr-only">Email on their Collex account</label>
-            <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email on their Collex account" maxLength={254} />
-            <Why why={busy ? "Saving\u2026" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={busy || !email.trim()}>Add</button></Why>
-          </form>
-        ) : <p className={s.shareNote}>Only the person who shared it can add people.</p>}
-      </div>
+      <form className={s.addRow2} onSubmit={add} aria-label="Add a chair by email">
+        <label htmlFor="ch-inv" className="sr-only">Email on their Collex account</label>
+        <Why why={!manage && "Only the person who shared the committee can add people"}>
+          <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" maxLength={254} disabled={!manage} />
+        </Why>
+        <Why why={!manage ? "Only the person who shared the committee can add people" : busy ? "Saving\u2026" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={!manage || busy || !email.trim()}>Add</button></Why>
+      </form>
     </section>
   );
 }

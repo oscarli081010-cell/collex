@@ -78,7 +78,13 @@ export default function CodeInput({ length = 6, onComplete, onChange, errors = 0
 }
 
 /** A code to read out or copy, in the same boxes as the input. */
-export function CodeBoxes({ code, label }: { code: string; label: string }) {
+export function CodeBoxes({ code, label }: { code: string | null; label: string }) {
+  // No code (it is turned off): six empty boxes hold its place, so the card keeps its shape either way.
+  if (!code) return (
+    <div className={s.row} role="img" aria-label={`${label}: off`} data-blank="">
+      {Array.from({ length: 6 }, (_, i) => <span key={i} className={`${s.box} ${s.still}`} aria-hidden="true" />)}
+    </div>
+  );
   return (
     <div className={s.row} role="img" aria-label={`${label}: ${code.split("").join(" ")}`}>
       {code.split("").map((ch, i) => <span key={i} className={`${s.box} ${s.still}`} data-filled="true" aria-hidden="true">{ch}</span>)}

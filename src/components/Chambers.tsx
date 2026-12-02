@@ -184,10 +184,23 @@ export default function Chambers() {
     try { if (localStorage.getItem(KEYHINTS) === "off") document.documentElement.dataset.keyhints = "off"; } catch { /* storage is off: the keys show */ }
     return () => { delete document.documentElement.dataset.keyhints; };
   }, []);
+  // The bar slides down into place when shown, and back up before it goes.
+  const barAnim = useRef<number | undefined>(undefined);
   const flipBar = () => {
     const next = !barShown;
-    setBarShown(next);
+    const el = document.documentElement;
+    window.clearTimeout(barAnim.current);
     try { if (next) localStorage.setItem(BAR_KEY, "show"); else localStorage.removeItem(BAR_KEY); } catch { /* kept for this visit only */ }
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (next) {
+      setBarShown(true);
+      el.dataset.barMove = "in";
+      barAnim.current = window.setTimeout(() => { delete el.dataset.barMove; }, 420);
+    } else if (still) setBarShown(false);
+    else {
+      el.dataset.barMove = "out";
+      barAnim.current = window.setTimeout(() => { delete el.dataset.barMove; setBarShown(false); }, 220);
+    }
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -354,17 +367,10 @@ export default function Chambers() {
         </div>
       ) : view === "share" ? (
         <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.tabGrid} data-share data-solo={!cloudId || undefined}>
-          {/* Chairs on the left (who has it, and the code they join with); delegates and the conference on the right. */}
-          <div className={s.tabCol}>
-            <Share part="people" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
-            {cloudId && <Share part="code" c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />}
-          </div>
-          {cloudId && (
-            <div className={s.tabCol}>
-              <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage={manage} say={say} refresh={rm.refresh} />
-              <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />
-            </div>
-          )}
+          {/* The chairs' card and the delegates' card mirror each other side by side; the conference is one row under both. */}
+          <Share c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
+          {cloudId && <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage={manage} say={say} refresh={rm.refresh} />}
+          {cloudId && <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />}
         </div>
       ) : view === "room" && cloudId && rm.data ? (
         <div id="chv-panel-room" role="tabpanel" aria-labelledby="chv-tab-room" className={s.manage}>

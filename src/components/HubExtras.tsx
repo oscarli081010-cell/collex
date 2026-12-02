@@ -265,24 +265,22 @@ export function ConferenceLink({ cid, name, manage, say }: { cid: string; name: 
   const linked = Boolean(link?.conference_id);
   const same = conf === (link?.conference_id ?? "") && (!linked || link?.committee === name);
   return (
-    <section className={`panel ${h.card}`} aria-labelledby="cl-h">
-      <div className={h.head}><h2 id="cl-h" className={h.h2}>Conference</h2></div>
-      {linked && <p className={h.note}>Linked to <Link className="link" href={`/conferences/${link!.slug}`}>{link!.name}</Link>. Its secretariat sees this committee live.</p>}
-      {manage && (confs.length === 0 && !linked ? <p className={h.note}>You can link to a conference you help run. Ask its organisers to add you to the listing.</p> : (
-        <>
-          <div className="field">
-            <label htmlFor="cl-conf" className="sr-only">Conference</label>
-            <Select id="cl-conf" className="control" value={conf} onChange={(e) => setConf(e.target.value)}>
-              <option value="">Not linked</option>
-              {confs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              {linked && !confs.some((x) => x.id === link!.conference_id) && <option value={link!.conference_id!}>{link!.name}</option>}
-            </Select>
-          </div>
+    <section className={`panel ${h.card} ${h.confRow}`} aria-labelledby="cl-h">
+      <h2 id="cl-h" className={h.h2}>Conference</h2>
+      {manage && (confs.length > 0 || linked) ? (
+        <div className={h.confPick}>
+          <label htmlFor="cl-conf" className="sr-only">Conference</label>
+          <Select id="cl-conf" className="control" value={conf} onChange={(e) => setConf(e.target.value)}>
+            <option value="">Not linked</option>
+            {confs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            {linked && !confs.some((x) => x.id === link!.conference_id) && <option value={link!.conference_id!}>{link!.name}</option>}
+          </Select>
           {same
-            ? <span className="tip" data-tip={linked ? "Already linked to this conference" : "Choose a conference first"} data-tip-align="start" style={{ display: "flex" }}><button type="button" className="button block" disabled>Save the Link</button></span>
-            : <button type="button" className="button block" disabled={busy} onClick={() => void save(conf || null)}>{conf ? "Save the Link" : "Remove the Link"}</button>}
-        </>
-      ))}
+            ? <span className="tip" data-tip={linked ? "Already linked to this conference" : "Choose a conference first"} style={{ display: "grid" }}><button type="button" className="button" disabled>Save the Link</button></span>
+            : <button type="button" className="button" disabled={busy} onClick={() => void save(conf || null)}>{conf ? "Save the Link" : "Remove the Link"}</button>}
+        </div>
+      ) : !linked && <p className={h.note}>{manage ? "You can link to a conference you help run. Ask its organisers to add you to the listing." : "Not linked to a conference."}</p>}
+      {linked && <p className={h.note}>Linked to <Link className="link" href={`/conferences/${link!.slug}`}>{link!.name}</Link>. Its secretariat sees this committee live.</p>}
     </section>
   );
 }

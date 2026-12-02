@@ -383,9 +383,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         const callNext = c.style && next ? <button type="button" className="button" {...nKey(next.id)} onClick={() => act((x) => ch.callSpeaker(x, next.id, next.side))}>Call {name(next.id)}{nHint(next.id)}</button> : null;
         const statements = (cls: string) => stNext ? <button type="button" className={cls} onClick={() => act(ch.startStatements)}>Opening Statements</button> : null;
         if (callNext) return { p: callNext, m: <>{readyAll.map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
-        const idle = ch.floorIdle(c) ? <CaucusNote value={ch.caucusNote(c)} act={act} /> : null;
-        if (readyAll.length) return { b: idle, p: intro(readyAll[0], "button"), m: <>{readyAll.slice(1).map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
-        return { b: idle, p: statements("button") };
+        if (readyAll.length) return { p: intro(readyAll[0], "button"), m: <>{readyAll.slice(1).map((d) => intro(d, "button secondary"))}{statements("button secondary sm")}</> };
+        return { p: statements("button") };
       }
       case "proposer": return { p: <button type="button" className="button" {...nKey(c.roles.proposer)} onClick={() => act(ch.callProposer)}>Call {name(c.roles.proposer)} to Propose{nHint(c.roles.proposer)}</button> };
       case "seconder": return { p: <button type="button" className="button" {...nKey(c.roles.seconder)} onClick={() => act(ch.callSeconder)}>Call {name(c.roles.seconder)} {t ? `as ${ch.roleName(c, "seconder")}` : "to Second"}{nHint(c.roles.seconder)}</button> };
@@ -431,7 +430,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
               onPick={(id) => act((x) => ch.entertain(x, id))} />
           : null;
         return {
-          b: next ? timeField : ch.floorIdle(c) ? <CaucusNote value={ch.caucusNote(c)} act={act} /> : null,
+          b: next ? timeField : null,
           p: first ? btn(first, "button") : close("button"),
           m: <>
             {order.filter((o) => o !== first).map((o) => <Fragment key={o}>{btn(o, "button secondary")}{o === "entertain" && anyAmend}</Fragment>)}

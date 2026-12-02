@@ -306,6 +306,12 @@ select.control {
 /* The committee console puts the site bar away, for room (a button in its header brings it back). */
 html[data-bar="off"] { --topbar-h: 0px; }
 html[data-bar="off"] .topbar { display: none; }
+/* The console's Collex bar: it drops in from above when shown, and lifts away before it is hidden. */
+html[data-bar-move="in"] .topbar { animation: barIn 380ms var(--ease-smooth-out) both; }
+html[data-bar-move="out"] .topbar { animation: barOut 220ms var(--ease-smooth-in, ease-in) both; }
+@keyframes barIn { from { margin-top: calc(-1 * var(--topbar-h)); opacity: 0; } to { margin-top: 0; opacity: 1; } }
+@keyframes barOut { from { margin-top: 0; opacity: 1; } to { margin-top: calc(-1 * var(--topbar-h)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-bar-move] .topbar { animation: none; } }
 html[data-console="on"] .siteFooter { display: none; }
 .topbarInner { display: flex; align-items: center; gap: 40px; height: 72px; }
 .wordmark { display: inline-flex; align-items: center; color: var(--on-bar, var(--ink)); --accent: var(--on-bar, #213a73); line-height: 1; border-radius: 6px; }

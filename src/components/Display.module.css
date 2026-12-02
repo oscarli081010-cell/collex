@@ -100,16 +100,17 @@
 /* The quiet line above the name: the role, the side, the motion. A side is a dot and a colour as well as a word. */
 .kickBox { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
 .kicker { display: flex; align-items: center; gap: 0.5em; font-size: clamp(18px, calc(var(--u) * 3), 150px); font-weight: 600; line-height: 1.25; color: var(--title); overflow-wrap: anywhere; }
-/* Who it is from or for, quieter, under the line above. */
-.kickBy { font-size: clamp(16px, calc(var(--u) * 2.5), 130px); font-weight: 400; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
 .kicker[data-side="for"] { color: var(--ok); }
 .kicker[data-side="against"] { color: var(--danger); }
+/* The serif headings read in black; only the verdict in "This amendment passes" or "fails" takes green or red. */
+.verdict[data-pass="true"] { color: var(--ok); }
+.verdict[data-pass="false"] { color: var(--danger); }
 
 /* Who has the floor: the site's .display serif (as on the console and devices), sized for the room, with the flag at
    three-quarters of the name's height. */
 /* The extra specificity (.stage) beats the site's own .display size, which otherwise wins a tie inside the display. */
 .stage .name, .stage .heading {
-  font-family: var(--serif); font-weight: 400; letter-spacing: var(--tracking-tight); line-height: 1.02; color: var(--title);
+  font-family: var(--serif); font-weight: 400; letter-spacing: var(--tracking-tight); line-height: 1.02; color: var(--ink);
   font-size: clamp(32px, calc(var(--u) * 10 * var(--k, 1)), 1100px); overflow-wrap: anywhere; text-wrap: balance; min-width: 0;
 }
 /* Who has the floor is the biggest thing in the room: a short name like "China" is a fifth of the screen's width high.
@@ -219,7 +220,7 @@
 .roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 3); margin: calc(var(--u) * 1) 0 0; }
 .role { display: flex; flex-direction: column; gap: 0.4em; padding-top: calc(var(--u) * 1.2); border-top: 1px solid var(--line-strong); min-width: 0; }
 .role dt { font-size: clamp(14px, calc(var(--u) * 2.6), 120px); font-weight: 500; color: var(--muted); }
-.role dd { margin: 0; color: var(--title); font-family: var(--serif); font-size: clamp(20px, calc(var(--u) * 6.2 * var(--k, 1)), 700px); font-weight: 400; line-height: 1.05; letter-spacing: var(--tracking-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.role dd { margin: 0; color: var(--ink); font-family: var(--serif); font-size: clamp(20px, calc(var(--u) * 6.2 * var(--k, 1)), 700px); font-weight: 400; line-height: 1.05; letter-spacing: var(--tracking-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .role dd :global(.flag) { width: auto; height: 0.72em; margin-right: 0.3em; vertical-align: 0.02em; }
 .role dd[data-empty="true"] { color: var(--faint); }
 

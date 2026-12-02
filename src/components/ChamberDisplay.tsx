@@ -192,15 +192,18 @@ const Track = ({ k }: { k: Clock }) => (
 
 /** One composition. A quiet line above (`kicker`: the role, the side, the motion), then either a state's name (with its
  *  flag, beside its clock) or a heading in the serif, then lines in plain words, then whatever there is to look at. */
+/** "This amendment passes": the last word in green, or red for "fails" and "does not pass". */
+function verdictWord(h: string): React.ReactNode {
+  const m = /^(.*\s)(passes|fails|does not pass)([.!]?)$/i.exec(h);
+  return m ? <>{m[1]}<span className={d.verdict} data-pass={/^passes$/i.test(m[2])}>{m[2]}</span>{m[3]}</> : h;
+}
+
 function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note, clock, dominant, ink, children }: {
   kicker?: (string | false | null | undefined)[]; side?: ch.Side; name?: string; heading?: string; k?: number; quote?: string; quoteLabel?: string;
   lines?: (React.ReactNode | false | null | undefined)[]; note?: string; clock?: Clock | null; dominant?: boolean; ink?: boolean; children?: React.ReactNode;
 }) {
-  // The kicker reads in two lines: what this is in navy, then who it is from or for in grey beneath it.
-  const parts = (kicker ?? []).filter((x): x is string => !!x);
-  const whose = (x: string) => /^(from|for|to) /.test(x);
-  const text = parts.filter((x) => !whose(x)).join(" · ");
-  const by = parts.filter(whose).join(" · ");
+  // The kicker is one navy line, its parts set off by dots: "Amend · Operative clause 1 · From Colombia".
+  const text = (kicker ?? []).filter((x): x is string => !!x).map((x, i) => (i ? cap(x) : x)).join(" · ");
   const rows = (lines ?? []).filter(Boolean);
   const big = name ?? heading;
   // A clock past five characters (a long overtime, +12:30) takes more of the row, so the name beside it steps down too.
@@ -209,18 +212,13 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
   const floorK = hk;
   return (
     <>
-      {(text || by) && (
-        <div className={d.kickBox}>
-          {text && <p className={d.kicker} data-side={side}>{text}</p>}
-          {by && <p className={d.kickBy}>{by.charAt(0).toUpperCase() + by.slice(1)}</p>}
-        </div>
-      )}
+      {text && <div className={d.kickBox}><p className={d.kicker} data-side={side}>{text}</p></div>}
       {clock && !dominant ? (
         <div className={d.floor}>
-          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} data-ink={ink || undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
+          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} data-ink={ink || undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{name ? big : verdictWord(big)}</h1>}
           <ClockFace k={clock} />
         </div>
-      ) : big && <h1 className={`display ${name ? d.name : d.heading}`} data-ink={ink || undefined} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{big}</h1>}
+      ) : big && <h1 className={`display ${name ? d.name : d.heading}`} data-ink={ink || undefined} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{name ? big : verdictWord(big)}</h1>}
       {quote && (
         <figure className={d.quote}>
           {quoteLabel && <figcaption>{quoteLabel}</figcaption>}
@@ -407,7 +405,6 @@ export default function ChamberDisplay() {
   let headlined: string | null = null; // the next speaker, when the stage itself already names them: the strip below starts after them
   let mid: React.ReactNode;
   // The chair's message for the room while the floor is empty, as in a caucus.
-  const idleNote = c && ch.floorIdle(c) ? ch.caucusNote(c).trim() || undefined : undefined;
   if (!c) {
     mid = status === "signin" ? (
       <Screen heading="Log in to see this committee"><div className={d.act}><Link href="/login" className="button lg">Log In</Link></div></Screen>
@@ -477,8 +474,8 @@ export default function ChamberDisplay() {
     mid = <Screen heading="Opening statements" />;
   } else if (c.step === "general") {
     mid = c.result?.kind === "motion" ? motionResult(c.result)
-      : c.style ? (() => { const up = ch.nextCandidate(c); if (up) headlined = up.id; return <Screen heading={"General speakers’ list"} lines={[up ? `Next: ${name(up.id)}` : !idleNote && "The floor is open"]} note={idleNote} />; })()
-      : <Screen heading="The chair is choosing a resolution" note={idleNote} />;
+      : c.style ? (() => { const up = ch.nextCandidate(c); if (up) headlined = up.id; return <Screen heading={"General speakers’ list"} lines={[up ? `Next: ${name(up.id)}` : "The floor is open"]} />; })()
+      : <Screen heading="The chair is choosing a resolution" />;
   } else if (c.step === "caucus" && c.tr && k?.kind === "mod") {
     mid = <Screen kicker={["Moderated caucus"]} heading={k.topic} clock={kClock} dominant />;
   } else if (c.step === "caucus") {
@@ -558,13 +555,13 @@ export default function ChamberDisplay() {
     mid = who
       ? <Screen kicker={[role, c.step === "opposer" ? SIDE.against : SIDE.for]} side={c.step === "opposer" ? "against" : "for"} name={name(who)} />
       : c.tr
-        ? (c.result?.kind === "motion" ? motionResult(c.result) : <Screen heading={`${resNoun} debate`} lines={[doc?.title]} note={idleNote} />)
+        ? (c.result?.kind === "motion" ? motionResult(c.result) : <Screen heading={`${resNoun} debate`} lines={[doc?.title]} />)
         : (() => { // Evatt: the speakers' list on the resolution comes first; amendments only when no one is listed
           const up = ch.nextCandidate(c);
           if (up) headlined = up.id;
           if (up) return <Screen kicker={["Next to speak", SIDE[up.side]]} side={up.side} name={name(up.id)} />;
-          if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" note={idleNote} />;
-          return <Screen heading={"Speakers’ list"} note={idleNote} />;
+          if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" />;
+          return <Screen heading={"Speakers’ list"} />;
         })();
   }
 

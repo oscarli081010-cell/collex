@@ -106,6 +106,7 @@ export function Duration({ id, label, value, onChange, min, max, optional, prese
   return (
     <div className="field" role="group" aria-labelledby={`${id}-l`}>
       <span id={`${id}-l`}>{label}</span>
+      <div className={presets ? s.durRow : undefined} style={presets ? undefined : { display: "contents" }}>
       <div className={s.dur}>
         <input id={`${id}-m`} className="control" inputMode="numeric" value={m} aria-label={`${label}, minutes`} aria-invalid={bad} placeholder="0"
           onChange={(e) => { setM(e.target.value); report(e.target.value, sec); }} />
@@ -123,6 +124,7 @@ export function Duration({ id, label, value, onChange, min, max, optional, prese
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

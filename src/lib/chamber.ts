@@ -1719,10 +1719,9 @@ export const CAUCUS_NOTE_MAX = 200;
 /** The floor with no one to call: no speech, reply, vote or result on it, and no one on the speakers' list. The chair can
  *  put a message up for the room here too, as in a caucus. */
 export const floorIdle = (c: Chamber) => (c.step === "floor" || c.step === "general") && !c.speech && !c.reply && !c.poll && !c.result && !c.explain && !nextCandidate(c);
-export const takesCaucusNote = (c: Chamber) => (c.step === "caucus" && (c.tr ? c.tr.cauc?.kind === "unmod" || c.tr.cauc?.kind === "final" : true)) || floorIdle(c);
+export const takesCaucusNote = (c: Chamber) => c.step === "caucus" && (c.tr ? c.tr.cauc?.kind === "unmod" || c.tr.cauc?.kind === "final" : true);
 /** The message for the room on the caucus under way or the idle floor, if there is one. */
-export const caucusNote = (c: Chamber): string => (c.step === "caucus" && c.tr ? (typeof c.tr.cauc?.note === "string" ? c.tr.cauc.note : "")
-  : (c.step === "caucus" || floorIdle(c)) && typeof c.cnote === "string" ? c.cnote : "");
+export const caucusNote = (c: Chamber): string => (c.step !== "caucus" ? "" : c.tr ? (typeof c.tr.cauc?.note === "string" ? c.tr.cauc.note : "") : typeof c.cnote === "string" ? c.cnote : "");
 export function setCaucusNote(c: Chamber, text: string): Chamber {
   if (!takesCaucusNote(c)) return c;
   const note = text.slice(0, CAUCUS_NOTE_MAX);
