@@ -19,6 +19,7 @@ import { useToast } from "./useToast";
 import auth from "@/app/auth.module.css";
 import s from "@/app/admin.module.css";
 import act from "./Activity.module.css";
+import h from "./Hub.module.css";
 import Select from "./Select";
 import { AdminClaims } from "./HubExtras";
 import AdminChambers, { type AdminChamber } from "./AdminChambers";
@@ -30,9 +31,9 @@ type Row = {
   id: string; slug: string; status: string; name: string; host: string; start_date: string | null; end_date: string | null;
   venue: string; level: string | null; contact: string; fee: string; overview: string; submitter_role: string;
   delegation_url: string | null; chair_url: string | null; interest_url?: string | null; committees: { name: string; topic: string }[]; cover_path?: string | null; thumb_path?: string | null; thumb_x?: number | null; thumb_y?: number | null; cover_x?: number | null; cover_y?: number | null;
-  review_note: string; created_at: string; verified: boolean;
+  review_note: string; created_at: string; verified: boolean; submitted_by?: string | null;
 };
-type User = { id: string; email: string; full_name: string; school: string; role: string; is_admin: boolean; created_at: string };
+type User = { id: string; email: string; full_name: string; school: string; role: string; is_admin: boolean; created_at: string; avatar_url?: string | null };
 type Report = {
   id: number; conference_id: string; reason: string; note: string; reply_to: string; status: string; created_at: string; resolved_at: string | null;
   conferences: { name: string; slug: string } | null;
@@ -96,7 +97,7 @@ export default function Admin() {
     if (!supabase) return;
     const [c, u, l, rp, ch, er] = await Promise.all([
       supabase.rpc("admin_conferences").order("created_at", { ascending: false }),
-      supabase.from("profiles").select("id, email, full_name, school, role, is_admin, created_at").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id, email, full_name, school, role, is_admin, created_at, avatar_url").order("created_at", { ascending: false }),
       supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(200),
       supabase.from("reports").select("id, conference_id, reason, note, reply_to, status, created_at, resolved_at, conferences(name, slug)").order("created_at", { ascending: false }).limit(200),
       supabase.rpc("admin_chambers"),
@@ -307,7 +308,7 @@ export default function Admin() {
             <Empty title={<>Nothing to <em>review</em> yet</>} />
           ) : (
             <div className={`t-stagger ${s.stack}`}>
-              {pending.map((r, i) => <ReviewCard key={r.id} r={r} i={i} picked={sel.includes(r.id)} onPick={() => toggle(r.id)} onApprove={(verified) => setStatus(r, "published", "", verified)} onReject={(note) => setStatus(r, "rejected", note)} />)}
+              {pending.map((r, i) => <ReviewCard key={r.id} r={r} i={i} by={users?.find((u) => u.id === r.submitted_by) ?? null} picked={sel.includes(r.id)} onPick={() => toggle(r.id)} onApprove={(verified) => setStatus(r, "published", "", verified)} onReject={(note) => setStatus(r, "rejected", note)} />)}
             </div>
           ))}
 
@@ -535,44 +536,71 @@ function Empty({ title, children }: { title: React.ReactNode; children?: React.R
   );
 }
 
-function ReviewCard({ r, i, picked, onPick, onApprove, onReject }: { r: Row; i: number; picked: boolean; onPick: () => void; onApprove: (verified: boolean) => void; onReject: (note: string) => void }) {
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+
+/* A listing waiting for review, laid out like the cards on Your conferences: its picture on the left (with the box that
+   picks it for the bulk actions), what was sent and who sent it in the middle, and the decision down the right. The
+   Verified badge is a switch of its own, so it never reads as the card's select box. */
+function ReviewCard({ r, i, by, picked, onPick, onApprove, onReject }: { r: Row; i: number; by: User | null; picked: boolean; onPick: () => void; onApprove: (verified: boolean) => void; onReject: (note: string) => void }) {
   const [rejecting, setRejecting] = useState(false);
   const [verified, setVerified] = useState(false);
   const [note, setNote] = useState("");
-  const facts: [string, string | null][] = [
-    ["Dates", dates(r)], ["Venue", r.venue], ["Level", r.level], ["Fee", r.fee], ["Contact", r.contact],
-    ["Submitted by", r.submitter_role], ["Received", when(r.created_at)],
-  ];
+  const facts: [string, string | null][] = [["Dates", dates(r)], ["Venue", r.venue], ["Level", r.level], ["Fee", r.fee], ["Contact", r.contact]];
+  const pic = r.thumb_path ?? r.cover_path;
+  const at = r.thumb_path ? coverPosition(r.thumb_x, r.thumb_y) : coverPosition(r.cover_x, r.cover_y);
+  const sender = by?.full_name || by?.email || "";
   return (
     <article className={`panel ${s.review}`} data-picked={picked || undefined} style={{ "--i": i } as React.CSSProperties}>
-      <div className={s.reviewHead}>
-        <div className={s.reviewWho}>
-          <label className={s.pick}><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked} onChange={onPick} /></label>
-          <div>
-            <h2 className={s.reviewTitle}>{r.name}</h2>
-            <p className="muted">{r.host}</p>
+      <div className={s.reviewPic}>
+        <span className={auth.listingThumb} aria-hidden="true">
+          {pic ? <Photo src={coverUrl(pic)!} alt="" width={760} height={570} sizes="(max-width: 860px) 100vw, 300px" style={at ? { objectPosition: at } : undefined} /> : <span className="serif">{initials(r.name)}</span>}
+        </span>
+        <label className={s.reviewPick}><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked} onChange={onPick} /></label>
+      </div>
+      <div className={s.reviewMain}>
+        <span className={auth.listingMeta}>
+          <span className={auth.status} data-status="pending">In Review</span>
+          <span>Received {when(r.created_at)}</span>
+        </span>
+        <h2 className={s.reviewTitle}>{r.name}</h2>
+        {r.host && <p className={s.reviewHost}>{r.host}</p>}
+        <dl className={auth.listingFacts}>
+          {facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          {webUrl(r.delegation_url) && <div><dt>Registration</dt><dd><a className="link" href={webUrl(r.delegation_url)!} target="_blank" rel="noreferrer">Open link</a></dd></div>}
+          {webUrl(r.chair_url) && <div><dt>Chair applications</dt><dd><a className="link" href={webUrl(r.chair_url)!} target="_blank" rel="noreferrer">Open link</a></dd></div>}
+          {webUrl(r.interest_url) && <div><dt>Interest form</dt><dd><a className="link" href={webUrl(r.interest_url)!} target="_blank" rel="noreferrer">Open link</a></dd></div>}
+        </dl>
+        {(by || r.submitter_role) && (
+          <div className={s.sender}>
+            <span className={s.senderPic} aria-hidden="true">
+              {by?.avatar_url ? <img src={by.avatar_url} alt="" width={40} height={40} /> : initials(sender || r.submitter_role)}
+            </span>
+            <span className={s.senderText}>
+              <strong>{sender || "Sent by"}</strong>
+              <small>{[r.submitter_role, by?.school, by?.email].filter(Boolean).join(" \u00B7 ")}</small>
+            </span>
           </div>
-        </div>
-        <div className={s.actions}>
-          <button className="button secondary" onClick={() => setRejecting(!rejecting)} aria-expanded={rejecting}>Reject</button>
-          <button className="button" onClick={() => onApprove(verified)}>Approve and Publish</button>
+        )}
+      </div>
+      <div className={s.reviewSide}>
+        <button type="button" className="button" onClick={() => onApprove(verified)}>{ICONS.publish}Approve and Publish</button>
+        <button type="button" className="button secondary" onClick={() => setRejecting(!rejecting)} aria-expanded={rejecting}>{ICONS.close}Reject</button>
+        <div className={s.verify} data-on={verified || undefined}>
+          <span className={s.verifyIcon} aria-hidden="true">{ICONS.verify}</span>
+          <span id={`verify-${r.id}`} className={s.verifyText}>Verified Badge</span>
+          <span className="tip" data-tip="Turn on when the conference's own secretariat sent it" data-tip-align="end">
+            <button type="button" role="switch" aria-checked={verified} aria-labelledby={`verify-${r.id}`} className={h.switch} onClick={() => setVerified((v) => !v)} />
+          </span>
         </div>
       </div>
-      {r.cover_path && <Photo src={coverUrl(r.cover_path)!} alt={`Cover photo sent with ${r.name}`} className={s.reviewCover} width={1600} height={500} sizes="(max-width: 720px) 100vw, 720px" style={{ height: "auto", objectPosition: coverPosition(r.cover_x, r.cover_y) ?? undefined }} />}
-      {r.thumb_path && <Photo src={coverUrl(r.thumb_path)!} alt={`Photo in the lists sent with ${r.name}`} className={s.reviewCover} width={240} height={240} sizes="120px" style={{ width: 120, height: "auto", aspectRatio: "1", objectPosition: coverPosition(r.thumb_x, r.thumb_y) ?? undefined }} />}
-      <dl className={s.facts}>
-        {facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-        {webUrl(r.delegation_url) && <div><dt>Registration</dt><dd><a className="link" href={webUrl(r.delegation_url)!} target="_blank" rel="noreferrer">Open link</a></dd></div>}
-        {webUrl(r.chair_url) && <div><dt>Chair applications</dt><dd><a className="link" href={webUrl(r.chair_url)!} target="_blank" rel="noreferrer">Open link</a></dd></div>}
-        {webUrl(r.interest_url) && <div><dt>Interest form</dt><dd><a className="link" href={webUrl(r.interest_url)!} target="_blank" rel="noreferrer">Open link</a></dd></div>}
-      </dl>
-      <label className="check" style={{ marginTop: 16 }}>
-        <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} />
-        <span>Sent by the conference&rsquo;s own secretariat. Show the Verified badge.</span>
-      </label>
-      {r.overview && <p className={s.overview}>{r.overview}</p>}
-      {r.committees?.length > 0 && <p className="muted">Committees: {r.committees.map((c) => c.name).join(", ")}</p>}
-      <div className={s.rejectWrap} data-open={rejecting}>
+      {(r.overview || r.committees?.length > 0 || r.cover_path) && (
+        <div className={s.reviewMore}>
+          {r.overview && <p className={s.overview}>{r.overview}</p>}
+          {r.committees?.length > 0 && <p className="muted">Committees: {r.committees.map((c) => c.name).join(", ")}</p>}
+          {r.cover_path && r.thumb_path && <Photo src={coverUrl(r.cover_path)!} alt={`Cover photo sent with ${r.name}`} className={s.reviewCover} width={1600} height={500} sizes="(max-width: 720px) 100vw, 720px" style={{ height: "auto", objectPosition: coverPosition(r.cover_x, r.cover_y) ?? undefined }} />}
+        </div>
+      )}
+      <div className={`${s.rejectWrap} ${s.reviewMore}`} data-open={rejecting}>
         <div>
           <form className={s.reject} onSubmit={(e) => { e.preventDefault(); onReject(note.trim()); }}>
             <input className="control" placeholder="Reason (shown to the person who listed it)" value={note} onChange={(e) => setNote(e.target.value)} tabIndex={rejecting ? 0 : -1} />
