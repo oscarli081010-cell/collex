@@ -233,7 +233,7 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
               <input id="cs-name" className="control" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required list={proc !== "evatt" ? "cs-committees" : undefined} />
               {proc !== "evatt" && <datalist id="cs-committees">{["Security Council", "SPECPOL", "DISEC", "SOCHUM"].map((n) => <option key={n} value={n} />)}</datalist>}
             </div>
-            <Duration key={proc} id="cs-sp" label={proc !== "evatt" ? "Time per speaker" : "Speaking time"} value={proc !== "evatt" ? 60 : 120} min={5} max={3600} onChange={(v, good) => { setSpeak(v); setSpeakOk(good); }} />
+            <Duration key={proc} id="cs-sp" label={proc !== "evatt" ? "Time per Speaker" : "Speaking Time"} value={proc !== "evatt" ? 60 : 120} min={5} max={3600} onChange={(v, good) => { setSpeak(v); setSpeakOk(good); }} />
           </div>
           <div className="field">
             <label htmlFor="cs-res">{proc !== "evatt" ? "Topic" : "Resolution"}</label>

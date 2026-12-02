@@ -141,7 +141,7 @@
 .panelBody { display: flex; flex-direction: column; gap: 14px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .dur { display: flex; align-items: center; gap: 8px; }
-.dur :global(.control) { width: 72px; text-align: center; padding-inline: 8px; }
+.dur :global(.control) { flex: 1 1 0; min-width: 0; text-align: center; padding-inline: 8px; }
 .dur span { font-size: 13px; color: var(--muted); margin-right: 6px; }
 
 .counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -844,7 +844,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 /* The committee's own bar, in the Collex navy right across the window: its name, the views, and the way out. It stays at
    the top as the page scrolls (under the site bar, when the chair has that showing). */
 .deskBar { position: sticky; top: var(--topbar-h); z-index: 20; display: flex; align-items: center; gap: 10px 28px; min-height: var(--deskbar-h);
-  background: var(--bar); color: #fff; box-shadow: 0 0 0 100vmax var(--bar); clip-path: inset(0 -100vmax);
+  background: var(--bar); color: #fff;
+  /* Full width without clipping: the colour runs out sideways only, so the captions under the icons aren't cut off. */
+  border-image: conic-gradient(var(--bar) 0 0) fill 0 / / 0 100vmax;
   --on-bar: #ffffff; --on-bar-muted: rgba(255, 255, 255, 0.72); --on-bar-soft: rgba(255, 255, 255, 0.14); --on-bar-line: rgba(255, 255, 255, 0.26); }
 .deskBar :focus-visible { outline-color: #fff; }
 .deskId { display: flex; align-items: center; gap: 14px; flex: 1 1 0; min-width: 0; }

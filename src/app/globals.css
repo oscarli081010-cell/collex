@@ -241,6 +241,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transition: border-color var(--duration-quick) var(--ease-smooth-out), box-shadow var(--duration-quick) var(--ease-smooth-out);
 }
 .control:hover { border-color: var(--faint); }
+/* A value picked from a suggestion list keeps the field's own look, not the browser's blue autofill tint. */
+.control:autofill, .control:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--panel) inset; box-shadow: 0 0 0 100px var(--panel) inset; -webkit-text-fill-color: var(--ink); caret-color: var(--ink); }
+.control:autofill:focus, .control:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 100px var(--panel) inset, 0 0 0 3px var(--accent-soft); box-shadow: 0 0 0 100px var(--panel) inset, 0 0 0 3px var(--accent-soft); }
 /* What you type is solid; the hint that sits there before you type is the grey one. */
 .control::placeholder, input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 .control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

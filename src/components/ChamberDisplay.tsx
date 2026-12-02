@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import * as ch from "@/lib/chamber";
@@ -71,10 +71,27 @@ function usePage(n: number, first: number) {
 const Pages = ({ at, pages }: { at: number; pages: number }) => (pages > 1 ? <p className={d.pages} aria-live="polite">Page {at + 1} of {pages}</p> : null);
 /** A state's name on a tile: its flag, then the short form of the name where there is one (the full name on hover), on
  *  one line. A longer name steps down in size to stay on that line. */
-const fitTile = (text: string) => Math.max(0.5, Math.min(1, 8.2 / text.length));
-const Seat = ({ name }: { name: string }) => {
+// A name keeps full size while it fits beside its tag (For, Against, P&V…); a longer one shrinks just enough to fit,
+// measured in the tile itself, down to half size, past which it is cut short.
+const Seat = ({ name, tag }: { name: string; tag?: string }) => {
   const short = ch.shortName(name);
-  return <>{flagCode(name) ? <Flag name={name} size={64} /> : <i className={d.noFlag} />}<span className={d.tileName} title={name} style={{ "--k": fitTile(short) } as React.CSSProperties}>{short}</span></>;
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.setProperty("--k", "1");
+      // scrollWidth rounds down, so a name that only just fits is given a little room.
+      const k = el.scrollWidth > el.clientWidth ? Math.max(0.5, (el.clientWidth / el.scrollWidth) * 0.97) : 1;
+      el.style.setProperty("--k", String(Math.floor(k * 100) / 100));
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(el.parentElement ?? el);
+    return () => ro.disconnect();
+  }, [short, tag]);
+  return <>{flagCode(name) ? <Flag name={name} size={64} /> : <i className={d.noFlag} />}<span ref={ref} className={d.tileName} title={name}>{short}</span></>;
 };
 /** How a state was marked, short enough for a tile: the tallies above spell the letters out. */
 const ATTEND_SHORT: Record<ch.Attend, string> = { voting: "P&V", present: "P", absent: "A" };
@@ -85,7 +102,7 @@ function RollBoard({ c, tag }: { c: ch.Chamber; tag: (id: string) => React.React
   return (
     <div className={d.boardWrap}>
       <div className={d.board}>
-        {c.delegates.slice(at * PER, (at + 1) * PER).map((x) => <div key={x.id} className={d.tile} data-a={c.roll[x.id]}><Seat name={x.name} />{tag(x.id) ?? (c.roll[x.id] && <em title={ch.ATTEND_LABEL[c.roll[x.id]]}>{ATTEND_SHORT[c.roll[x.id]]}</em>)}</div>)}
+        {c.delegates.slice(at * PER, (at + 1) * PER).map((x) => <div key={x.id} className={d.tile} data-a={c.roll[x.id]}><Seat name={x.name} tag={tag(x.id) ? "Observer" : c.roll[x.id] && ATTEND_SHORT[c.roll[x.id]]} />{tag(x.id) ?? (c.roll[x.id] && <em title={ch.ATTEND_LABEL[c.roll[x.id]]}>{ATTEND_SHORT[c.roll[x.id]]}</em>)}</div>)}
       </div>
       <Pages at={at} pages={pages} />
     </div>
@@ -101,7 +118,7 @@ function VoteBoard({ c, tag }: { c: ch.Chamber; tag: (id: string) => React.React
       <div className={d.board}>
         {here.slice(at * PER, (at + 1) * PER).map((x) => {
           const b = c.ballots[x.id];
-          return <div key={x.id} className={d.tile} data-b={b}><Seat name={x.name} />{tag(x.id) ?? (b && <em>{BALLOT_WORD[b]}</em>)}</div>;
+          return <div key={x.id} className={d.tile} data-b={b}><Seat name={x.name} tag={tag(x.id) ? "Observer" : b ? BALLOT_WORD[b] : undefined} />{tag(x.id) ?? (b && <em>{BALLOT_WORD[b]}</em>)}</div>;
         })}
       </div>
       <Pages at={at} pages={pages} />
