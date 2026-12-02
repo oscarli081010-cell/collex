@@ -88,9 +88,22 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
   const amends = [...(live ? [live] : []), ...waiting];
   const n = ch.rollCount(c);
   const name = (id: string) => ch.nameOf(c, id);
+  const jumps: [string, string][] = [
+    ["ch-stage", "Stage"],
+    ...(show.list ? [["sec-list", "Speakers\u2019 List"] as [string, string]] : []),
+    ...(show.amend ? [["sec-amend", "Amendments"] as [string, string]] : []),
+    ...(show.motions ? [["sec-motions", "Motions"] as [string, string]] : []),
+    ...(show.docs ? [["sec-docs", "Resolutions"] as [string, string]] : []),
+  ];
 
   return (
     <aside className={s.sideRail} aria-label="Quick tools">
+      {/* The column stays in view as the page scrolls, so these reach any part of the page from any other. */}
+      {jumps.length > 1 && (
+        <nav className={s.jump} aria-label="Jump to">
+          {jumps.map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); go(id); }}>{label}</a>)}
+        </nav>
+      )}
       {on.includes("add") && (
         <section className={`panel ${s.widget}`} aria-labelledby="w-add">
           <h2 id="w-add" className={s.wTitle}>{show.list ? `Add to ${listHeading(c)}` : "Add to Speakers\u2019 List"}</h2>
@@ -145,15 +158,17 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
         </section>
       )}
       <div className={s.wEdit}>
-        <button type="button" className="button secondary block" aria-expanded={edit} aria-controls="w-pick" onClick={() => setEdit((v) => !v)}>{edit ? "Done" : "Customise"}</button>
         {edit && (
-          <fieldset id="w-pick" className={s.wPick}>
-            <legend className="sr-only">Show in this column</legend>
-            {WIDGETS.map((w) => (
-              <label key={w.id}><input type="checkbox" checked={on.includes(w.id)} onChange={() => toggle(w.id)} /> {w.label}</label>
-            ))}
-          </fieldset>
+          <div id="w-pick" role="group" aria-labelledby="w-pick-h" className={`panel ${s.widget} ${s.wPick}`}>
+            <h2 id="w-pick-h" className={s.wTitle}>Show in This Column</h2>
+            <div className={s.wPickRows}>
+              {WIDGETS.map((w) => (
+                <label key={w.id}><span>{w.label}</span><input type="checkbox" checked={on.includes(w.id)} onChange={() => toggle(w.id)} /></label>
+              ))}
+            </div>
+          </div>
         )}
+        <button type="button" className="button secondary block" aria-expanded={edit} aria-controls="w-pick" onClick={() => setEdit((v) => !v)}>{edit ? "Done" : "Customise"}</button>
       </div>
     </aside>
   );

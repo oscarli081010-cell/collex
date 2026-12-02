@@ -564,7 +564,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         more={<>
           {slots.m}
           {/* A right of reply can be given at any point, so it sits with the chair's other moves; its form opens under the stage. */}
-          {!rp && <Why why={replyWhy}><button type="button" className={sm} disabled={!!replyWhy} aria-expanded={replyOpen && !replyWhy} onClick={() => setReplyOpen((v) => !v)}>Right of Reply</button></Why>}
+          {!rp && <Why why={replyWhy}><button type="button" className={sm} disabled={!!replyWhy} aria-expanded={replyOpen && !replyWhy} aria-keyshortcuts="R" data-key="r" onClick={() => setReplyOpen((v) => !v)}>Right of Reply<Kbd k="R" /></button></Why>}
         </>}
         foot={<>
           <div className={s.track} aria-hidden="true" data-off={!showClock || undefined}><i style={{ width: `${showClock ? pct : 0}%` }} /></div>

@@ -54,10 +54,13 @@ export function RollPanel({ c, act }: { c: Chamber; act: Act }) {
 /* The keys a chair can use on the console. None of them work while typing in a box. */
 export function Shortcuts() {
   const rows: [string, string][] = [
+    ["Enter", "Press the navy button on the stage, whatever the next move is"],
+    ["1 to 9", "Press the stage\u2019s other buttons, as numbered on them"],
     ["Space", "Start or pause the timer (the reply\u2019s own, during a right of reply)"],
     ["N", "Call the next speaker (or the proposer, co-sponsor or opposer at their turn)"],
     ["E", "End the speech"],
     ["Y", "Yield to the chair"],
+    ["R", "Give a right of reply"],
     ["Ctrl or \u2318 Z", "Back one step (only your own)"],
   ];
   // Whether the keys show beside the stage's buttons, in this browser. The console reads the same setting when it opens.

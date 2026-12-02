@@ -39,7 +39,7 @@ import { DevicesCard, Inbox, RoomSettings } from "./RoomChair";
 import { useOfflineReady } from "./Offline";
 import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
-import { MONITOR, LEFT, useNow, chime, BackCtx, KEYHINTS } from "./committees/shared";
+import { MONITOR, LEFT, BAR, useNow, chime, BackCtx, KEYHINTS } from "./committees/shared";
 import { Setup } from "./committees/setup";
 import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "./committees/opening";
 import { Floor } from "./committees/floor";
@@ -115,7 +115,7 @@ export default function Chambers() {
   const toggle = () => { if (c?.reply || c?.speech?.phase !== "after") act((x) => (ch.running(x.reply?.timer ?? x.timer) ? ch.pauseTimer(x, ch.now()) : ch.startTimer(x, ch.now())), false); };
   // Space starts or pauses the timer. N calls the next speaker (or the proposer, co-sponsor or opposer at their step),
   // and only when no one is speaking, so a stray key can't end a speech. E ends the speech, Y yields it to the chair,
-  // and Ctrl or Cmd with Z goes Back one step.
+  // and Ctrl or Cmd with Z goes Back one step. Enter, 1 to 9 and R are pressed through the buttons themselves (below).
   // While a right of reply is heard, N, E and Y do nothing: the speech underneath is out of sight, and a stray key mustn't end it.
   const callNext = () => {
     if (!c || c.reply || ch.callNextSpeaker(c) === c) return;
@@ -188,6 +188,14 @@ export default function Chambers() {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const k = e.key.toLowerCase();
       if (k === " ") { if (el?.closest("button, a, [role=tab]")) return; e.preventDefault(); keys.current.toggle(); }
+      else if (k === "enter" || /^[1-9]$/.test(k) || k === "r") {
+        // Enter presses the navy button and 1 to 9 the others on the stage, as their hints say; R opens a right of reply.
+        // Never while a button or link has the focus: Enter is that control's own.
+        if (k === "enter" && el?.closest("button, a, [role=tab], summary")) return;
+        const sel = k === "r" ? 'button[data-key="r"]' : `button[data-hk="${k === "enter" ? "Enter" : k}"]`;
+        const btn = [...document.querySelectorAll<HTMLButtonElement>(sel)].find((b) => !b.disabled && b.offsetParent);
+        if (btn) { e.preventDefault(); btn.click(); }
+      }
       else if (k === "n") keys.current.callNext();
       else if (k === "e") keys.current.endNow();
       else if (k === "y") keys.current.yieldNow();
@@ -294,9 +302,9 @@ export default function Chambers() {
         <DeskTabs tab={view} setTab={setView}
           tabs={[{ id: "manage", label: "Manage", badge: (devOn && (rm.data ? rm.data.asks.length + rm.data.seats.filter((x) => x.approved === false).length : 0)) || undefined }, ...(devOn ? [{ id: "room" as const, label: "Room" }] : []), { id: "analytics", label: "Analytics" }, { id: "share", label: "Share" }, { id: "settings", label: status === "offline" ? "Settings (offline)" : "Settings" }]} />
         <div className={s.deskActions}>
-          <Link className={s.deskBtn} href="/chambers?tab=yours">{LEFT}<span>Committees</span></Link>
-          <a className={s.deskBtn} href={display} target="_blank" rel="noopener">{MONITOR}<span>Open Display</span></a>
-          <button type="button" className={s.deskBtn} onClick={flipBar} aria-pressed={!!barShown}>{barShown ? "Hide Collex Bar" : "Collex Bar"}</button>
+          <span className="tip" data-tip="Committees"><Link className="button secondary iconbtn" href="/chambers?tab=yours" aria-label="Committees">{LEFT}</Link></span>
+          <span className="tip" data-tip="Open Display"><a className="button secondary iconbtn" href={display} target="_blank" rel="noopener" aria-label="Open Display">{MONITOR}</a></span>
+          <span className="tip" data-tip={barShown ? "Hide Collex Bar" : "Show Collex Bar"}><button type="button" className="button secondary iconbtn" onClick={flipBar} aria-pressed={!!barShown} aria-label="Collex Bar">{BAR}</button></span>
           <ConfirmIconButton label={cloudId && !owner ? "Leave this committee" : cloudId ? "Delete this committee" : "Close this committee"}
             confirm="Click again to confirm" icon={cloudId && !owner ? ICONS.leave : ICONS.trash} onConfirm={() => void remove()} />
         </div>

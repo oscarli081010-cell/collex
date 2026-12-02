@@ -89,7 +89,8 @@
 .targets { display: flex; flex-direction: column; gap: 8px; }
 
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.h2 { font-size: 17px; font-weight: 500; }
+/* Every card title in the console, the column beside the stage included, at one size and weight. */
+.h2, .wTitle { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.3; color: var(--ink); }
 /* One list under the other: the panel is only half the page wide, and a name needs room beside its four buttons. */
 .queue { display: flex; flex-direction: column; gap: 6px; }
 .queue li { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); min-height: 46px; }
@@ -800,7 +801,7 @@ details > summary.head::-webkit-details-marker { display: none; }
   .floorNotes > .noteBox { flex: 1 1 auto; }
   .floorNotes > .noteBox > textarea:global(.control) { flex: 1 1 auto; min-height: 140px; resize: none; }
 }
-.noteBox > label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.noteBox > label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 650; line-height: 1.3; color: var(--ink); }
 .noteSaved { color: var(--muted); font-weight: 400; }
 .noteBox > textarea:global(.control) { min-height: 84px; }
 .replyBox { display: flex; flex-direction: column; gap: 14px; }
@@ -846,13 +847,13 @@ details > summary.head::-webkit-details-marker { display: none; }
 .deskActions { display: flex; gap: 6px; align-items: center; flex: none; }
 /* A hairline between the views and the buttons that leave or change the committee. */
 .deskActions::before { content: ""; align-self: center; width: 1px; height: 24px; margin-right: 12px; background: var(--on-bar-line); }
-.deskBtn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border: 1px solid var(--on-bar-line); border-radius: 8px; background: transparent;
-  font: inherit; font-size: 13.5px; font-weight: 500; color: #fff; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color var(--duration-fast); }
-.deskBtn:hover { background: rgba(255, 255, 255, 0.08); }
-.deskBtn svg { width: 15px; height: 15px; flex: none; }
-.deskActions :global(.iconbtn) { width: 36px; height: 36px; border-radius: 8px; border-color: var(--on-bar-line); background: transparent; color: #fff; }
-.deskActions :global(.iconbtn) svg { width: 16px; height: 16px; }
-@media (pointer: coarse) { .deskTabs button { min-height: 48px; } .deskBtn, .deskActions :global(.iconbtn) { min-height: 44px; } }
+/* Round, icon-only, each named in a tooltip that opens downwards, off the top of the window. */
+.deskActions :global(.iconbtn) { width: 40px; height: 40px; border-color: var(--on-bar-line); background: transparent; color: #fff; }
+.deskActions :global(.iconbtn:not(.iconbtn-danger):hover) { background: rgba(255, 255, 255, 0.1); }
+.deskActions :global(.iconbtn[aria-pressed="true"]) { background: #fff; border-color: #fff; color: var(--bar); }
+.deskActions :global(.iconbtn) svg { width: 17px; height: 17px; }
+.deskActions :global(.tip)::after { bottom: auto; top: 100%; border-bottom: 0; border-top: 8px solid transparent; }
+@media (pointer: coarse) { .deskTabs button { min-height: 48px; } .deskActions :global(.iconbtn) { width: 44px; height: 44px; } }
 @media (max-width: 1240px) {
   .deskBar { flex-wrap: wrap; padding-block: 10px; }
   .deskId { flex-basis: 100%; }
@@ -869,22 +870,25 @@ details > summary.head::-webkit-details-marker { display: none; }
   .deskTabs button { height: 42px; padding: 0 10px; }
   .deskTabs button::after { left: 10px; right: 10px; }
   .deskActions::before { display: none; }
-  .deskActions { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-  .deskActions > .deskBtn { justify-content: center; }
-  .deskActions > .deskBtn:nth-child(3) { grid-column: 1 / 3; grid-row: 2; }
 }
-@media (prefers-reduced-motion: reduce) { .deskTabs button, .deskTabs button::after, .deskBtn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .deskTabs button, .deskTabs button::after { transition: none; } }
 
 /* The desk: the stage, then the lists, amendments, motions, resolutions and attendance one under the other; beside
    them a narrow column of the chair's own choosing that keeps to the window. A narrow window puts the column first. */
 .desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 21vw, 320px); gap: 16px; align-items: start; }
 .deskMain { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .deskLow { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* Jump to: one row of quiet links at the head of the column beside the stage. */
+.jump { display: flex; flex-wrap: wrap; gap: 6px; }
+.jump a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+  font-size: 13px; font-weight: 550; color: var(--ink); text-decoration: none; transition: background-color var(--duration-fast), border-color var(--duration-fast); }
+.jump a:hover { border-color: var(--accent); background: var(--accent-soft); }
+@media (pointer: coarse) { .jump a { height: 40px; } }
+.stage, .section { scroll-margin-top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); }
 .section { scroll-margin-top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); min-width: 0; }
 .sideRail { position: sticky; top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); max-height: calc(100dvh - var(--topbar-h) - var(--deskbar-h) - 32px);
   overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; min-width: 0; scrollbar-width: thin; }
 .widget { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; margin: 0; }
-.wTitle { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.3; color: var(--ink); }
 .wNone { margin: 0; font-size: 13.5px; color: var(--muted); }
 .addRow[data-compact] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .addRow[data-compact] :global(.button) { width: 100%; }
@@ -907,7 +911,6 @@ details > summary.head::-webkit-details-marker { display: none; }
 .wAmText { font-size: 13px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* Handing in an amendment from the column: the same form as below the stage, at the column's size. */
 .wForm > :global(.panel) { padding: 14px 16px; gap: 10px; }
-.wForm .h2 { font-size: 14px; font-weight: 650; line-height: 1.3; }
 .wForm .panelBody { gap: 10px; }
 .wForm .two { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .wCounts { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -918,12 +921,16 @@ details > summary.head::-webkit-details-marker { display: none; }
 .wCounts dt { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
 .wCounts dd { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.1; }
 .wEdit { display: flex; flex-direction: column; gap: 8px; }
-.wPick { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-.wPick label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+/* Customise: a card like the rest, one row per widget with its tick at the right edge. */
+.wPick { gap: 4px; }
+.wPickRows { display: flex; flex-direction: column; }
+.wPickRows label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.wPickRows label + label { border-top: 1px solid var(--line); }
+.wPickRows input { flex: none; margin: 0; }
 @media (max-width: 1000px) {
   .desk { grid-template-columns: minmax(0, 1fr); }
   .sideRail { order: -1; position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  .wEdit { grid-column: 1 / -1; }
+  .wEdit, .jump { grid-column: 1 / -1; }
   /* Above the stage on a narrow screen, the amendment copies would push the timer a screen down; the full amendments sit just under it. */
   .wWide { display: none; }
 }
@@ -949,14 +956,19 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageActions { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: start; }
 /* Sized to sit beside a name and a clock this large: the next move is the biggest thing in the column, the others a step down. */
 .stageActions :global(.button) { width: 100%; min-height: 56px; height: auto; padding-block: 10px; font-size: 16.5px; font-weight: 500; white-space: normal; text-align: center; line-height: 1.2; border-radius: 12px; }
-.stagePrimary :global(.button) { min-height: 72px; font-size: 19px; font-weight: 600; letter-spacing: -0.005em; }
+.stagePrimary :global(.button) { font-weight: 600; } /* the same size as the others: only its colour marks it as the next move */
 /* Every move after the first is one size; only a button inside a small form here (Extend, Call) is a step smaller. */
 .stageActions div:not(.stagePrimary) :global(.button.sm) { min-height: 46px; font-size: 15px; }
 /* The key that does the same thing, beside the button's words. Hidden by the setting, and on touch screens with no keys. */
 .kbd { display: inline-grid; place-items: center; min-width: 24px; height: 22px; margin-left: 10px; padding: 0 6px; border: 1px solid currentColor; border-radius: 6px;
   font-family: var(--sans); font-size: 11.5px; font-weight: 600; line-height: 1; letter-spacing: 0.02em; vertical-align: 0.1em; opacity: 0.55; }
-:global(html[data-keyhints="off"]) .kbd { display: none; }
-@media (hover: none) and (pointer: coarse) { .kbd { display: none; } }
+/* The keys Stage hands out itself (Enter for the navy button, numbers down the rest) are drawn the same way. The navy
+   button shows Enter only, whatever other key also presses it. */
+.stageActions [data-hk]::after { content: attr(data-hk); display: inline-grid; place-items: center; min-width: 24px; height: 22px; margin-left: 10px; padding: 0 6px;
+  border: 1px solid currentColor; border-radius: 6px; font-family: var(--sans); font-size: 11.5px; font-weight: 600; line-height: 1; letter-spacing: 0.02em; vertical-align: 0.1em; opacity: 0.55; }
+.stagePrimary .kbd { display: none; }
+:global(html[data-keyhints="off"]) .kbd, :global(html[data-keyhints="off"]) .stageActions [data-hk]::after { display: none; }
+@media (hover: none) and (pointer: coarse) { .kbd, .stageActions [data-hk]::after { display: none; } }
 .stageActions > :global(.tip), .stagePrimary > :global(.tip) { display: flex; flex-direction: column; }
 .stagePrimary { display: flex; flex-direction: column; }
 .stageFoot { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; min-height: 50px; padding-top: 10px; border-top: 1px solid var(--line); }

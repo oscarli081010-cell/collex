@@ -14,6 +14,7 @@ export const SLIDERS = svg(<><path d="M2.5 4.5h6.5M12 4.5h1.5M2.5 11.5h1.5M7 11.
 export const COPY = svg(<><rect x="5.5" y="5.5" width="8" height="8" rx="1.6" /><path d="M10.5 3.5V3a1 1 0 00-1-1H3.5a1 1 0 00-1 1v6a1 1 0 001 1H4" /></>);
 const BACK = svg(<path d="M6.5 3L2.5 7l4 4M2.5 7H10a3.5 3.5 0 010 7H7" />);
 export const LEFT = svg(<path d="M7 3.5L2.5 8 7 12.5M2.5 8h11" />);
+export const BAR = svg(<><rect x="1.8" y="2.5" width="12.4" height="11" rx="1.6" /><path d="M1.8 6h12.4" /></>); // the site's bar across the top of the page
 export const STACK = svg(<><rect x="2.5" y="6" width="11" height="7.5" rx="1.6" /><path d="M4 3.8h8M5.5 1.8h5" /></>);
 export const SWAP = svg(<path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" />);
 
@@ -136,10 +137,32 @@ export function Stage({ c, act, view, label, labelledBy, chips, title, titleText
       { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
     ));
   }, [view]);
+  // A key for every move on the stage: Enter for the navy one, whatever it is, and 1 to 9 down the rest, unless a
+  // button already has its own letter (Space, N, E, Y, R). Set after every render, since the buttons change with the step.
+  const acts = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = acts.current;
+    if (!el) return;
+    el.querySelectorAll<HTMLElement>("[data-hk]").forEach((b) => {
+      if (b.dataset.hkAria !== undefined) b.removeAttribute("aria-keyshortcuts");
+      delete b.dataset.hk; delete b.dataset.hkAria;
+    });
+    const give = (b: HTMLElement, k: string) => {
+      b.dataset.hk = k;
+      if (!b.hasAttribute("aria-keyshortcuts")) { b.setAttribute("aria-keyshortcuts", k); b.dataset.hkAria = ""; }
+    };
+    const top = el.querySelector<HTMLElement>("[data-primary] button");
+    if (top) give(top, "Enter");
+    let n = 0;
+    el.querySelectorAll<HTMLElement>("button").forEach((b) => {
+      if (n >= 9 || b.closest("[data-primary], [role=group]") || b.hasAttribute("aria-keyshortcuts")) return;
+      give(b, String(++n));
+    });
+  });
   const long = (typeof title === "string" ? title : titleText ?? "").length > 24;
   const Tag = as;
   return (
-    <Tag ref={box as React.RefObject<HTMLFormElement & HTMLElement>} className={`panel ${s.stage}`} data-stage={view} data-up={up || undefined}
+    <Tag ref={box as React.RefObject<HTMLFormElement & HTMLElement>} id="ch-stage" className={`panel ${s.stage}`} data-stage={view} data-up={up || undefined}
       aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy} onSubmit={onSubmit}>
       <div className={s.stageMain} data-swap>
         <div className={s.stageChips}>{chips}</div>
@@ -147,7 +170,7 @@ export function Stage({ c, act, view, label, labelledBy, chips, title, titleText
         {sub ? <div className={s.subBox}>{sub}</div> : null}
         {body}
       </div>
-      <div className={s.stageActions} data-swap>
+      <div ref={acts} className={s.stageActions} data-swap>
         {primary ? <div className={s.stagePrimary} data-primary>{primary}</div> : null}
         {more}
       </div>
