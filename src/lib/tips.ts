@@ -103,6 +103,16 @@ export function chairTip(c: Chamber): Tip | null {
       return n ? tip(call(n, " for their opening statement")) : null;
     }
     case "general": case "floor": {
+      // An amendment's result stays on the stage until the chair goes back to the list: the script reads it out first.
+      const r = c.result;
+      if (c.step === "floor" && r?.kind === "amendment") {
+        const who = (b: ch.Ballot) => (r.ballots ? Object.entries(r.ballots).filter(([, v]) => v === b).map(([id]) => name(id)).filter(Boolean).sort() : []);
+        const listed = r.ballots ? ([["In favour", who("for")], ["Against", who("against")], ["Abstaining", who("abstain")]] as const)
+          .filter(([, xs]) => xs.length).map(([l, xs]) => ` ${l}: ${xs.join(", ")}.`).join("") : "";
+        return tip(`With ${r.yes} in favour, ${r.no} against and ${r.abstain} abstaining, this amendment ${r.passed ? "passes" : "fails"}.${listed}`
+          + (r.passed ? " Please make the relevant changes to your resolution." : " The resolution stands as it was.")
+          + " We now return to the general speakers’ list.");
+      }
       const n = ch.nextCandidate(c);
       if (n) return tip(call(n.id));
       const w = ch.waitingAmendments(c)[0];

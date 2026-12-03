@@ -68,7 +68,7 @@ export function RollGrid({ c, act }: { c: Chamber; act: Act }) {
     <section className={`panel ${s.list}`} aria-labelledby="rc-list">
       <div className={s.head}>
         <h2 id="rc-list" className={s.h2}>States</h2>
-        <span className="badge">{c.delegates.length}</span>
+        <span className={s.wCount}>{c.delegates.length}</span>
       </div>
       <ul className={s.ballots}>
         {c.delegates.map((d) => (

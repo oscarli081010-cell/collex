@@ -65,7 +65,7 @@ export function Lists({ c, act }: { c: Chamber; act: Act }) {
       <section className={`panel ${s.list}`} aria-labelledby="ch-list">
         <div className={s.head}>
           <h2 id="ch-list" className={s.h2}>{heading}</h2>
-          <span className="badge">{order.length}</span>
+          <span className={s.wCount}>{order.length}</span>
         </div>
         {order.length ? (
           <ol className={s.queue}>
@@ -264,7 +264,7 @@ export function AmendmentQueue({ c, act }: { c: Chamber; act: Act }) {
     <section className={`panel ${s.list}`} aria-labelledby="ch-am">
       <div className={s.head}>
         <h2 id="ch-am" className={s.h2}>Amendments</h2>
-        <span className="badge">{waiting.length}</span>
+        <span className={s.wCount}>{waiting.length}</span>
       </div>
       {waiting.length > 1 && (
         <div className={s.sortRow} role="group" aria-label="Sort the waiting amendments">
@@ -284,7 +284,7 @@ export function AmendmentQueue({ c, act }: { c: Chamber; act: Act }) {
             <li data-next="true" className={`${s.card} ${s.amend}`}>
               <span className={s.cardTop}>
                 <span className={s.cardTitle}><Flag name={name(live.by)} />{name(live.by)}{live.how && ` \u00B7 ${HOW[live.how]}`}{live.clause && ` \u00B7 ${live.clause}`}</span>
-                <span className={s.nextTag}>Being Considered</span>
+                <span className={s.liveTag}>Being Considered</span>
               </span>
               <span className={s.amText}>{live.text}</span>
               {live.was && <span className={s.hint}>Amended from: {live.was}</span>}
@@ -323,7 +323,7 @@ export function DecidedAmendments({ c }: { c: Chamber }) {
     <section className={`panel ${s.list}`} aria-labelledby="ch-am-done">
       <div className={s.head}>
         <h2 id="ch-am-done" className={s.h2}>Decided Amendments</h2>
-        <span className="badge">{done.length}</span>
+        <span className={s.wCount}>{done.length}</span>
       </div>
       <ul className={s.states}>
         {done.map((a) => <li key={a.id}><span>{name(a.by)}{a.clause && ` · ${a.clause}`}{a.to && " · To an amendment"}</span><span className={s.chip} data-tone={a.status === "passed" ? "ok" : a.status === "failed" || a.status === "invalid" ? "bad" : undefined}>{STATUS[a.status]}</span></li>)}

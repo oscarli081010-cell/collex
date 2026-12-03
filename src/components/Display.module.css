@@ -174,6 +174,22 @@
 .main:not([data-kind="board"]) .votes[data-small] .band span { font-size: clamp(16px, calc(var(--u) * 3), 140px); font-weight: 500; }
 .moment:has(.votes) .quoteText { font-size: clamp(18px, calc(var(--u) * 2.4 * var(--k, 1)), 240px); }
 .main[data-kind="board"] .figureN { font-size: clamp(40px, calc(var(--u) * 8), 860px); }
+/* Who voted each way, under each figure: flags and names (a roll call) or a dot a vote (placards). The strip has a set
+   most height; a long list steps down in size (--vs) to fit it rather than pushing the screen taller. */
+.votersRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 3); margin-top: calc(var(--u) * -0.4); }
+.voters {
+  --vs: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(var(--u) * 0.5 * var(--vs)) calc(var(--u) * 1.2 * var(--vs));
+  margin: 0; padding: 0; list-style: none; max-height: calc(var(--u) * 9); overflow: hidden; min-width: 0;
+  font-size: calc(clamp(13px, calc(var(--u) * 1.9), 90px) * var(--vs)); line-height: 1.3; color: var(--ink);
+}
+.voters li { display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; }
+.voters li :global(.flag) { width: auto; height: 0.8em; margin: 0; }
+.voters[data-dots] { gap: calc(var(--u) * 0.6 * var(--vs)); }
+.voters[data-dots] li:not([data-more]) { width: calc(var(--u) * 1.3 * var(--vs)); height: calc(var(--u) * 1.3 * var(--vs)); border-radius: 50%; background: var(--line-strong); }
+.voters[data-dots][data-k="for"] li:not([data-more]) { background: var(--ok); }
+.voters[data-dots][data-k="against"] li:not([data-more]) { background: var(--danger); }
+.votersBox { position: relative; min-width: 0; }
+.votersMore { position: absolute; right: 0; bottom: 0; padding-left: 0.6em; background: var(--bg); color: var(--muted); font-size: clamp(12px, calc(var(--u) * 1.6), 80px); font-weight: 500; line-height: 1.3; }
 .split { display: flex; height: clamp(8px, calc(var(--u) * 0.9), 44px); border-radius: var(--r-full); background: var(--surface); overflow: hidden; }
 .split i { display: block; height: 100%; transition: width var(--duration-fast) var(--ease-smooth-out); }
 .split i[data-k="for"] { background: var(--ok); }

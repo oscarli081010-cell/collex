@@ -12,7 +12,6 @@ import { COPY } from "./committees/shared";
 import Select from "./Select";
 import s from "./Chambers.module.css";
 import r from "./Room.module.css";
-import h from "./Hub.module.css";
 
 type Act = (fn: (x: Chamber) => Chamber, track?: boolean) => Promise<boolean> | void;
 
@@ -194,7 +193,7 @@ export function DevicesCard({ c, cid, act, room, manage, say, refresh }: { c: Ch
       <div className={s.accessTop}>
         <h2 id="st-dev" className={s.h2}>Delegates&rsquo; Devices{on && seated > 0 && <span className={r.count}>{seated} seated</span>}</h2>
         <Why why={notYours || (busy && "Saving\u2026")}>
-          <button type="button" role="switch" aria-checked={on} aria-labelledby="st-dev" className={h.switch} disabled={!manage || busy || !room} onClick={() => void set(on ? "off" : "on")} />
+          <button type="button" className={`button ${on ? "secondary" : ""} ${s.accessBtn}`} aria-pressed={on} disabled={!manage || busy || !room} onClick={() => void set(on ? "off" : "on")}><span key={String(on)} className="t-swap">{on ? "Turn Off" : "Turn On"}</span></button>
         </Why>
       </div>
       <CodeBoxes code={on ? code : null} label="Delegates' code" />

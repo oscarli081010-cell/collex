@@ -42,7 +42,7 @@ function CaucusNote({ value, act }: { value: string; act: Act }) {
     </div>
   );
 }
-import { HOW, SubAmend } from "./amendments";
+import { HOW, SubAmend, listHeading } from "./amendments";
 import { PollCount, PollRecord, PollOverrule, PollBallots, VoteStats } from "./voting";
 
 /* A right of reply, given in two clicks: open this, then click the state. Its clock waits for Start Timer. It answers whoever
@@ -640,6 +640,16 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
               )}
             </>
           )}
+          {/* Who is on the list, in the order they will be called, under the state the stage names as next. */}
+          {!sp && !rp && !poll && !c.explain && next && typeof title === "string" && title === name(next.id) && (() => {
+            const order = ch.speakingOrder(c);
+            return (
+              <div className={s.poiTrail}>
+                <span className={s.poiTrailHead}>{listHeading(c)}<b>{order.length}</b></span>
+                <ol>{order.map((x, i) => <li key={x.id} data-first={i === 0 || undefined}><span className="num">{i + 1}</span><Flag name={name(x.id)} /><span>{name(x.id)}</span></li>)}</ol>
+              </div>
+            );
+          })()}
           {sp && points && sp.phase === "after" && (
             <div className={s.poiTrail}>
               <span className={s.poiTrailHead}>POIs Taken<b>{sp.pois}</b></span>

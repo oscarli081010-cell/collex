@@ -152,7 +152,8 @@ function JoinCode({ cid }: { cid: string }) {
 
 type Tally = { yes: number; no: number; abstain: number };
 /** A vote: For, Against and Abstain as three big figures, a flat bar split between them, and the verdict once there is one. */
-function Votes({ r, labels = ["For", "Against", "Abstain"], verdict, small, roll }: { r: Tally; labels?: [string, string, string]; verdict?: { passed: boolean; text: string }; small?: boolean; /** Attendance, not a vote: present & voting, present, absent. */ roll?: boolean }) {
+function Votes({ r, labels = ["For", "Against", "Abstain"], verdict, small, roll, who }: { r: Tally; labels?: [string, string, string]; verdict?: { passed: boolean; text: string }; small?: boolean; /** Attendance, not a vote: present & voting, present, absent. */ roll?: boolean;
+  /** Who voted each way: names when the chair took it by roll call, a dot a vote when by placard. */ who?: { names?: Record<ch.Ballot, string[]> } }) {
   const total = r.yes + r.no + r.abstain;
   const share = (n: number) => (total ? `${(n / total) * 100}%` : "0%");
   return (
@@ -162,6 +163,11 @@ function Votes({ r, labels = ["For", "Against", "Abstain"], verdict, small, roll
           <div key={k} className={d.figure} data-k={k}><dt>{label}</dt><dd className={d.figureN}>{n}</dd></div>
         ))}
       </dl>
+      {who && (
+        <div className={d.votersRow} aria-hidden="true">
+          {([["for", r.yes], ["against", r.no], ["abstain", r.abstain]] as const).map(([k, n]) => <Voters key={k} k={k} n={n} names={who.names?.[k]} />)}
+        </div>
+      )}
       {!small && (
         <div className={d.split} aria-hidden="true">
           <i data-k="for" style={{ width: share(r.yes) }} /><i data-k="against" style={{ width: share(r.no) }} /><i data-k="abstain" style={{ width: share(r.abstain) }} />
@@ -172,6 +178,38 @@ function Votes({ r, labels = ["For", "Against", "Abstain"], verdict, small, roll
           <b>{verdict.text}</b><span className="num">{r.yes} For · {r.no} Against · {r.abstain} Abstaining</span>
         </p>
       )}
+    </div>
+  );
+}
+
+/** Under a figure, who voted that way: each state's flag and name, or a dot a vote. The strip never grows past its own
+ *  height: a long list steps down in size until it fits, and past the smallest size the rest are counted instead. */
+function Voters({ k, n, names }: { k: ch.Ballot; n: number; names?: string[] }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [hidden, setHidden] = useState(0);
+  const key = names ? names.join("|") : String(n);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.setProperty("--vs", "1");
+      let s = 1;
+      while (el.scrollHeight > el.clientHeight + 1 && s > 0.5) { s = Math.round((s - 0.1) * 10) / 10; el.style.setProperty("--vs", String(s)); }
+      // Still too many at the smallest size: the ones that fall below the strip are counted in its corner instead.
+      const bottom = el.getBoundingClientRect().bottom;
+      setHidden([...el.children].filter((x) => x.getBoundingClientRect().bottom > bottom + 1).length);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [key]);
+  return (
+    <div className={d.votersBox}>
+      <ul ref={ref} className={d.voters} data-k={k} data-dots={names ? undefined : ""}>
+        {names ? names.map((x) => <li key={x}><Flag name={x} size={32} />{x}</li>) : Array.from({ length: n }, (_, i) => <li key={i} />)}
+      </ul>
+      {hidden > 0 && <span className={d.votersMore}>+{hidden} more</span>}
     </div>
   );
 }
@@ -389,11 +427,16 @@ export default function ChamberDisplay() {
   const obsTag = (id: string) => (c && ch.observing(c, id, now) ? <em>Observer</em> : null);
   const sideOf = (sp: ch.Speech) => (c && c.tr && !ch.sided(c) && (sp.role === "speaker" || sp.role === "statement") && !sp.stance ? undefined : sp.side);
   const resNoun = c ? cap(ch.resNoun(c)) : "Resolution";
+  const whoOf = (b?: Record<string, ch.Ballot>) => ({
+    names: b ? (Object.fromEntries((["for", "against", "abstain"] as const).map((v) => [v, Object.entries(b).filter(([, x]) => x === v).map(([id]) => name(id)).filter(Boolean).sort()])) as Record<ch.Ballot, string[]>) : undefined,
+  });
+  // A question put to the vote reads large: as large as its length leaves room for.
+  const askK = (q: string) => (q.length <= 30 ? 0.86 : q.length <= 50 ? 0.72 : 0.58);
   const motionResult = (r: ch.Result) => {
     const m = motionOf(r.motion);
     return (
-      <Screen kicker={m ? ch.motionPill(c!, m) : ["Motion"]} heading={(m ? ch.motionDetail(c!, m) : r.title) || undefined} k={0.62}>
-        <Votes r={r} verdict={{ passed: !!r.passed, text: r.passed ? "Motion passes" : "Motion fails" }} />
+      <Screen kicker={m ? ch.motionPill(c!, m) : ["Motion"]} heading={(m ? ch.motionDetail(c!, m) : r.title) || undefined} k={askK((m ? ch.motionDetail(c!, m) : r.title) || "")}>
+        <Votes r={r} verdict={{ passed: !!r.passed, text: r.passed ? "Motion Passes" : "Motion Fails" }} who={whoOf(r.ballots)} />
       </Screen>
     );
   };
@@ -465,8 +508,8 @@ export default function ChamberDisplay() {
   } else if (c.poll?.kind === "motion") {
     const m = motionOf(c.poll.motion);
     mid = (
-      <Screen kicker={m ? ch.motionPill(c, m) : ["Motion"]} heading={m ? ch.motionDetail(c, m) || ch.MOTION_LABEL[m.kind] : c.poll.title} k={0.62}>
-        <Votes r={c.poll} />
+      <Screen kicker={m ? ch.motionPill(c, m) : ["Motion"]} heading={m ? ch.motionDetail(c, m) || ch.MOTION_LABEL[m.kind] : c.poll.title} k={askK(m ? ch.motionDetail(c, m) || ch.MOTION_LABEL[m.kind] : c.poll.title)}>
+        <Votes r={c.poll} who={whoOf(c.poll.ballots)} />
       </Screen>
     );
   } else if (c.step === "statements") {
@@ -484,7 +527,7 @@ export default function ChamberDisplay() {
   } else if (c.step === "amend" && amendment && subA) {
     const subPill = ["Amendment to the amendment", `from ${name(subA.by)}`];
     mid = c.poll ? (
-      <Screen kicker={subPill} heading="Adopt this amendment to the amendment?" k={0.62}><Votes r={c.poll} /></Screen>
+      <Screen kicker={subPill} heading="Adopt this amendment to the amendment?" k={askK("Adopt this amendment to the amendment?")}><Votes r={c.poll} who={whoOf(c.poll.ballots)} /></Screen>
     ) : (
       <Screen kicker={subPill} quote={subA.text} lines={[`Instead of: “${amendment.text}”`]} />
     );
@@ -495,12 +538,12 @@ export default function ChamberDisplay() {
     const ruling = r && (stage === "debate" || (stage === "vote" && c.poll && c.poll.yes + c.poll.no + c.poll.abstain === 0)) ? r : null;
     mid = ruling ? (
       <Screen kicker={amendPill(amendment)} quote={amendment.text}>
-        <Votes r={ruling} verdict={{ passed: ruling.passed, text: ruling.passed ? "Debate approved" : "Debate not approved" }} small />
+        <Votes r={ruling} verdict={{ passed: ruling.passed, text: ruling.passed ? "Debate Approved" : "Debate Not Approved" }} small />
         {signatories(amendment)}
       </Screen>
     ) : c.poll ? (
-      <Screen kicker={amendPill(amendment)} heading={stage === "ask" ? "Debate this amendment?" : "Adopt this amendment?"} k={0.62}>
-        <Votes r={c.poll} />
+      <Screen kicker={amendPill(amendment)} heading={stage === "ask" ? "Debate this amendment?" : "Adopt this amendment?"} k={askK("Adopt this amendment?")}>
+        <Votes r={c.poll} who={whoOf(c.poll.ballots)} />
         {signatories(amendment)}
       </Screen>
     ) : (
@@ -517,7 +560,7 @@ export default function ChamberDisplay() {
     kind = "board";
     mid = (
       <Screen kicker={c.tr && doc ? [doc.title] : undefined} heading={o ? undefined : "Roll call vote"} k={0.72}>
-        <Votes r={o ?? n} verdict={o ? { passed: o.passed, text: o.passed ? `${resNoun} passes` : `${resNoun} does not pass` } : undefined} />
+        <Votes r={o ?? n} verdict={o ? { passed: o.passed, text: o.passed ? `${resNoun} Passes` : `${resNoun} Does Not Pass` } : undefined} />
         {note && <p className={d.oneLine} title={note}>{note}</p>}
         <VoteBoard c={c} tag={obsTag} />
       </Screen>
@@ -546,7 +589,7 @@ export default function ChamberDisplay() {
   } else if (c.step === "floor" && c.result?.kind === "amendment" && c.amendments.some((a) => a.id === c.result?.amendment)) {
     const r = c.result;
     mid = (
-      <Screen kicker={[`${r.yes} For · ${r.no} Against · ${r.abstain} Abstaining`]} heading={r.passed ? "This amendment passes" : "This amendment fails"}
+      <Screen kicker={[`${r.yes} For · ${r.no} Against · ${r.abstain} Abstaining`]} heading={r.passed ? "This Amendment Passes" : "This Amendment Fails"}
         lines={[r.passed && "Please make the relevant changes to your resolution."]} />
     );
   } else {

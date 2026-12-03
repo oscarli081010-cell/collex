@@ -83,7 +83,7 @@ export function Motions({ c, act }: { c: Chamber; act: Act }) {
     <section className={`panel ${s.list}`} aria-labelledby="ch-mo">
       <div className={s.head}>
         <h2 id="ch-mo" className={s.h2}>Motions</h2>
-        <span className="badge">{waiting.length}</span>
+        <span className={s.wCount}>{waiting.length}</span>
       </div>
       {waiting.length > 1 && (
         <div className={s.sortRow} role="group" aria-label="Order the motions">
@@ -136,7 +136,7 @@ export function Documents({ c, act }: { c: Chamber; act: Act }) {
     <section className={`panel ${s.list}`} aria-labelledby="ch-docs">
       <div className={s.head}>
         <h2 id="ch-docs" className={s.h2}>Resolutions</h2>
-        <span className="badge">{t.docs.length}</span>
+        <span className={s.wCount}>{t.docs.length}</span>
       </div>
       {t.docs.length > 0 ? (
         <ul className={s.queue}>

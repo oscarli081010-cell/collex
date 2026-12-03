@@ -600,6 +600,10 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .cardSide :global(.iconbtn) svg { width: 14px; height: 14px; }
 .cardTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cardTitle { font-size: 15.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+/* The amendment being considered: a navy dot and the words, on the card's own plain face. */
+.queue li.amend[data-next="true"] { border-color: var(--line); background: var(--panel); }
+.liveTag { flex: none; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.liveTag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .nextTag { flex: none; padding: 2px 9px; border-radius: 6px; background: var(--accent); color: var(--on-ink); font-size: 11.5px; font-weight: 500; }
 .cardMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .detail { font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -724,6 +728,9 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .tabGrid[data-share] > :nth-child(3) { grid-column: 1 / -1; }
 .accessTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .accessTop .h2 { display: flex; align-items: center; }
+/* Turn On reads navy, so a code that is off is plain to see; Turn Off is the quieter outline. */
+.accessBtn { flex: none; min-width: 112px; }
+.accessTop :global(.tip) { flex: none; }
 .subH { margin: 4px 0 -2px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
 /* Seated delegates: the state with its flag, who sits in it under that, and a quiet remove, like People. */
 .seats { padding-top: 12px; border-top: 1px solid var(--line); }
@@ -975,10 +982,13 @@ details > summary.head::-webkit-details-marker { display: none; }
 .addRow[data-compact] .seg3 button { min-height: 30px; font-size: 13.5px; }
 .addRow[data-compact] .segPill { top: 3px; bottom: 3px; }
 /* The speakers' list in the order it will be called, the next one marked. */
-.wCount { margin-left: 8px; font-size: 12.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* A list's count beside its title: white on a navy circle (a pill once it reaches two digits). */
+.wCount { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 8px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.head .wCount { margin-left: 0; }
 .wQueue, .wAmends { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; }
 .wQueue li { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 8px; border-radius: var(--r-ctl); font-size: 14px; }
-.wQueue li[data-next], .wAmends li[data-next] { background: var(--accent-soft); }
+.wQueue li[data-next] { background: var(--accent-soft); }
+.wAmends .liveTag { margin-left: auto; font-size: 12px; }
 .wNum { flex: none; min-width: 16px; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .wQueue li[data-next] .wNum { color: var(--accent); }
 .wName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -988,7 +998,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .wAmTop em { color: var(--accent); }
 /* Amendments waiting: who and which clause, then two lines of what it does. */
 .wAmends li { display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: var(--r-ctl); }
-.wAmends li + li:not([data-next]) { box-shadow: inset 0 1px 0 var(--line); border-radius: 0; }
+.wAmends li + li { box-shadow: inset 0 1px 0 var(--line); border-radius: 0; }
 .wAmTop { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; }
 .wAmText { font-size: 13px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* Handing in an amendment from the column: the same form as below the stage, at the column's size. */
@@ -1169,7 +1179,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 /* The POIs taken during this yield, one tile each in turn, and a dashed tile for the next. */
 .poiTrail { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; flex: 1 1 0; min-height: 120px; }
 .poiTrailHead { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
-.poiTrailHead b { font-size: 12.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.poiTrailHead b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* The speakers' list under the state next to speak: the first is the one on the stage, its number filled navy. */
+.poiTrail li[data-first] .num { background: var(--accent); color: var(--on-accent, #fff); }
 /* Taken POIs read down the first column to the foot of the stage, then carry on in the second. */
 .poiTrail ol { list-style: none; margin: 0; padding: 0; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 8px; overflow: hidden; }
 .poiTrail ol > li { width: calc(50% - 4px); flex: none; }

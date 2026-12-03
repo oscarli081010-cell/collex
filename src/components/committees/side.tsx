@@ -175,7 +175,7 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
                   <span className={s.wAmTop}>
                     <Flag name={name(a.by)} />
                     <span className={s.wName}>{name(a.by)}{a.how && ` \u00B7 ${HOW[a.how]}`}{a.clause && ` \u00B7 ${a.clause}`}</span>
-                    {a === live && <em>Now</em>}
+                    {a === live && <span className={s.liveTag}>Now</span>}
                   </span>
                   <span className={s.wAmText}>{a.text}</span>
                 </li>

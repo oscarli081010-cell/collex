@@ -14,14 +14,14 @@ export default function YearCalendar({ year, todayIso, onDay, picked, onPick, on
   year: number; todayIso: string; onDay: (iso: string) => ConferenceSummary[]; picked: string | null; onPick: (iso: string | null) => void; onOpenMonth: (m: number) => void;
 }) {
   return (
-    <div className={s.yearGrid}>
+    <div className={`t-stagger ${s.yearGrid}`}>
       {MONTHS.map((name, m) => {
         const lead = (new Date(year, m, 1).getDay() + 6) % 7;
         const days = new Date(year, m + 1, 0).getDate();
         let count = 0;
         for (let d = 1; d <= days; d++) if (onDay(isoOf(year, m, d)).length) count++;
         return (
-          <section key={name} className={s.mini} aria-label={`${name} ${year}`}>
+          <section key={name} className={s.mini} style={{ "--i": m / 2 } as React.CSSProperties} aria-label={`${name} ${year}`}>
             <header className={s.miniHead}>
               <button type="button" className={s.miniName} onClick={() => onOpenMonth(m)} aria-label={`Open ${name} ${year}`}>{name}</button>
               {count > 0 && <span className={s.miniCount}>{count} {count === 1 ? "day" : "days"}</span>}

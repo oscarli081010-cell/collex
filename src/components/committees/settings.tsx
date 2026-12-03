@@ -9,7 +9,6 @@ import { backgroundData, dataToBlob, uploadBackground, uploadBackgroundBlob } fr
 import { supabase } from "@/lib/supabase";
 import IconButton, { ICONS } from "../IconButton";
 import s from "../Chambers.module.css";
-import h from "../Hub.module.css";
 import { CodeBoxes } from "../CodeInput";
 import CoverFrame from "../CoverFrame";
 import { Why } from "../RoomChair";
@@ -302,7 +301,7 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
       <div className={s.accessTop}>
         <h2 id="st-share" className={s.h2}>Chairs&rsquo; Join Code</h2>
         <Why why={!manage ? "Only the person who shared the committee can change this" : busy && "Saving\u2026"}>
-          <button type="button" role="switch" aria-checked={!!code} aria-labelledby="st-share" className={h.switch} disabled={!manage || busy || code === undefined} onClick={() => codeDo(code ? "off" : "new")} />
+          <button type="button" className={`button ${code ? "secondary" : ""} ${s.accessBtn}`} aria-pressed={!!code} disabled={!manage || busy || code === undefined} onClick={() => codeDo(code ? "off" : "new")}><span key={String(!!code)} className="t-swap">{code ? "Turn Off" : "Turn On"}</span></button>
         </Why>
       </div>
       {code === undefined ? <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div> : <CodeBoxes code={code} label="Chairs' join code" />}
