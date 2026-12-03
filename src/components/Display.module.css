@@ -100,6 +100,7 @@
 /* The quiet line above the name: the role, the side, the motion. A side is a dot and a colour as well as a word. */
 .kickBox { display: flex; flex-direction: column; gap: 0.15em; min-width: 0; }
 .kicker { display: flex; align-items: center; gap: 0.5em; font-size: clamp(18px, calc(var(--u) * 3), 150px); font-weight: 600; line-height: 1.25; color: var(--title); overflow-wrap: anywhere; }
+.kicker[data-long] { font-size: clamp(16px, calc(var(--u) * 2.4), 120px); } /* a long line (the side said in full) stays on one line */
 .kicker[data-side="for"] { color: var(--ok); }
 .kicker[data-side="against"] { color: var(--danger); }
 /* The serif headings read in black; only the verdict in "This amendment passes" or "fails" takes green or red. */

@@ -34,6 +34,10 @@ export function chairTip(c: Chamber): Tip | null {
   const name = (id: string | null | undefined) => (id ? ch.nameOf(c, id) : "");
   const call = (id: string | null | undefined, why = "") => `The Chair calls upon the delegation of ${name(id)}${why}.`;
   const sp = c.speech;
+  // Every call and every speech says which side, and on what: "to speak in favour of the resolution", "against the amendment".
+  const what = c.step === "amend" ? "amendment" : ch.resNoun(c).toLowerCase();
+  const stance = (side: ch.Side) => ` to speak ${side === "for" ? "in favour of" : "against"} the ${what}`;
+  const onSide = (x: { side: ch.Side; stance?: boolean }) => (ch.sided(c) || x.stance ? stance(x.side) : "");
 
   // Whenever a clock is about to run, the line gives the time: "you have 30 seconds on the floor to …, starting now."
   const onFloor = (ms: number | undefined, what = "") => (ms ? `you have ${spoken(ms)} on the floor${what}, starting now.` : `you have the floor${what}.`);
@@ -41,7 +45,8 @@ export function chairTip(c: Chamber): Tip | null {
 
   if (sp) {
     if (sp.phase === "speech") {
-      const time = ` ${onFloor(c.timer?.total)}`;
+      const sided = sp.role === "proposer" || sp.role === "seconder" || sp.role === "opposer" || sp.role === "amender" || (sp.role === "speaker" && (ch.sided(c) || sp.stance));
+      const time = ` ${onFloor(c.timer?.total, sided ? stance(sp.side) : "")}`;
       // The seconder's speech opens the speakers' list: from here states pass notes to the Chair and may negotiate.
       const open = evatt && sp.role === "seconder" ? " Note passing and the negotiation chamber are now open." : "";
       return tip(`Delegation of ${name(sp.who)},${time}${open}`);
@@ -68,7 +73,7 @@ export function chairTip(c: Chamber): Tip | null {
       default: {
         const nx = ch.nextCandidate(c);
         if (!c.debate.run.length) return tip(call(a?.by, " to speak to their amendment"));
-        return tip(nx ? call(nx.id) : "Are there any delegations wishing to speak on this amendment? If so, please add yourselves to the speakers’ list by sending a note to the Chair or raising your placards now.");
+        return tip(nx ? call(nx.id, onSide(nx)) : "Are there any delegations wishing to speak on this amendment? If so, please add yourselves to the speakers’ list by sending a note to the Chair or raising your placards now.");
       }
     }
   }
@@ -114,7 +119,7 @@ export function chairTip(c: Chamber): Tip | null {
           + " We now return to the general speakers’ list.");
       }
       const n = ch.nextCandidate(c);
-      if (n) return tip(call(n.id));
+      if (n) return tip(call(n.id, onSide(n)));
       const w = ch.waitingAmendments(c)[0];
       if (evatt && w) return tip(`The Chair will now entertain an amendment from the delegation of ${name(w.by)}.`);
       return c.step === "floor"

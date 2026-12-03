@@ -1170,7 +1170,8 @@ details > summary.head::-webkit-details-marker { display: none; }
 .askFind { order: -1; position: relative; }
 .askFind > :global(.control) { height: 56px; font-size: 16.5px; border-radius: var(--r-ctl); }
 .askFind > .pickPop { list-style: none; margin: 0; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; }
-.askChosen { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 8px 0 14px; border: 1.5px solid var(--accent); border-radius: var(--r-ctl); background: var(--accent-soft); font-size: 16.5px; }
+.askChosen { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px 0 14px; border: 1.5px solid var(--accent); border-radius: var(--r-ctl); background: var(--accent-soft); font-size: 16.5px; }
+.askChosen :global(.flag), .poiTrail li :global(.flag) { margin-right: 0; }
 .askChosen b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .askAsks { font-size: 12.5px; font-weight: 600; color: var(--accent); }
 .askChosen button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 20px; cursor: pointer; }

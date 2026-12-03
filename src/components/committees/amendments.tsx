@@ -322,7 +322,7 @@ export function DecidedAmendments({ c }: { c: Chamber }) {
   return (
     <section className={`panel ${s.list}`} aria-labelledby="ch-am-done">
       <div className={s.head}>
-        <h2 id="ch-am-done" className={s.h2}>Decided Amendments</h2>
+        <h2 id="ch-am-done" className={s.h2}>{done.every((a) => a.status === "passed") ? "Passed Amendments" : "Passed and Failed Amendments"}</h2>
         <span className={s.wCount}>{done.length}</span>
       </div>
       <ul className={s.states}>
