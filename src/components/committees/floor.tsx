@@ -7,7 +7,7 @@ import s from "../Chambers.module.css";
 import Select from "../Select";
 import Flag from "../Flag";
 import { ArmedButton, Why } from "../RoomChair";
-import { type Act, Duration, SideSwitch, Stats, Seg, NoteBox, Stage, findsState, Kbd, PickState } from "./shared";
+import { SIDE, type Act, Duration, SideSwitch, Stats, Seg, NoteBox, Stage, findsState, Kbd, PickState } from "./shared";
 
 /** The chair's words for the room during an unmoderated caucus. Sent a moment after the typing stops (and at once when
  *  the box is left or closed), so the display follows without every key being a change of its own. While the chair is
@@ -274,9 +274,11 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   }
 
   const sideless = !!t && sp && !sp.stance && !ch.sided(c) && (sp.role === "speaker" || sp.role === "statement"); // a general speaker or a statement takes no side
-  const chipSide: Side | null = rp ? null : sp ? (sideless ? null : sp.side) : debateOpen && !sp && c.debate.run.length && next ? next.side
+  // The proposer, seconder and opposer need no side tag: their part says it.
+  const mainRole = (r: string) => r === "proposer" || r === "seconder" || r === "opposer";
+  const chipSide: Side | null = rp ? null : sp ? (sideless || mainRole(sp.role) ? null : sp.side) : debateOpen && !sp && c.debate.run.length && next ? next.side
     : !c.poll && !c.explain && next && typeof title === "string" && title === name(next.id) && (ch.sided(c) || next.stance) ? next.side
-    : c.step === "proposer" || c.step === "seconder" ? "for" : c.step === "opposer" ? "against" : null;
+    : null;
 
   // Down to the speakers' list, with its picker ready, for a chair who isn't sure where states are added.
   const toList = () => { window.dispatchEvent(new Event("chambers:list")); };
@@ -621,7 +623,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
       <Stage c={c} act={act} view={view} label="The floor" up={state === "up"} titleText={typeof title === "string" ? title : ""}
         chips={<>
           {doing && <span className={s.chip} data-tone="accent">{doing}</span>}
-          {chipSide && <span className={s.chip} data-side={chipSide}>{chipSide === "for" ? "In Favour of" : "Against"} the {c.step === "amend" ? "Amendment" : ch.resNoun(c)}</span>}
+          {chipSide && <span className={s.chip} data-side={chipSide}>{SIDE[chipSide]}</span>}
           {waitChip && <span className={s.chip} data-tone="next">{waitChip}</span>}
         </>}
         title={flagged ? <><Flag name={title as string} em />{title}</> : title}
