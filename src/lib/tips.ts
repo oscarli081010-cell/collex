@@ -144,7 +144,7 @@ export function chairTip(c: Chamber): Tip | null {
       { do: "Record the result." },
     ]);
     case "closed":
-      return c.outcome ? tip(`The resolution ${c.outcome.passed ? "passes" : "does not pass"}, with ${c.outcome.yes} for, ${c.outcome.no} against and ${c.outcome.abstain} abstaining.${c.outcome.passed ? " Clapping is in order." : ""}`) : null;
+      return c.outcome ? tip(`The resolution ${c.outcome.passed ? "passes" : "does not pass"}, with ${c.outcome.yes} for, ${c.outcome.no} against and ${c.outcome.abstain} abstaining.${c.outcome.passed ? " Clapping is an order." : ""}`) : null;
     default: return null;
   }
 }
