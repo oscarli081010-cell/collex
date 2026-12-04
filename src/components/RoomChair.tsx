@@ -186,7 +186,7 @@ export function DevicesCard({ c, cid, act, room, manage, say, refresh }: { c: Ch
   const code = room?.code ?? null;
   const seated = room?.seats.filter((x) => x.approved !== false).length ?? 0;
   const noCode = !on ? "Turn on delegates' devices first" : !code && "Make a code first";
-  const notYours = !manage && "Only the person who shared the committee can change this";
+  const notYours = !manage && "Only a Head Chair or Co-Chair can change this";
   // Mirrors the chairs' card beside it: the switch in the head, the code, what to do with it, then who is seated.
   return (
     <section className={`panel ${s.share}`} aria-labelledby="st-dev">

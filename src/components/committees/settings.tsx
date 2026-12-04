@@ -12,6 +12,10 @@ import s from "../Chambers.module.css";
 import { CodeBoxes } from "../CodeInput";
 import CoverFrame from "../CoverFrame";
 import { Why } from "../RoomChair";
+import Select from "../Select";
+import { asRole, GIVEN, rankOf, ROLE_NAME, ROLE_NOTE, type Rank } from "@/lib/chamberRoles";
+
+const CHAIRS_ONLY = "Only a Head Chair or Co-Chair can change this";
 import { type OfflineState } from "../Offline";
 import { useSideLayout, WIDGETS, type Widget } from "./sideStore";
 import { SidePicker } from "./side";
@@ -339,10 +343,7 @@ export function Background({ c, act, say, userId }: { c: Chamber; act: Act; say:
   );
 }
 
-type Member = { user_id: string; name: string; email: string; is_owner: boolean; role?: "owner" | "admin" | "chair" };
-export const ROLE = { owner: "Owner", admin: "Admin", chair: "Chair" } as const;
-// The line under each name in People: what the role means, so the pill beside it isn't said twice.
-const ROLE_NOTE = { owner: "Shared this committee", admin: "Collex site admin, not one of the 10 places", chair: "Can run the console" } as const;
+type Member = { user_id: string; name: string; email: string; is_owner: boolean; role?: string };
 // The last join code and team seen for each committee. Share unmounts on every tab change; without these it would
 // show "Make a Join Code" (and an empty People list) for a moment each time, until the database answers again.
 const codeSeen = new Map<string, string | null>();
@@ -350,13 +351,17 @@ const teamSeen = new Map<string, Member[]>();
 
 // Who can run this committee. A committee kept in this browser can be shared, which moves it to Collex so the people
 // added (by the email on their account) can open the console and the display from their own devices.
-export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
-  c: Chamber; cloudId: string | null; manage: boolean; signedIn: boolean; meId?: string; say: (t: string) => void; setLocal: (c: Chamber | null) => void;
+// A Head Chair gives anyone any role; a Co-Chair adds and removes Note-Passers, and runs both join codes.
+export function Share({ c, cloudId, rank, signedIn, meId, say, setLocal }: {
+  c: Chamber; cloudId: string | null; rank: Rank; signedIn: boolean; meId?: string; say: (t: string) => void; setLocal: (c: Chamber | null) => void;
 }) {
+  const head = rank === "head";
+  const chair = rank !== "notes";
   const router = useRouter();
   const [team, setTeamState] = useState<Member[] | null>(() => (cloudId ? teamSeen.get(cloudId) ?? null : null));
   const setTeam = (m: Member[]) => { if (cloudId) teamSeen.set(cloudId, m); setTeamState(m); };
   const [email, setEmail] = useState("");
+  const [given, setGiven] = useState<Rank>(head ? "cochair" : "notes");
   const [busy, setBusy] = useState(false);
   const load = async () => {
     if (!cloudId || !supabase) return;
@@ -388,11 +393,11 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
     setBusy(true);
     const typed = email.trim();
     // The database answers the same whether or not the email has an account, so nothing it returns is shown.
-    const { error } = await supabase.rpc("add_chamber_member", { cid: cloudId, invitee_email: typed });
+    const { error } = await supabase.rpc("add_chamber_member", { cid: cloudId, invitee_email: typed, new_role: head ? given : "notes" });
     setBusy(false);
     if (error) { say(error.message); return; }
     setEmail("");
-    say(`If ${typed} has a Collex account, they've been added.`);
+    say(`If ${typed} has a Collex account, they've been added as ${ROLE_NAME[head ? given : "notes"]}.`);
     supabase.functions.invoke("chamber-invite").catch(() => {});
     void load();
   };
@@ -413,6 +418,13 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
     say(action === "off" ? "Join code turned off" : "New join code made");
   };
   const copy = (text: string, done: string) => navigator.clipboard?.writeText(text).then(() => say(done), () => say("Couldn't copy"));
+  const regive = async (m: Member, to: Rank) => {
+    if (!supabase || !cloudId) return;
+    setTeam((team ?? []).map((x) => (x.user_id === m.user_id ? { ...x, role: to } : x)));
+    const { error } = await supabase.rpc("set_chamber_role", { cid: cloudId, target: m.user_id, new_role: to });
+    if (error) say(error.message); else say(`${m.name || m.email} is now ${ROLE_NAME[to]}`);
+    void load();
+  };
   const drop = async (target: string) => {
     if (!supabase || !cloudId) return;
     const { error } = await supabase.rpc("remove_chamber_member", { cid: cloudId, target });
@@ -437,15 +449,15 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
     <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
       <div className={s.accessTop}>
         <h2 id="st-share" className={s.h2}>Chairs&rsquo; Join Code</h2>
-        <Why why={!manage ? "Only the person who shared the committee can change this" : busy && "Saving\u2026"}>
-          <button type="button" className={`button ${code ? "secondary" : ""} ${s.accessBtn}`} aria-pressed={!!code} disabled={!manage || busy || code === undefined} onClick={() => codeDo(code ? "off" : "new")}><span key={String(!!code)} className="t-swap">{code ? "Turn Off" : "Turn On"}</span></button>
+        <Why why={!chair ? CHAIRS_ONLY : busy && "Saving\u2026"}>
+          <button type="button" className={`button ${code ? "secondary" : ""} ${s.accessBtn}`} aria-pressed={!!code} disabled={!chair || busy || code === undefined} onClick={() => codeDo(code ? "off" : "new")}><span key={String(!!code)} className="t-swap">{code ? "Turn Off" : "Turn On"}</span></button>
         </Why>
       </div>
       {code === undefined ? <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div> : <CodeBoxes code={code} label="Chairs' join code" />}
       <div className={s.codeActions}>
         <Why why={noCode}><button type="button" className="button secondary" disabled={!code} onClick={() => code && copy(code, "Code copied")}>{COPY}Copy Code</button></Why>
         <Why why={noCode}><button type="button" className="button secondary" disabled={!code} onClick={() => code && copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button></Why>
-        <Why why={noCode || (!manage && "Only the person who shared the committee can change this") || (busy && "Saving\u2026")}><button type="button" className="button secondary" data-wide disabled={!code || !manage || busy} onClick={() => codeDo("new")}>New Code</button></Why>
+        <Why why={noCode || (!chair && CHAIRS_ONLY) || (busy && "Saving\u2026")}><button type="button" className="button secondary" data-wide disabled={!code || !chair || busy} onClick={() => codeDo("new")}>New Code</button></Why>
       </div>
     </section>
     {/* Who has the committee, in a card of its own across the width under both join codes. */}
@@ -453,8 +465,12 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
       <div className={s.head}><h2 id="st-people" className={s.h2}>People</h2>{team && <span className={s.wCount}>{team.length}</span>}</div>
       <ul className={s.people}>
         {(team ?? []).map((m) => {
-          const r = m.role ?? (m.is_owner ? "owner" : "chair");
+          const r = asRole(m.role, m.is_owner);
           const who = m.name || m.email;
+          const mine = m.user_id === meId;
+          // The owner and a Collex admin keep their places; you leave from the bar above rather than here.
+          const fixed = r === "owner" || r === "admin" || mine;
+          const removable = !fixed && (head || (rank === "cochair" && r === "notes"));
           return (
             <li key={m.user_id}>
               <span className={s.avatar} data-role={r} aria-hidden="true">{Array.from(who.trim())[0]?.toUpperCase() ?? "?"}</span>
@@ -462,19 +478,28 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
                 <span className={s.whoName}>{who}{m.user_id === meId && <span className={s.youTag}> (you)</span>}</span>
                 <span className={s.whoNote}>{ROLE_NOTE[r]}</span>
               </span>
-              <span className={`badge${r === "admin" ? " accent" : ""}`} title={r === "admin" ? "A Collex admin. Can do everything the owner can, and doesn't take one of the 10 places." : undefined}>{ROLE[r]}</span>
+              {head && !fixed
+                ? <Select className={`control ${s.roleSel}`} aria-label={`${who}'s role`} value={rankOf(r)} onChange={(e) => void regive(m, e.target.value as Rank)}>
+                    {GIVEN.map((g) => <option key={g} value={g}>{ROLE_NAME[g]}</option>)}
+                  </Select>
+                : <span className={`badge${r === "admin" ? " accent" : ""}`} title={r === "admin" ? "A Collex admin. Can do everything a Head Chair can, and doesn't take one of the 10 places." : undefined}>{ROLE_NAME[r]}</span>}
               {/* An admin leaves on their own, from the Admin page or with Leave; nobody else removes them. */}
-              {manage && r === "chair" ? <IconButton label={`Remove ${who}`} icon={ICONS.close} danger onClick={() => drop(m.user_id)} /> : manage ? <span className={s.peopleGap} aria-hidden="true" /> : null}
+              {removable ? <IconButton label={`Remove ${who}`} icon={ICONS.close} danger onClick={() => drop(m.user_id)} /> : chair ? <span className={s.peopleGap} aria-hidden="true" /> : null}
             </li>
           );
         })}
       </ul>
-      <form className={s.addRow2} onSubmit={add} aria-label="Add a chair by email">
+      <form className={s.addRow2} data-roles onSubmit={add} aria-label="Add someone by email">
         <label htmlFor="ch-inv" className="sr-only">Email on their Collex account</label>
-        <Why why={!manage && "Only the person who shared the committee can add people"}>
-          <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" maxLength={254} disabled={!manage} />
+        <Why why={!chair && CHAIRS_ONLY}>
+          <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" maxLength={254} disabled={!chair} />
         </Why>
-        <Why why={!manage ? "Only the person who shared the committee can add people" : busy ? "Saving\u2026" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={!manage || busy || !email.trim()}>Add</button></Why>
+        <Why why={!head && chair && "A Co-Chair can add Note-Passers only"}>
+          <Select className="control" aria-label="Their role" value={head ? given : "notes"} onChange={(e) => setGiven(e.target.value as Rank)} disabled={!head}>
+            {GIVEN.map((g) => <option key={g} value={g}>{ROLE_NAME[g]}</option>)}
+          </Select>
+        </Why>
+        <Why why={!chair ? CHAIRS_ONLY : busy ? "Saving\u2026" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={!chair || busy || !email.trim()}>Add</button></Why>
       </form>
     </section>
     </>

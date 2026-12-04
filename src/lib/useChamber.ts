@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as ch from "./chamber";
 import type { Chamber } from "./chamber";
 import { supabase } from "./supabase";
+import { asRole, type ChamberRole } from "./chamberRoles";
 
 export type Status = "loading" | "ready" | "offline" | "denied" | "signin";
 // `same`: the database's copy is still the version asked about, so the committee itself was left out of the answer.
@@ -22,7 +23,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // once and keeps following while the wifi is down, the way it always has for a committee kept only in this browser.
 // `dirty` means the copy holds changes the database has not confirmed. `uid` is whose copy it is, so nobody else who
 // logs in on the same computer is shown it. Only the console writes a copy; the display only reads.
-type Role = "owner" | "admin" | "chair";
+type Role = ChamberRole;
 type Kept = { state: Chamber; version: number; dirty: boolean; at: number; uid: string; owner: boolean; role: Role; manage: boolean };
 const KEPT = "collex:chamber:";
 const KEPT_LIST = "collex:chambers:kept";
@@ -73,8 +74,8 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
   const [c, setC] = useState<Chamber | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [owner, setOwner] = useState(false);
-  // Owner, Admin (a Collex admin on the committee) or Chair. Owners and Admins manage the people and the join code.
-  const [role, setRole] = useState<Role>("chair");
+  // Head Chair (owner or made one), Admin (a Collex admin on the committee), Co-Chair or Note-Passer: see chamberRoles.ts.
+  const [role, setRole] = useState<Role>("cochair");
   const [manage, setManage] = useState(false);
   // Something the chair should be told once, such as changes that were replaced or could not be saved.
   const [notice, setNotice] = useState<string | null>(null);
@@ -88,7 +89,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
   // Counts each time the committee being run changes, so a save loop started for one committee never sends for another.
   const run = useRef(0);
   const uid = useRef("");
-  const meta = useRef<{ owner: boolean; role: Role; manage: boolean }>({ owner: false, role: "chair", manage: false });
+  const meta = useRef<{ owner: boolean; role: Role; manage: boolean }>({ owner: false, role: "cochair", manage: false });
   const fedAt = useRef(0); // when the console in this browser last handed the display a copy
   const pushRef = useRef<() => void>(() => {});
   const reopen = useRef<() => void>(() => {});
@@ -124,7 +125,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
     full.current = false;
     heldRef.current = null;
     setHeld(false);
-    know({ owner: false, role: "chair", manage: false });
+    know({ owner: false, role: "cochair", manage: false });
 
     // The display takes each copy the console in this browser keeps, the moment it is kept.
     const onKept = (e: StorageEvent) => {
@@ -157,7 +158,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
       if (!k) { show(null); setStatus("signin"); return () => { current = false; alive.current = false; }; }
       uid.current = who;
       ver.current = k.version;
-      know({ owner: k.owner, role: k.role, manage: k.manage });
+      know({ owner: k.owner, role: asRole(k.role, k.owner), manage: k.manage });
       show(k.state);
       if (k.dirty && !o.readOnly) pending.current = [RESEND()];
       heldRef.current = cloudId;
@@ -202,7 +203,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
         const k = readKept(cloudId, uid.current);
         if (k) {
           ver.current = k.version;
-          know({ owner: k.owner, role: k.role, manage: k.manage });
+          know({ owner: k.owner, role: asRole(k.role, k.owner), manage: k.manage });
           show(k.state);
           // Changes that were never confirmed go up as soon as the connection is back. They are sent as they stand: if
           // someone else has saved since, the database's copy wins, so a stale copy can never overwrite newer work.
@@ -211,8 +212,8 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
         setStatus("offline");
         return;
       }
-      const r = data as Remote & { owner: boolean; role?: Role; manage?: boolean };
-      know({ owner: r.owner, role: r.role ?? (r.owner ? "owner" : "chair"), manage: r.manage ?? r.owner });
+      const r = data as Remote & { owner: boolean; role?: string; manage?: boolean };
+      know({ owner: r.owner, role: asRole(r.role, r.owner), manage: r.manage ?? r.owner });
       if (r.same || !r.state) { learn(r); setStatus("ready"); return; } // nothing new, and nothing to write down again
       if (first && !o.readOnly) {
         // Reloaded with changes that had not been sent, and nobody has saved since: the copy here is the newer one.

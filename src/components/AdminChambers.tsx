@@ -12,15 +12,16 @@ import board from "./board.module.css";
 import s from "@/app/admin.module.css";
 import c from "./AdminChambers.module.css";
 import { STEP, ago, procName } from "@/lib/chamberLabels";
+import { asRole, ROLE_NAME, type ChamberRole } from "@/lib/chamberRoles";
 
 export type AdminChamber = {
   id: string; name: string; owner_email: string; owner_name: string; members: number; version: number; created_at: string; updated_at: string;
   summary: { rules?: string; step?: string; topic?: string; delegates?: number; log?: { at: number; text: string }[] };
   /** The admin looking: "owner", "admin" (on it as Admin), "chair", or null when not on it. Missing before migration 0023. */
-  my_role?: "owner" | "admin" | "chair" | null; join_code?: string | null;
+  my_role?: ChamberRole | null; join_code?: string | null;
 };
-type Person = { user_id: string; name: string; email: string; is_owner: boolean; role?: "owner" | "admin" | "chair" };
-const ROLE = { owner: "Owner", admin: "Admin", chair: "Chair" } as const;
+type Person = { user_id: string; name: string; email: string; is_owner: boolean; role?: string };
+const ROLE = ROLE_NAME;
 const ENTER = <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 2.5h3a1 1 0 011 1v9a1 1 0 01-1 1h-3" /><path d="M6 5l3 3-3 3M9 8H2.5" /></svg>;
 const MONITOR = <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="1.8" y="2.5" width="12.4" height="8.5" rx="1.6" /><path d="M5.5 13.5h5M8 11v2.5" /></svg>;
 
@@ -266,7 +267,7 @@ function Inside({ x, say, reload, enter, download, copyId, raw }: {
         {team === null ? <p className="muted">Loading…</p> : (
           <ul className={c.team}>
             {team.map((p) => {
-              const r = p.role ?? (p.is_owner ? "owner" : "chair");
+              const r = asRole(p.role, p.is_owner);
               return (
                 <li key={p.user_id}>
                   <span className={c.who}><strong>{p.name || p.email}{p.user_id === me && " (you)"}</strong>{p.name && <small>{p.email}</small>}</span>

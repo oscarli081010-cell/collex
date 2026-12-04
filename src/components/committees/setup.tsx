@@ -19,7 +19,7 @@ import board from "../board.module.css";
 import { STEP, ago, procName } from "@/lib/chamberLabels";
 import Flag from "../Flag";
 import { Why } from "../RoomChair";
-import { ROLE } from "./settings";
+import { asRole, ROLE_NAME } from "@/lib/chamberRoles";
 import { STACK, uid, Duration, Seg } from "./shared";
 
 /* Join a shared committee by the code its chair gives out. */
@@ -73,7 +73,7 @@ function Join({ signedIn, initial }: { signedIn: boolean; initial: string }) {
 
 type Mine = {
   id: string; name: string; is_owner: boolean; owner_name: string; updated_at?: string;
-  role?: "owner" | "admin" | "chair"; topic?: string; rules?: string; step?: string; delegates?: number; members?: number;
+  role?: string; topic?: string; rules?: string; step?: string; delegates?: number; members?: number;
 };
 
 /* Every committee you can open: the ones you started, and the ones shared with you. */
@@ -83,7 +83,7 @@ function Yours({ signedIn, mine, seats, local }: { signedIn: boolean; mine: Mine
   const started = (mine ?? []).filter((m) => m.is_owner);
   const shared = (mine ?? []).filter((m) => !m.is_owner);
   const card = (m: Mine) => {
-    const r = m.role ?? (m.is_owner ? "owner" : "chair");
+    const r = asRole(m.role, m.is_owner);
     const stage = m.step ? STEP[m.step] ?? m.step : "";
     const facts = [procName(m.rules), m.delegates != null ? `${m.delegates} ${m.delegates === 1 ? "state" : "states"}` : "",
       m.members != null ? `${m.members + 1} ${m.members === 0 ? "person" : "people"}` : "", m.updated_at ? `Updated ${ago(m.updated_at).replace(/^Just now$/, "just now")}` : ""].filter(Boolean);
@@ -97,7 +97,7 @@ function Yours({ signedIn, mine, seats, local }: { signedIn: boolean; mine: Mine
             {!m.is_owner && <small>Run by {m.owner_name}</small>}
           </span>
           <span className={s.yourEnd}>
-            <span className={`badge${r === "admin" ? " accent" : ""}`}>{ROLE[r]}</span>
+            <span className={`badge${r === "admin" ? " accent" : ""}`}>{ROLE_NAME[r]}</span>
             <span className={s.yourGo} aria-hidden="true">→</span>
           </span>
         </button>

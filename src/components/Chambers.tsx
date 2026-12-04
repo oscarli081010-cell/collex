@@ -4,11 +4,12 @@ import Link from "next/link";
 import PageBand from "./PageBand";
 import SignInGate from "./SignInGate";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import * as ch from "@/lib/chamber";
 import { supabase } from "@/lib/supabase";
 import { forgetChamber, isId, useChamber } from "@/lib/useChamber";
+import { rankOf, RankCtx, ROLE_NAME, type Rank } from "@/lib/chamberRoles";
 import { useAuth } from "./AuthProvider";
 import IconButton, { ConfirmIconButton, ICONS } from "./IconButton";
 import { PageSkeleton } from "./Skeleton";
@@ -36,7 +37,7 @@ function scrollToTop() {
 import { useToast } from "./useToast";
 import s from "./Chambers.module.css";
 import { useChairRoom } from "@/lib/useRoom";
-import { DevicesCard, Inbox, RoomSettings } from "./RoomChair";
+import { ArmedButton, DevicesCard, Inbox, RoomSettings } from "./RoomChair";
 import { useOfflineReady } from "./Offline";
 import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
@@ -65,7 +66,11 @@ export default function Chambers() {
   const home = !cloudId && params.get("tab") !== null;
   const { ready: authReady, session } = useAuth();
   const router = useRouter();
-  const { c, status, owner, manage, act, setLocal, notice, clearNotice, me } = useChamber(cloudId, { signedIn: !!session, authReady });
+  const { c, status, owner, role, manage, act: run, setLocal, notice, clearNotice, me } = useChamber(cloudId, { signedIn: !!session, authReady });
+  // A committee kept in this browser is its chair's own. On a shared one a Note-Passer changes nothing: the database
+  // refuses their saves, and here nothing even tries (the clocks' own updates included).
+  const rank: Rank = cloudId ? rankOf(role) : "head";
+  const act = useMemo(() => (rank === "notes" ? ((() => Promise.resolve(false)) as typeof run) : run), [rank, run]);
   const [live, setLive] = useState("");
   const [view, setView] = useState<"manage" | "room" | "analytics" | "settings" | "share">("manage");
   // Which side the next view comes in from: from the right when its tab is further along the bar.
@@ -156,7 +161,7 @@ export default function Chambers() {
   // The same when a committee opens from the Committees page (Open Committee at the foot of the form, or one of Your
   // Committees further down): the console starts at its top, not where the form was scrolled to.
   // A reload straight into a committee (loading, then the console) is left where the browser puts it.
-  const page = status === "loading" || (cloudId && !c) ? "loading" : !c || home ? "home" : `console|${cloudId ?? "here"}`;
+  const page = status === "loading" || (cloudId && !c) ? "loading" : !c || home ? "home" : rank === "notes" ? `notes|${cloudId}` : `console|${cloudId ?? "here"}`;
   const pageSeen = useRef(page);
   useEffect(() => {
     if (page === "loading" || pageSeen.current === page) return;
@@ -304,6 +309,20 @@ export default function Chambers() {
     return owner ? finish(() => supabase!.rpc("delete_chamber", { cid: cloudId })) : leave();
   };
 
+  // A Note-Passer has the committee's name, the display, and a way out: nothing on the console is theirs to press.
+  if (rank === "notes") return (
+    <main id="top" className={`container ${s.setup}`}>
+      <div className={`${board.empty} ${s.gate}`}>
+        <Gavel />
+        <h1 className={board.emptyTitle}>{c.name}</h1>
+        <p>You&rsquo;re the {ROLE_NAME.notes} here. A Head Chair can change your role from the Share tab.</p>
+        <a className="button" href={display} target="_blank" rel="noopener">Open the Display</a>
+        <ArmedButton label="Leave This Committee" again="Click Again to Leave" onConfirm={() => void leave()} />
+      </div>
+      {node}
+    </main>
+  );
+
   const inDebate = c.step === "caucus" || c.step === "floor" || c.step === "amend";
   const t = c.tr;
   const trWork = !!t && c.step !== "welcome" && c.step !== "roll" && c.step !== "ended"; // the motions and documents
@@ -317,6 +336,7 @@ export default function Chambers() {
 
   return (
     <BackCtx.Provider value={{ me, say, redo }}>
+    <RankCtx.Provider value={rank}>
     <main id="top" className={`container ${s.page} ${s.console}`} data-from={from} data-rail-w={railWidth}>
       <header className={s.deskBar}>
         <div className={s.deskId}>
@@ -373,8 +393,8 @@ export default function Chambers() {
       ) : view === "share" ? (
         <div key="share" id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.tabGrid} data-share data-solo={!cloudId || undefined}>
           {/* The chairs' card and the delegates' card mirror each other side by side; the conference is one row under both. */}
-          <Share c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
-          {cloudId && <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage={manage} say={say} refresh={rm.refresh} />}
+          <Share c={c} cloudId={cloudId} rank={rank} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
+          {cloudId && <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage say={say} refresh={rm.refresh} />}
           {cloudId && <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />}
         </div>
       ) : view === "room" && cloudId && rm.data ? (
@@ -403,6 +423,7 @@ export default function Chambers() {
       )}
       {node}
     </main>
+    </RankCtx.Provider>
     </BackCtx.Provider>
   );
 }

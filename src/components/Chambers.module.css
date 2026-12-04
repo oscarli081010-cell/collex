@@ -113,6 +113,8 @@
 .addRow > button[type="submit"] { grid-column: 1 / -1; width: 100%; height: 46px; }
 .addRow2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .addRow2 :global(.button) { height: auto; align-self: stretch; min-width: 96px; }
+.addRow2[data-roles] { grid-template-columns: minmax(0, 1fr) 160px auto; }
+@media (max-width: 560px) { .addRow2[data-roles] { grid-template-columns: minmax(0, 1fr) auto; } .addRow2[data-roles] > :first-of-type { grid-column: 1 / -1; } }
 /* One pill with two or three choices and a highlight that slides to the one picked, like the site's other tab controls. */
 .seg3 { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; border-radius: var(--radius); background: var(--surface); }
 .seg3 button { position: relative; z-index: 1; min-height: 38px; padding: 0 14px; border: 0; border-radius: var(--r-tile); background: transparent; color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; transition: color var(--duration-fast) var(--ease-smooth-out); }
@@ -750,6 +752,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .people :global(.iconbtn) { width: 32px; height: 32px; }
 .people :global(.iconbtn) svg { width: 14px; height: 14px; }
 .peopleGap { flex: none; width: 32px; }
+.roleSel { flex: none; width: 150px; }
 @media (pointer: coarse) { .people :global(.iconbtn) { width: 44px; height: 44px; } .peopleGap { width: 44px; } }
 .codeActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .codeActions :global(.button) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-width: 0; padding-inline: 12px; white-space: nowrap; }

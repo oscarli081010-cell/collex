@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useContext, useEffect, useRef, useState } from "react";
+import { END_WHY, RankCtx } from "@/lib/chamberRoles";
 import * as ch from "@/lib/chamber";
 import type { Chamber, Side } from "@/lib/chamber";
 import s from "../Chambers.module.css";
@@ -170,6 +171,7 @@ function AmendCard({ c, a, by = true, short = false }: { c: Chamber; a: ch.Amend
 
 /* The floor: who has it, the time, and the one thing the chair does next. */
 export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: Act; left: number; now: number; state: string; toggle: () => void }) {
+  const rank = useContext(RankCtx);
   const sp = c.speech;
   const name = (id: string | null) => ch.nameOf(c, id);
   // A right of reply being heard takes the floor: its name, its clock and its buttons, until the chair ends it. The
@@ -482,7 +484,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         p: <button type="button" className="button" onClick={() => act(ch.backToGeneral)}>Back to the Resolutions</button>,
         m: <>
           <button type="button" className="button secondary" onClick={() => act(ch.reopenVote)}>Reopen the Vote</button>
-          <ArmedButton label="End the Committee" again="Click Again to End the Committee" onConfirm={() => act(ch.endCommittee)} />
+          <Why why={rank === "cochair" && END_WHY}><ArmedButton label="End the Committee" again="Click Again to End the Committee" disabled={rank === "cochair"} onConfirm={() => act(ch.endCommittee)} /></Why>
         </>,
       } : {
         b: <>
@@ -497,7 +499,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         p: <Why why={!nextRes.trim() && "Type the next resolution first"}><button type="submit" form="fl-next-form" className="button" disabled={!nextRes.trim()}>Start the Next Resolution</button></Why>,
         m: <>
           <button type="button" className="button secondary" onClick={() => act(ch.reopenVote)}>Reopen the Vote</button>
-          <ArmedButton label="End the Committee" again="Click Again to End the Committee" onConfirm={() => act(ch.endCommittee)} />
+          <Why why={rank === "cochair" && END_WHY}><ArmedButton label="End the Committee" again="Click Again to End the Committee" disabled={rank === "cochair"} onConfirm={() => act(ch.endCommittee)} /></Why>
         </>,
       };
       case "ended": return {
