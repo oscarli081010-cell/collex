@@ -112,7 +112,7 @@
 /* The extra specificity (.stage) beats the site's own .display size, which otherwise wins a tie inside the display. */
 .stage .name, .stage .heading {
   font-family: var(--serif); font-weight: 400; letter-spacing: var(--tracking-tight); line-height: 1.02; color: var(--ink);
-  font-size: clamp(32px, calc(var(--u) * 10 * var(--k, 1)), 1100px); overflow-wrap: anywhere; text-wrap: balance; min-width: 0;
+  font-size: clamp(36px, calc(var(--u) * 13 * var(--k, 1)), 1400px); overflow-wrap: anywhere; text-wrap: balance; min-width: 0;
 }
 /* Who has the floor is the biggest thing in the room: a short name like "China" is a fifth of the screen's width high.
    It wraps at the word rather than shrinking past the step its length gives it. */

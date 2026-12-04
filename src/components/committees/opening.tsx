@@ -45,7 +45,7 @@ export function RollCallOpen({ c, act }: { c: Chamber; act: Act }) {
     <Stage c={c} act={act} view="roll" labelledBy="rc-h" title="Roll Call" chips={<span className={s.chip} data-tone="accent">Attendance</span>}
       body={<>
         <Stats label="Roll Call So Far" bar grid items={[
-          { label: "P & V", value: n.voting, tone: "ok" },
+          { label: "Present and Voting", value: n.voting, tone: "ok" },
           { label: "Present", value: n.present, tone: "accent" },
           { label: "Absent", value: n.absent, tone: "bad" },
           { label: "Not Marked Yet", value: n.unmarked, tone: "none" },
@@ -104,7 +104,7 @@ export function Attendance({ c, act }: { c: Chamber; act: Act }) {
         <h2 id="at-h" className={s.h2}>Attendance</h2>
       </div>
       <Stats label="Attendance" bar items={[
-        { label: "P & V", value: n.voting, tone: "ok" },
+        { label: "Present and Voting", value: n.voting, tone: "ok" },
         { label: "Present", value: n.present, tone: "accent" },
         { label: "Absent", value: n.absent, tone: "bad" },
         ...(n.unmarked ? [{ label: "Not Marked", value: n.unmarked, tone: "none" as const }] : []),

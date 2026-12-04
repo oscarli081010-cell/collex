@@ -38,7 +38,9 @@ export type Amendment = { id: string; by: string; how?: AmendHow; /** Trinity: t
   /** Standard and Custom: an amendment to this amendment (second degree) has `to`, the amendment it changes. Its text is the amendment's new wording. */
   to?: string;
   /** The amendment's wording before an amendment to it passed. */
-  was?: string };
+  was?: string;
+  /** The vote that decided it, kept for the chairs to look back on (`overruled` when the President's ruling went against the count). */
+  vote?: { yes: number; no: number; abstain: number; overruled?: boolean } };
 /** Standard and Custom: an amendment to the amendment being debated, debated and voted on first. `held` is the amendment's own speakers' list, set aside meanwhile. */
 export type SubAmend = { id: string; stage: "debate" | "vote"; held: Debate };
 /** What a state did, for the analytics: a speech of each kind, a Point of Information asked or answered, an amendment handed in or signed. */
@@ -1079,7 +1081,9 @@ export function decideAmendment(c: Chamber, ruling: Ruling, id: string): Chamber
   const result: Result = { title: `Amendment from ${nameOf(c, a.by)}`, kind: "amendment", amendment: a.id, passed: yes, yes: p.yes, no: p.no, abstain: p.abstain, ...(p.ballots ? { ballots: p.ballots } : {}) };
   const tail = `${p.yes} for, ${p.no} against, ${p.abstain} abstaining${overrule ? ", overruled" : ""}${rollTail(c, p)}`;
   // On to the next amendment.
-  const next: Chamber = { ...setAmendment(c, a.id, yes ? "passed" : "failed"), step: "floor", amend: null, poll: null, debate: c.tr ? c.tr.saved ?? emptyDebate() : c.held ?? emptyDebate(), held: null, result, timer: null, ...(c.tr ? { tr: { ...c.tr, saved: null, cauc: null } } : {}) };
+  const decided = setAmendment(c, a.id, yes ? "passed" : "failed");
+  const vote = { yes: p.yes, no: p.no, abstain: p.abstain, ...(overrule ? { overruled: true } : {}) };
+  const next: Chamber = { ...decided, amendments: decided.amendments.map((x) => (x.id === a.id ? { ...x, vote } : x)), step: "floor", amend: null, poll: null, debate: c.tr ? c.tr.saved ?? emptyDebate() : c.held ?? emptyDebate(), held: null, result, timer: null, ...(c.tr ? { tr: { ...c.tr, saved: null, cauc: null } } : {}) };
   return note(next, `Amendment from ${nameOf(c, a.by)} ${yes ? "passed" : "failed"} (${tail})`);
 }
 
@@ -1119,7 +1123,7 @@ function decideSub(c: Chamber, ruling: Ruling, id: string): Chamber {
   const overrule = ruling !== null && yes !== passes(p);
   const result: Result = { title: `Amendment to the amendment from ${nameOf(c, s.by)}`, kind: "amendment", amendment: s.id, passed: yes, yes: p.yes, no: p.no, abstain: p.abstain, ...(p.ballots ? { ballots: p.ballots } : {}) };
   const tail = `${p.yes} for, ${p.no} against, ${p.abstain} abstaining${overrule ? ", overruled" : ""}${rollTail(c, p)}`;
-  const amendments = c.amendments.map((x) => (x.id === s.id ? { ...x, status: (yes ? "passed" : "failed") as Amendment["status"] } : x.id === a.id && yes ? { ...x, text: s.text, was: x.was ?? x.text } : x));
+  const amendments = c.amendments.map((x) => (x.id === s.id ? { ...x, status: (yes ? "passed" : "failed") as Amendment["status"], vote: { yes: p.yes, no: p.no, abstain: p.abstain, ...(overrule ? { overruled: true } : {}) } } : x.id === a.id && yes ? { ...x, text: s.text, was: x.was ?? x.text } : x));
   const { sub: _s, ...amend } = c.amend!;
   const next: Chamber = { ...c, amendments, amend: { ...amend, stage: "debate" }, debate: sub.held, poll: null, result };
   return note(next, yes ? `Amendment to the amendment from ${nameOf(c, s.by)} passed (${tail}). The amendment now reads: ${s.text}` : `Amendment to the amendment from ${nameOf(c, s.by)} failed (${tail})`);

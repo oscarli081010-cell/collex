@@ -8,7 +8,8 @@ import Select from "../Select";
 import { Gavel } from "../Drawings";
 import board from "../board.module.css";
 import { Why } from "../RoomChair";
-import { uid, type Act, Duration, CardSide } from "./shared";
+import { uid, type Act, Duration, CardSide, steps } from "./shared";
+import { useDragSort } from "../DragSort";
 
 /* Trinity Grammar MUN: motions. Raised in any order, put in the order the chair chooses, then voted on by placard. */
 export function Motions({ c, act }: { c: Chamber; act: Act }) {
@@ -21,6 +22,7 @@ export function Motions({ c, act }: { c: Chamber; act: Act }) {
   const [per, setPer] = useState<number | null>(60);
   const [ref, setRef] = useState("");
   const waiting = ch.waitingMotions(c);
+  const grip = useDragSort((from, to) => { const id = waiting[from]?.id; if (id) act((x) => steps(x, from, to, (y, d) => ch.moveMotion(y, id, d))); });
   const past = c.tr!.motions.filter((m) => m.status === "passed" || m.status === "failed").slice(-6).reverse();
   const input: ch.MotionInput = { kind, by: by || null, topic, total: total ?? 0, per: per ?? 0, ref: ref || null };
   const err = ch.motionError(c, input);
@@ -100,10 +102,10 @@ export function Motions({ c, act }: { c: Chamber; act: Act }) {
       {waiting.length > 0 && (
         <ol className={s.queue}>
           {waiting.map((m, i) => (
-            <li key={m.id} className={`${s.card} ${s.motion}`} data-next={i === 0}>
+            <li key={m.id} className={`${s.card} ${s.motion}`} data-next={i === 0} data-sort-item="">
               <span className={s.cardTop}>
                 <span className={s.cardTitle}>{ch.MOTION_LABEL[m.kind]}</span>
-                <CardSide next={i === 0} first={i === 0} last={i === waiting.length - 1} label="motion" move={(d) => act((x) => ch.moveMotion(x, m.id, d))} />
+                <CardSide next={i === 0} grip={grip(i, waiting.length, ch.MOTION_LABEL[m.kind])} />
               </span>
               <span className={s.cardMeta}>
                 <span className={s.cardLine}>{m.by && <><strong>{ch.nameOf(c, m.by)}</strong> proposes{ch.motionDetail(c, m) ? " " : ""}</>}{ch.motionDetail(c, m)}</span>

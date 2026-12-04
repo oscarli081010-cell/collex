@@ -10,7 +10,8 @@ import Flag from "../Flag";
 import { Why } from "../RoomChair";
 import { Placard } from "../Drawings";
 import board from "../board.module.css";
-import { SWAP, uid, SIDE, type Act, Seg, SideSwitch, CardSide } from "./shared";
+import { SWAP, uid, SIDE, type Act, Seg, SideSwitch, CardSide, steps } from "./shared";
+import { useDragSort } from "../DragSort";
 
 /** A name for searching: lower case, without accents, so "cote" finds Côte d'Ivoire. */
 const fold = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -50,6 +51,21 @@ const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ([
 export function Lists({ c, act }: { c: Chamber; act: Act }) {
   const next = ch.nextCandidate(c);
   const order = ch.speakingOrder(c); // one list, in the order the states will be called (the sides take turns)
+  // A state dragged to a new place moves past its own side until it is called there (or as near as the sides taking turns allow).
+  const grip = useDragSort((from, to) => {
+    const id = order[from]?.id;
+    if (id) act((y) => {
+      let z = y;
+      for (let k = 0; k < order.length; k++) {
+        const at = ch.speakingOrder(z).findIndex((x) => x.id === id);
+        if (at === to || at < 0) break;
+        const n = ch.shiftList(z, id, at < to ? 1 : -1);
+        if (n === z) break;
+        z = n;
+      }
+      return z;
+    });
+  });
   const plain = !ch.sided(c); // the general list and a moderated caucus have no sides
   const heading = listHeading(c);
 
@@ -70,13 +86,12 @@ export function Lists({ c, act }: { c: Chamber; act: Act }) {
         {order.length ? (
           <ol className={s.queue}>
             {order.map((x, i) => (
-              <li key={x.id} data-next={next?.id === x.id}>
+              <li key={x.id} data-next={next?.id === x.id} data-sort-item="">
+                <button {...grip(i, order.length, ch.nameOf(c, x.id))} />
                 <span className={s.qPlace} title={`Called ${ordinal(i + 1)}`}><span className="sr-only">Called </span>{i + 1}</span>
                 <span className={s.qname}><Flag name={ch.nameOf(c, x.id)} />{ch.nameOf(c, x.id)}</span>
                 {(!plain || x.stance) && <span className={s.chip} data-side={x.side}>{SIDE[x.side]}</span>}
                 <span className={s.rowBtns}>
-                  <IconButton label={`Move ${ch.nameOf(c, x.id)} up`} icon={ICONS.up} onClick={() => act((y) => ch.shiftList(y, x.id, -1))} />
-                  <IconButton label={`Move ${ch.nameOf(c, x.id)} down`} icon={ICONS.down} onClick={() => act((y) => ch.shiftList(y, x.id, 1))} />
                   {!plain && <IconButton label={`${ch.nameOf(c, x.id)} changes side`} icon={SWAP} onClick={() => act((y) => ch.switchSide(y, x.id))} />}
                   <IconButton label={`Remove ${ch.nameOf(c, x.id)}`} icon={ICONS.close} onClick={() => act((y) => ch.removeFromList(y, x.id))} />
                 </span>
@@ -255,6 +270,7 @@ export function SubAmend({ c, act, parent }: { c: Chamber; act: Act; parent: ch.
 
 export function AmendmentQueue({ c, act }: { c: Chamber; act: Act }) {
   const waiting = ch.waitingAmendments(c);
+  const grip = useDragSort((from, to) => { const id = waiting[from]?.id; if (id) act((x) => steps(x, from, to, (y, d) => ch.moveAmendment(y, id, d))); });
   const live = c.amendments.find((a) => a.id === c.amend?.id);
   const subLive = c.amendments.find((a) => a.id === c.amend?.sub?.id);
   const name = (id: string) => ch.nameOf(c, id);
@@ -293,10 +309,10 @@ export function AmendmentQueue({ c, act }: { c: Chamber; act: Act }) {
             </li>
           )}
           {waiting.map((a, i) => (
-            <li key={a.id} className={`${s.card} ${s.amend}`} data-next={!live && i === 0}>
+            <li key={a.id} className={`${s.card} ${s.amend}`} data-next={!live && i === 0} data-sort-item="">
               <span className={s.cardTop}>
                 <span className={s.cardTitle}><Flag name={name(a.by)} />{name(a.by)}{a.how && ` \u00B7 ${HOW[a.how]}`}{a.clause && ` \u00B7 ${a.clause}`}</span>
-                <CardSide next={!live && i === 0} first={i === 0} last={i === waiting.length - 1} label="amendment" move={(d) => act((x) => ch.moveAmendment(x, a.id, d))} />
+                <CardSide next={!live && i === 0} grip={grip(i, waiting.length, `the amendment from ${name(a.by)}`)} />
               </span>
               <span className={s.amText}>{a.text}</span>
               <span className={s.kActions}>
@@ -325,8 +341,32 @@ export function DecidedAmendments({ c }: { c: Chamber }) {
         <h2 id="ch-am-done" className={s.h2}>{done.every((a) => a.status === "passed") ? "Passed Amendments" : "Passed and Failed Amendments"}</h2>
         <span className={s.wCount}>{done.length}</span>
       </div>
-      <ul className={s.states}>
-        {done.map((a) => <li key={a.id}><span>{name(a.by)}{a.clause && ` · ${a.clause}`}{a.to && " · To an amendment"}</span><span className={s.chip} data-tone={a.status === "passed" ? "ok" : a.status === "failed" || a.status === "invalid" ? "bad" : undefined}>{STATUS[a.status]}</span></li>)}
+      {/* Each one opens to show all of it: what it changed and how it now reads, who signed it, and the vote that decided it. */}
+      <ul className={s.doneList}>
+        {done.map((a) => {
+          const parent = a.to ? c.amendments.find((x) => x.id === a.to) : undefined;
+          const signed = [a.seconder, ...a.backers].filter((x, i, all): x is string => !!x && x !== a.by && all.indexOf(x) === i && ch.has(c, x));
+          return (
+            <li key={a.id}>
+              <details className={s.doneItem}>
+                <summary>
+                  <span className={s.doneTitle}><Flag name={name(a.by)} />{name(a.by)}{a.clause && ` · ${a.clause}`}</span>
+                  <span className={s.chip} data-tone={a.status === "passed" ? "ok" : a.status === "failed" || a.status === "invalid" ? "bad" : undefined}>{STATUS[a.status]}</span>
+                  <svg className={s.doneChevron} width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+                </summary>
+                <div className={s.doneBody}>
+                  <p className={s.doneKicker}>{[a.how ? HOW[a.how] : "Amend", a.clause, parent ? `To the amendment from ${name(parent.by)}` : null].filter(Boolean).join(" · ")}</p>
+                  {a.text && <p className={s.doneText}>{a.text}</p>}
+                  <dl className={s.doneFacts}>
+                    {a.was && <div><dt>First Read</dt><dd>{a.was}</dd></div>}
+                    {signed.length > 0 && <div><dt>{a.seconder && !a.backers.length ? "Seconded By" : "Signed By"}</dt><dd className={s.doneSigners}>{signed.map((x) => <span key={x}><Flag name={name(x)} />{name(x)}</span>)}</dd></div>}
+                    {a.vote && <div><dt>Vote</dt><dd>{a.vote.yes} for, {a.vote.no} against, {a.vote.abstain} abstaining{a.vote.overruled ? " (overruled by the President)" : ""}</dd></div>}
+                  </dl>
+                </div>
+              </details>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

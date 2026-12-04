@@ -525,7 +525,7 @@ export default function ChamberDisplay() {
     mid = <Screen kicker={["Moderated caucus"]} heading={k.topic} clock={kClock} dominant />;
   } else if (c.step === "caucus") {
     const kNote = ch.caucusNote(c).trim() || undefined;
-    mid = <Screen heading={k?.kind === "final" ? "Final unmoderated caucus" : c.tr ? "Unmoderated caucus" : "Caucus"} k={0.62} note={kNote} clock={timer} dominant />;
+    mid = <Screen heading={k?.kind === "final" ? "Final unmoderated caucus" : c.tr ? "Unmoderated caucus" : "Caucus"} k={0.78} note={kNote} clock={timer} dominant />;
   } else if (c.step === "amend" && amendment && subA) {
     const subPill = ["Amendment to the amendment", `from ${name(subA.by)}`];
     mid = c.poll ? (

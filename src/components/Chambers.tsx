@@ -5,6 +5,7 @@ import PageBand from "./PageBand";
 import SignInGate from "./SignInGate";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { usePill } from "./usePill";
 import * as ch from "@/lib/chamber";
 import { supabase } from "@/lib/supabase";
@@ -192,14 +193,15 @@ export default function Chambers() {
     window.clearTimeout(barAnim.current);
     try { if (next) localStorage.setItem(BAR_KEY, "show"); else localStorage.removeItem(BAR_KEY); } catch { /* kept for this visit only */ }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.dataset.barAt = window.scrollY > 4 ? "stuck" : "top";
     if (next) {
       setBarShown(true);
       el.dataset.barMove = "in";
-      barAnim.current = window.setTimeout(() => { delete el.dataset.barMove; }, 420);
+      barAnim.current = window.setTimeout(() => { delete el.dataset.barMove; delete el.dataset.barAt; }, 400);
     } else if (still) setBarShown(false);
     else {
       el.dataset.barMove = "out";
-      barAnim.current = window.setTimeout(() => { delete el.dataset.barMove; setBarShown(false); }, 220);
+      barAnim.current = window.setTimeout(() => { flushSync(() => setBarShown(false)); delete el.dataset.barMove; delete el.dataset.barAt; }, 240);
     }
   };
   useEffect(() => {
@@ -314,7 +316,7 @@ export default function Chambers() {
     <main id="top" className={`container ${s.page} ${s.console}`} data-from={from}>
       <header className={s.deskBar}>
         <div className={s.deskId}>
-          <h1 className={`serif ${s.deskName}`}>
+          <h1 className={s.deskName}>
             {c.name}
           </h1>
           <dl className={s.deskFacts}>

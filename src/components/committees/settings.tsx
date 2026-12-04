@@ -116,7 +116,6 @@ export function Sounds({ c, act }: { c: Chamber; act: Act }) {
           <span>Warning tone on the display 10 seconds before the end</span>
         </label>
       </div>
-      <p className={s.hint}>The display needs one click before a browser lets it make a sound.</p>
     </section>
   );
 }

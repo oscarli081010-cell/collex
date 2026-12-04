@@ -140,7 +140,19 @@ function ThemePicker({ userId, initial, onSaved }: { userId: string; initial: Th
   );
 }
 
+/** When a form gives way to its next step (the code to type, the reset form), the page goes back to the top so the new
+ *  step is in view, not left above where the button was pressed. */
+function useBackToTop(key: unknown) {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current && key === undefined) { first.current = false; return; }
+    first.current = false;
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [key]);
+}
+
 function Sent({ email, kind, onBack }: { email: string; kind: "signup" | "reset"; onBack: () => void }) {
+  useBackToTop("sent");
   const { say, node } = useToast();
   const router = useRouter();
   const [checking, setChecking] = useState(false);
@@ -296,6 +308,7 @@ export function SignupForm() {
 export function LoginForm() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "reset">("login");
+  useBackToTop(mode === "login" ? undefined : mode);
   const [error, setError] = useState("");
   const [emailErr, setEmailErr] = useState("");
   const [busy, setBusy] = useState(false);

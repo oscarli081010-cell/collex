@@ -4,7 +4,6 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import * as ch from "@/lib/chamber";
 import type { Chamber, Side } from "@/lib/chamber";
 import { usePill } from "../usePill";
-import IconButton, { ICONS } from "../IconButton";
 import { Why } from "../RoomChair";
 import Flag from "../Flag";
 import s from "../Chambers.module.css";
@@ -254,16 +253,22 @@ export function Stats({ items, bar, label, grid }: { items: Stat[]; bar?: boolea
   );
 }
 
-/** The tag and the two arrows at the top right of a queued card, the same on an amendment and a motion. */
-export function CardSide({ next, tag, first, last, label, move }: { next?: boolean; tag?: string; first: boolean; last: boolean; label: string; move: (by: -1 | 1) => void }) {
+/** The tag and the grip at the top right of a queued card, the same on an amendment and a motion: the card is dragged by it. */
+export function CardSide({ next, tag, grip }: { next?: boolean; tag?: string; grip?: React.ButtonHTMLAttributes<HTMLButtonElement> }) {
   return (
     <span className={s.cardSide}>
       {next && <span className={s.nextTag}>{tag ?? "Next"}</span>}
-      <IconButton label={`Move ${label} up`} tip={first ? "Already first" : undefined} icon={ICONS.up} disabled={first} onClick={() => move(-1)} />
-      <IconButton label={`Move ${label} down`} tip={last ? "Already last" : undefined} icon={ICONS.down} disabled={last} onClick={() => move(1)} />
+      {grip && <button {...grip} />}
     </span>
   );
 }
+
+/** Applies a one-step move `|to - from|` times, so a drag across several places lands in one change. */
+export const steps = <T,>(x: T, from: number, to: number, one: (y: T, by: -1 | 1) => T): T => {
+  let y = x;
+  for (let k = 0; k < Math.abs(to - from); k++) y = one(y, to > from ? 1 : -1);
+  return y;
+};
 
 /** Whether a state's name answers what the chair typed to find it: any part of the name, or its usual short form ("USA"). */
 export const findsState = (name: string, q: string) => {

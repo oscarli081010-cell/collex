@@ -263,10 +263,12 @@
 .stepTitle { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.02; letter-spacing: -0.015em; }
 .stepText { max-width: 34ch; color: var(--muted); font-size: 17px; line-height: 1.5; }
 .stepShot { display: none; }
-.tourStage { position: relative; }
-/* Starts well below the heading. The space under the laptop's base is given back (the negative margin), so it can stay
-   level with the last step's words instead of being pushed up by the end of the column. */
-.tourSticky { position: sticky; top: calc(36px + 50svh - 14vw); width: 100%; margin-top: clamp(56px, 11vw, 160px); margin-bottom: -20vw; }
+.tourStage { position: relative; container-type: inline-size; }
+/* A window-tall box pinned to the top with the laptop centred in it (its body, not the room left under its base), so the laptop sits across the middle of the window,
+   level with the step that is on. Each step's words are centred in a box 80svh tall, so the last one is 10svh higher than
+   the end of the column: the negative margin lets the box run that far past it, and it lets go exactly when the last
+   step's words reach the middle, then leaves with them, still level. */
+.tourSticky { position: sticky; top: 0; height: 100svh; width: 100%; display: grid; align-content: start; padding-top: calc(50svh - 30cqw); margin-bottom: -10svh; } /* the laptop itself is about 60cqw tall */
 /* The laptop's angle is a pose for the step (eased over 1600ms when the step changes) plus a sway the scroll drives the
    whole time, so it keeps turning between steps instead of sitting still. */
 @property --pose-x { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
@@ -413,7 +415,7 @@
   100% { opacity: 0; background-position: 0% 0; }
 }
 @keyframes duoTurn { from { transform: rotateX(-40deg) rotateY(46deg); } to { transform: rotateX(-12deg) rotateY(6deg); } }
-@keyframes tourDrift { from { translate: 0 5%; } to { translate: 0 -5%; } }
+@keyframes tourDrift { from { translate: 0 4%; } to { translate: 0 -4%; } }
 @keyframes tourSway { from { --sway-x: 5deg; --sway-y: 16deg; } to { --sway-x: -5deg; --sway-y: -16deg; } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -469,7 +471,7 @@
     .duoLaptop { animation: laptopIn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
     .duoBody { animation: duoTurn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
     /* The tour laptop stays pinned beside the steps, but floats up as they pass so it never sits frozen… */
-    .tourSticky { animation: tourDrift linear both; animation-timeline: --tour; animation-range: cover 0% cover 100%; }
+    .tourSticky > * { animation: tourDrift linear both; animation-timeline: --tour; animation-range: cover 0% cover 100%; }
     /* …and keeps turning slowly the whole way, on top of each step's pose. */
     .tourSticky .tourBody { animation: tourSway linear both; animation-timeline: --tour; animation-range: cover 0% cover 100%; }
     /* Once the projector is fully lit (screenIn ends at 45%), a glint sweeps across it. */

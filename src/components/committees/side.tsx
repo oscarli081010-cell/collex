@@ -6,7 +6,7 @@ import type { Chamber } from "@/lib/chamber";
 import s from "../Chambers.module.css";
 import Flag from "../Flag";
 import { type Act, SIDE } from "./shared";
-import IconButton, { ICONS } from "../IconButton";
+import { useDragSort } from "../DragSort";
 import { Lists, AddToList, listHeading, AmendmentForm, AmendmentQueue, DecidedAmendments, HOW } from "./amendments";
 import { Motions, Documents } from "./motions";
 import { chairTip } from "@/lib/tips";
@@ -75,13 +75,12 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
   const [on, setOn] = useState<Widget[]>(() => (typeof window === "undefined" ? DEFAULT : load()));
   const [edit, setEdit] = useState(false);
   const [placed, setPlaced] = useState<Widget[]>(() => (typeof window === "undefined" ? WIDGETS.map((w) => w.id) : loadOrder()));
-  const move = (id: Widget, by: -1 | 1) => setPlaced((cur) => {
-    const i = cur.indexOf(id), j = i + by;
+  const grip = useDragSort((i, j) => setPlaced((cur) => {
     if (i < 0 || j < 0 || j >= cur.length) return cur;
-    const next = [...cur]; [next[i], next[j]] = [next[j], next[i]];
+    const next = [...cur]; next.splice(j, 0, ...next.splice(i, 1));
     try { localStorage.setItem(ORDER_KEY, JSON.stringify(next)); } catch { /* kept for this visit only */ }
     return next;
-  });
+  }));
   // Each widget takes its place in the column from the chair's order (the column is a flex box, so no markup moves).
   const at = (id: Widget) => ({ order: placed.indexOf(id) });
   const toggle = (id: Widget) => setOn((cur) => {
@@ -204,12 +203,9 @@ export function Side({ c, act, show }: { c: Chamber; act: Act; show: Record<Side
               {placed.map((id, i) => {
                 const w = WIDGETS.find((x) => x.id === id)!;
                 return (
-                  <div key={id} className={s.wPickRow}>
+                  <div key={id} className={s.wPickRow} data-sort-item="">
+                    <button {...grip(i, placed.length, w.label)} />
                     <label><input type="checkbox" checked={on.includes(id)} onChange={() => toggle(id)} /><span>{w.label}</span></label>
-                    <span className={s.wPickMove}>
-                      <IconButton label={`Move ${w.label} up`} tip={i === 0 ? "Already first" : undefined} icon={ICONS.up} disabled={i === 0} onClick={() => move(id, -1)} />
-                      <IconButton label={`Move ${w.label} down`} tip={i === placed.length - 1 ? "Already last" : undefined} icon={ICONS.down} disabled={i === placed.length - 1} onClick={() => move(id, 1)} />
-                    </span>
                   </div>
                 );
               })}

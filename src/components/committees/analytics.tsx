@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber } from "@/lib/chamber";
 import { hasActivity, repliesOf, reportCss, reportData, reportHtml } from "@/lib/chamberReport";
@@ -149,9 +149,19 @@ function ExportPdf({ c, say, cloudId }: { c: Chamber; say: (t: string) => void; 
    mark and feedback, never the private notes. */
 function Scores({ c, act, cloudId, say }: { c: Chamber; act: Act; cloudId?: string | null; say: (t: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  // While a state is being marked the table keeps the order it had, so its row (and the marks under it) don't jump as the marks change.
+  const [held, setHeld] = useState<string[] | null>(null);
   const stats = new Map(ch.summary(c).map((r) => [r.id, r]));
-  const rows = c.delegates.map((d) => ({ d, sc: ch.scoreOf(c, d.id), st: stats.get(d.id) }))
+  const ranked = c.delegates.map((d) => ({ d, sc: ch.scoreOf(c, d.id), st: stats.get(d.id) }))
     .sort((a, b) => ch.scoreTotal(b.sc) - ch.scoreTotal(a.sc) || (b.st?.secs ?? 0) - (a.st?.secs ?? 0) || a.d.name.localeCompare(b.d.name));
+  const place = (id: string) => { const i = held?.indexOf(id) ?? -1; return i < 0 ? Infinity : i; };
+  const rows = held ? [...ranked].sort((a, b) => place(a.d.id) - place(b.d.id)) : ranked;
+  const toggle = (id: string) => {
+    const next = open === id ? null : id;
+    setOpen(next);
+    setHeld(next ? rows.map((x) => x.d.id) : null);
+  };
+  const cols = ch.SCORE_KEYS.length + 4;
   return (
     <div id="cha-panel-scores" role="tabpanel" aria-labelledby="cha-tab-scores" className={s.panelBody}>
       <div className={s.tableWrap}>
@@ -161,21 +171,30 @@ function Scores({ c, act, cloudId, say }: { c: Chamber; act: Act; cloudId?: stri
           </thead>
           <tbody>
             {rows.map(({ d, sc, st }) => (
-              <tr key={d.id}>
+              <Fragment key={d.id}>
+              <tr data-open={open === d.id || undefined}>
                 <th scope="row"><span className={s.aName}><Flag name={d.name} />{d.name}</span></th>
                 {ch.SCORE_KEYS.map((k) => <td key={k}>{sc[k]}</td>)}
                 <td><strong>{ch.scoreTotal(sc)}</strong> / 40</td>
                 <td>{st?.speeches ?? 0}</td>
-                <td><button type="button" className="button secondary sm" aria-expanded={open === d.id} onClick={() => setOpen(open === d.id ? null : d.id)}>{open === d.id ? "Done" : "Mark"}</button></td>
+                <td><button type="button" className="button secondary sm" aria-expanded={open === d.id} onClick={() => toggle(d.id)}>{open === d.id ? "Done" : "Mark"}</button></td>
               </tr>
+              {/* The marks open right under the state's own row, where the chair pressed Mark. */}
+              {open === d.id && ch.has(c, open) && <tr className={s.scoreRow}><td colSpan={cols}><MarkBox c={c} act={act} open={open} /></td></tr>}
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
-      {open && ch.has(c, open) && (() => {
+      {cloudId && <ReleaseMarks cid={cloudId} act={act} say={say} />}
+    </div>
+  );
+}
+
+function MarkBox({ c, act, open }: { c: Chamber; act: Act; open: string }) {
         const sc = ch.scoreOf(c, open);
         return (
-          <section className={`${s.procedure} ${s.scoreBox}`} aria-labelledby="sc-h">
+          <section className={`t-reveal ${s.procedure} ${s.scoreBox}`} aria-labelledby="sc-h">
             <h3 id="sc-h" className={s.h2}>Marks for {ch.nameOf(c, open)}</h3>
             <div className={s.scoreGrid}>
               {ch.SCORE_KEYS.map((k) => (
@@ -186,14 +205,10 @@ function Scores({ c, act, cloudId, say }: { c: Chamber; act: Act; cloudId?: stri
               ))}
             </div>
             {/* Two boxes, and only the second ever reaches the delegate: Release Marks copies the four marks and the feedback. */}
-            <NoteBox key={`m-${open}`} c={c} act={act} who={open} id="sc-memo" label="Private Notes" hint="Only the chairs see these. They are never released." />
-            <NoteBox key={`f-${open}`} c={c} act={act} who={open} id="sc-note" kind="feedback" rows={2} label="Feedback for the Delegate" hint="The delegate sees this when you release marks." />
+            <NoteBox key={`m-${open}`} c={c} act={act} who={open} id="sc-memo" label="Private Notes" />
+            <NoteBox key={`f-${open}`} c={c} act={act} who={open} id="sc-note" kind="feedback" rows={2} label="Feedback for the Delegate" />
           </section>
         );
-      })()}
-      {cloudId && <ReleaseMarks cid={cloudId} act={act} say={say} />}
-    </div>
-  );
 }
 
 /* For a committee linked to a conference: the chairs can release their marks, so each delegate sees their own mark

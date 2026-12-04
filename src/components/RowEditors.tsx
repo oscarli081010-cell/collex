@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { flushSync } from "react-dom";
 import { NA, ROLE_KINDS, scheduleOf, webUrl, type Committee, type Conference, type Role, type RoleKind, type ScheduleItem } from "@/lib/conferences";
 import IconButton, { ICONS } from "./IconButton";
+import { useDragSort } from "./DragSort";
 import s from "@/app/inner.module.css";
 import Select from "./Select";
 
@@ -70,13 +71,7 @@ function Rows<T extends { key: string }>({ id, rows, setRows, label, addLabel, m
   /** Rows that are a single line of fields: the buttons sit beside the inputs instead of in a tall column. */
   inline?: boolean; render: (r: T, i: number, set: (patch: Partial<T>) => void) => React.ReactNode;
 }) {
-  const shift = (i: number, by: number, button: "up" | "down") => {
-    // Render the move straight away, then keep focus on the same button of the row that moved,
-    // so it can be moved again by keyboard.
-    flushSync(() => setRows(move(rows, i, i + by)));
-    const target = document.getElementById(`${id}-${i + by}-${button}`) as HTMLButtonElement | null;
-    (target && !target.disabled ? target : document.getElementById(`${id}-${i + by}-${button === "up" ? "down" : "up"}`))?.focus();
-  };
+  const grip = useDragSort((from, to) => setRows((all) => move(all, from, to)));
   const add = () => {
     flushSync(() => setRows([...rows, make()]));
     document.getElementById(`${id}-${rows.length}-first`)?.focus();
@@ -85,12 +80,11 @@ function Rows<T extends { key: string }>({ id, rows, setRows, label, addLabel, m
     <div className={s.rowsEditor}>
       <ol className={s.rowsList}>
         {rows.map((r, i) => (
-          <li key={r.key} className={`t-reveal ${s.editRow} ${inline ? s.editRowInline : ""}`}>
+          <li key={r.key} className={`t-reveal ${s.editRow} ${inline ? s.editRowInline : ""}`} data-sort-item="">
             {/* By the row's key, not its place or the list as it was when a slow upload started, so a late result can't undo other edits. */}
             <div className={s.editFields}>{render(r, i, (patch) => setRows((all) => all.map((x) => (x.key === r.key ? { ...x, ...patch } : x))))}</div>
             <div className={s.editActions}>
-              <IconButton id={`${id}-${i}-up`} label={`Move ${label(r, i)} up`} tip="Move up" icon={ICONS.up} disabled={i === 0} onClick={() => shift(i, -1, "up")} />
-              <IconButton id={`${id}-${i}-down`} label={`Move ${label(r, i)} down`} tip="Move down" icon={ICONS.down} disabled={i === rows.length - 1} onClick={() => shift(i, 1, "down")} />
+              {rows.length > 1 && <button {...grip(i, rows.length, label(r, i))} />}
               <IconButton label={`Remove ${label(r, i)}`} tip="Remove" icon={ICONS.trash} danger onClick={() => {
                 flushSync(() => setRows(rows.filter((_, j) => j !== i)));
                 document.getElementById(`${id}-add`)?.focus();

@@ -96,6 +96,7 @@
 /* One list under the other: the panel is only half the page wide, and a name needs room beside its four buttons. */
 .queue { display: flex; flex-direction: column; gap: 6px; }
 .queue li { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); min-height: 46px; }
+.queue li > [data-drag]:first-child { margin-left: -6px; margin-right: -2px; }
 .queue li[data-next="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .qPlace { flex: none; min-width: 22px; height: 22px; padding: 0 5px; display: inline-grid; place-items: center; border-radius: 6px; background: var(--wash); color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .queue li[data-next="true"] .qPlace { background: var(--accent); color: var(--on-accent, #fff); }
@@ -149,10 +150,12 @@
 /* The minutes and seconds, then the usual lengths to the right of them on the same line. */
 .durRow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
 .durPresets { display: flex; flex-wrap: wrap; gap: 6px; }
-.durPresets button { height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums;
+/* Drawn like the minute and second boxes beside them: the same height, edge, corners and white, so the row reads as one setter. */
+.durPresets button { height: 44px; padding: 0 16px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums;
   transition: background-color var(--duration-quick) var(--ease-smooth-out), border-color var(--duration-quick) var(--ease-smooth-out), color var(--duration-quick) var(--ease-smooth-out); }
-.durPresets button:hover { background: var(--surface); }
-.durPresets button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.durPresets button:hover { border-color: var(--faint); }
+.durPresets button[aria-pressed="true"] { border-color: var(--accent); background: var(--panel); color: var(--accent); font-weight: 600; box-shadow: 0 0 0 3px var(--accent-soft); }
+.stageMain .durPresets button { height: 52px; min-width: 76px; font-size: 16px; }
 .durPresets button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* On the stage the boxes keep a set width rather than stretching across it. */
 .stageMain .dur :global(.control) { flex: none; width: 84px; height: 52px; font-size: 20px; font-variant-numeric: tabular-nums; }
@@ -208,6 +211,28 @@
 .check:has(input:checked):hover { background: var(--accent-soft); }
 .check:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
 .states { display: flex; flex-direction: column; gap: 6px; }
+/* Decided amendments: a row each that opens to the whole amendment. */
+.doneList { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.doneItem { border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); transition: border-color var(--duration-quick) var(--ease-smooth-out); }
+.doneItem:hover, .doneItem[open] { border-color: var(--control-line); }
+.doneItem summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 10px 8px 12px; cursor: pointer; list-style: none; border-radius: inherit; }
+.doneItem summary::-webkit-details-marker { display: none; }
+.doneItem summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.doneTitle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doneTitle :global(.flag), .doneSigners :global(.flag) { margin-right: 0; flex: none; }
+.doneChevron { flex: none; color: var(--muted); transition: transform var(--duration-quick) var(--ease-smooth-out); }
+.doneItem[open] .doneChevron { transform: rotate(180deg); }
+.doneBody { display: grid; gap: 10px; padding: 2px 12px 12px; animation: doneIn 220ms var(--ease-smooth-out) both; }
+@keyframes doneIn { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .doneBody { animation: none; } .doneChevron { transition: none; } }
+.doneKicker { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.doneText { margin: 0; padding-left: 10px; border-left: 2px solid var(--accent); font-size: 14px; line-height: 1.45; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.doneFacts { display: grid; gap: 8px; margin: 0; }
+.doneFacts > div { display: grid; gap: 2px; }
+.doneFacts dt { font-size: 12px; font-weight: 500; color: var(--muted); }
+.doneFacts dd { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.doneSigners { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.doneSigners span { display: inline-flex; align-items: center; gap: 6px; }
 .states li { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; font-size: 13.5px; color: var(--muted); padding: 6px 0; border-top: 1px solid var(--line); }
 .states li:first-child { border-top: 0; }
 
@@ -771,6 +796,9 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .panelBody > .emptyCard { margin-top: 0; }
 
 /* A vote taken by placard or by roll call; the chairs' marks. */
+/* The marks sit in a row of their own right under the state being marked. */
+.aTable tr.scoreRow > td { padding: 0 12px 14px; text-align: left; white-space: normal; border-top: 0; font-variant-numeric: normal; }
+.aTable tbody tr.scoreRow:hover, .aTable tbody tr[data-open] { background: var(--row-hover); }
 .scoreBox { padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--wash); gap: 14px; }
 .scoreGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px 20px; }
 .scoreGrid label { display: flex; justify-content: space-between; gap: 10px; }
@@ -891,7 +919,7 @@ details > summary.head::-webkit-details-marker { display: none; }
   --on-bar: #ffffff; --on-bar-muted: rgba(255, 255, 255, 0.72); --on-bar-soft: rgba(255, 255, 255, 0.14); --on-bar-line: rgba(255, 255, 255, 0.26); }
 .deskBar :focus-visible { outline-color: #fff; }
 .deskId { display: flex; align-items: center; gap: 14px; flex: 1 1 0; min-width: 0; }
-.deskName { flex: none; max-width: 50%; font-size: 26px; line-height: 1.1; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deskName { flex: none; max-width: 50%; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* After the name, the procedure and the topic in near-white, each set off by a dot. */
 .deskFacts { display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0; flex: 1 1 0; height: 30px;
   font-size: 14.5px; color: rgba(255, 255, 255, 0.9); }
@@ -914,10 +942,19 @@ details > summary.head::-webkit-details-marker { display: none; }
 .deskTabs { position: relative; }
 .deskRule { bottom: 0; height: 3px; }
 .deskRule::after { content: ""; position: absolute; inset: 0 12px; border-radius: 3px 3px 0 0; background: #fff; }
+/* While the Collex bar slides in or out the console moves with it: the whole page when it is at the top, only the bar
+   held at the top of the window once it has been scrolled. */
+:global(html[data-bar-move="in"][data-bar-at="top"]) .console { animation: consoleDown 360ms var(--ease-smooth-out) both; }
+:global(html[data-bar-move="in"][data-bar-at="stuck"]) .deskBar { animation: consoleDown 360ms var(--ease-smooth-out) both; }
+:global(html[data-bar-move="out"][data-bar-at="top"]) .console { animation: consoleUp 240ms var(--ease-smooth-in, ease-in) both; }
+:global(html[data-bar-move="out"][data-bar-at="stuck"]) .deskBar { animation: consoleUp 240ms var(--ease-smooth-in, ease-in) both; }
+@keyframes consoleDown { from { transform: translateY(calc(-1 * var(--topbar-h))); } }
+@keyframes consoleUp { to { transform: translateY(calc(-1 * var(--topbar-h))); } }
+@media (prefers-reduced-motion: reduce) { :global(html[data-bar-move]) .console, :global(html[data-bar-move]) .deskBar { animation: none; } }
 /* A view comes in with a short slide from the side of its tab and a fade; reduced motion has the fade only. */
-.console[data-from] > [role="tabpanel"] { animation: tabIn 220ms var(--ease-smooth-out) both; }
-.console[data-from="left"] > [role="tabpanel"] { --tab-dx: -14px; }
-@keyframes tabIn { from { opacity: 0; transform: translateX(var(--tab-dx, 14px)); } to { opacity: 1; transform: none; } }
+.console[data-from] > [role="tabpanel"] { animation: tabIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.console[data-from="left"] > [role="tabpanel"] { --tab-dx: -28px; }
+@keyframes tabIn { from { opacity: 0; transform: translateX(var(--tab-dx, 28px)) scale(0.995); filter: blur(4px); } 60% { filter: blur(0); } to { opacity: 1; transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .console[data-from] > [role="tabpanel"] { animation: tabFade 150ms ease-out both; } }
 @keyframes tabFade { from { opacity: 0; } }
 .deskTabs button:focus-visible { outline-offset: -4px; border-radius: 6px; }
@@ -929,6 +966,8 @@ details > summary.head::-webkit-details-marker { display: none; }
 .deskActions.deskActions :global(.iconbtn) { width: 40px; height: 40px; border-color: var(--on-bar-line); background: transparent; color: #fff; }
 .deskActions.deskActions :global(.iconbtn:not(.iconbtn-danger):hover) { background: rgba(255, 255, 255, 0.1); }
 .deskActions.deskActions :global(.iconbtn[aria-pressed="true"]) { background: #fff; border-color: #fff; color: var(--bar); }
+/* Hovering the one that is on keeps it white, a shade softer, rather than turning it into a ring. */
+.deskActions.deskActions :global(.iconbtn[aria-pressed="true"]:not(.iconbtn-danger):hover) { background: rgba(255, 255, 255, 0.86); border-color: transparent; box-shadow: none; }
 .deskActions.deskActions :global(.iconbtn) svg { width: 17px; height: 17px; }
 .deskActions :global(.tip)::after { bottom: auto; top: 100%; border-bottom: 0; border-top: 8px solid transparent; }
 @media (pointer: coarse) { .deskTabs button { min-height: 48px; } .deskActions :global(.iconbtn) { width: 44px; height: 44px; } }
@@ -1021,8 +1060,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .wPickRow + .wPickRow { border-top: 1px solid var(--line); }
 .wPickRow label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
 .wPickRows input { flex: none; margin: 0; }
-.wPickMove { display: flex; gap: 2px; flex: none; }
-.wPickMove :global(.iconbtn) { width: 30px; height: 30px; min-height: 0; }
+.wPickRow > [data-drag] { margin-left: -8px; }
 @media (max-width: 1000px) {
   .desk { grid-template-columns: minmax(0, 1fr); }
   .sideRail { order: -1; position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
