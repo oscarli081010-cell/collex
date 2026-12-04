@@ -343,7 +343,7 @@ html[data-console="on"] .siteFooter { display: none; }
 .navlinks:hover .navTrigger[data-here]:not(:hover):not([aria-expanded="true"]),
 .topbar[data-sheet] .navTrigger[data-here]:not([aria-expanded="true"]) { color: var(--on-bar-muted); }
 .navTrigger[data-here] { font-weight: 500; }
-/* The sheet: the bar carried on down the page, with the open menu's pages set across it in the display serif. It slides
+/* The sheet: the bar carried on down the page, with the open menu's pages set across it in the bar's own type, a size up. It slides
    down from under the bar's foot and back up (a transform, so the browser only moves it rather than redrawing it), on the
    curve iOS uses for its sheets: quick off the mark and settling softly. Down is a touch longer than up, so leaving is
    never in the way. The frame around it clips it at the bar's foot and leaves room below for its shadow. */
@@ -362,12 +362,12 @@ html[data-console="on"] .siteFooter { display: none; }
   transition: transform 180ms var(--sheet-ease);
 }
 .navSheet[data-open] .navSheetPanel { transform: none; transition-duration: 280ms; }
-.navSheetInner { display: grid; padding-block: 18px 30px; }
-.navSheetGroup { grid-area: 1 / 1; display: flex; justify-content: center; align-items: baseline; gap: clamp(28px, 4vw, 56px); }
+.navSheetInner { display: grid; padding-block: 16px; }
+.navSheetGroup { grid-area: 1 / 1; display: flex; justify-content: center; align-items: center; gap: clamp(20px, 3vw, 40px); }
 .navSheetGroup:not([data-on]) { visibility: hidden; }
 .navSheetGroup a {
-  position: relative; padding: 4px 2px 8px;
-  font-family: var(--serif); font-size: 30px; line-height: 1.1; letter-spacing: -0.01em; color: var(--on-bar-muted);
+  position: relative; padding: 8px 2px;
+  font-size: 16px; font-weight: 500; line-height: 1.2; color: var(--on-bar-muted);
   transition: color var(--duration-fast) var(--ease-smooth-out);
 }
 .navSheetGroup a::after {
