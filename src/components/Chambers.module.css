@@ -937,12 +937,19 @@ details > summary.head::-webkit-details-marker { display: none; }
 .deskFacts > div::before { content: ""; width: 1px; height: 18px; background: rgba(255, 255, 255, 0.4); }
 .deskFacts dd { margin: 0; white-space: nowrap; }
 .deskFacts > div:first-child dd { color: #fff; font-weight: 500; }
-/* The views as tabs on the bar itself: their words dimmed at rest, and white on hover and for the one open. */
+/* The views as tabs on the bar itself: words in white at rest, brighter on hover, and a white rule under the one open,
+   running the bar's full height so the rule sits on its bottom edge. */
 .deskTabs { display: flex; align-self: stretch; align-items: stretch; gap: 4px; flex: none; }
 .deskTabs button { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border: 0; border-radius: 0; background: transparent;
   font: inherit; font-size: 14.5px; font-weight: 500; color: var(--on-bar-muted); cursor: pointer; transition: color var(--duration-fast); }
+.deskTabs button::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: #fff; opacity: 0; transition: opacity var(--duration-fast); }
 .deskTabs button:hover { color: #fff; }
+.deskTabs button:hover::after { opacity: 0.3; }
 .deskTabs button[aria-selected="true"] { color: #fff; }
+/* The open tab's rule is one bar that slides from tab to tab (usePill writes its place and width). */
+.deskTabs { position: relative; }
+.deskRule { bottom: 0; height: 3px; }
+.deskRule::after { content: ""; position: absolute; inset: 0 12px; border-radius: 3px 3px 0 0; background: #fff; }
 /* While the Collex bar slides in or out the console moves with it: the whole page when it is at the top, only the bar
    held at the top of the window once it has been scrolled. */
 :global(html[data-bar-move="in"][data-bar-at="top"]) .console { animation: consoleDown 360ms var(--ease-smooth-out) both; }
@@ -963,12 +970,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 @keyframes tabFade { from { opacity: 0; } }
 .deskTabs button:focus-visible { outline-offset: -4px; border-radius: 6px; }
 .deskBadge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; display: inline-grid; place-items: center; font-size: 11.5px; font-variant-numeric: tabular-nums; background: #fff; color: var(--bar); }
-/* Over the navy column: the hairline before the buttons sits above the gap between the console and the column, and the
-   buttons share the column's width between them. */
-.deskActions { display: flex; gap: 6px; align-items: center; flex: none; width: calc(clamp(260px, 21vw, 320px) + 8px); }
+/* Over the navy column: the buttons share the column's width between them. */
+.deskActions { display: flex; gap: 6px; align-items: center; flex: none; width: var(--rail-w); }
 .deskActions > :global(.tip) { flex: 1 1 0; min-width: 0; }
-/* A hairline between the views and the buttons that leave or change the committee. */
-.deskActions::before { content: ""; align-self: center; flex: none; width: 1px; height: 24px; margin-right: 1px; background: var(--on-bar-line); }
 /* Pills, icon-only, each named in a tooltip that opens downwards, off the top of the window. */
 .deskActions.deskActions :global(.iconbtn) { width: 100%; height: 40px; border-radius: 999px !important; border-color: var(--on-bar-line); background: transparent; color: #fff; }
 .deskActions.deskActions :global(.iconbtn:not(.iconbtn-danger):hover) { background: rgba(255, 255, 255, 0.1); }
@@ -993,13 +997,18 @@ details > summary.head::-webkit-details-marker { display: none; }
   .deskTabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
   .deskTabs { margin-bottom: 0; }
   .deskTabs button { height: 42px; padding: 0 10px; }
-  .deskActions::before { display: none; }
+  .deskTabs button::after { left: 10px; right: 10px; }
+  .deskRule::after { inset: 0 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .deskTabs button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .deskTabs button, .deskTabs button::after { transition: none; } }
 
 /* The desk: the stage, then the lists, amendments, motions, resolutions and attendance one under the other; beside
-   them a narrow column of the chair's own choosing that keeps to the window. A narrow window puts the column first. */
-.desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 21vw, 320px); gap: 16px; align-items: start; }
+   them a narrow column of the chair's own choosing that keeps to the window. A narrow window puts the column first.
+   The column is as wide as the chair chose in Settings. */
+.console { --rail-w: clamp(260px, 21vw, 320px); }
+.console[data-rail-w="narrow"] { --rail-w: clamp(232px, 18vw, 272px); }
+.console[data-rail-w="wide"] { --rail-w: clamp(296px, 25vw, 380px); }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail-w); gap: 16px; align-items: start; }
 .deskMain { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .deskLow { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 /* Jump to: a list, one row a part of the page, like the speakers' list beside it, with an arrow at the right. */
@@ -1040,6 +1049,10 @@ details > summary.head::-webkit-details-marker { display: none; }
    selector outweighs the column's hover for its outlined buttons, which this one would otherwise take. */
 .sideRail .wEdit > :global(.button.secondary:not(:disabled):hover), .sideRail .wEdit > :global(.button:hover) { background: color-mix(in srgb, #fff 86%, var(--bar)); border-color: transparent; color: var(--bar); }
 .widget { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; margin: 0; }
+/* Card Size scales each card whole, words and spacing together, so a card keeps its proportions at every size. The
+   Customise list at the foot stays as it is. */
+.sideRail[data-size="small"] > .widget, .sideRail[data-size="small"] > .wPinned > .widget { zoom: 0.9; }
+.sideRail[data-size="large"] > .widget, .sideRail[data-size="large"] > .wPinned > .widget { zoom: 1.12; }
 .wNone { margin: 0; font-size: 13.5px; color: var(--muted); }
 .addRow[data-compact] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .addRow[data-compact] :global(.button) { width: 100%; }
@@ -1100,6 +1113,11 @@ details > summary.head::-webkit-details-marker { display: none; }
 .wPin:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .wEmptyCheck { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink); align-items: center; }
 .wEmptyCheck input { margin-top: 0; }
+/* Card Size and Column Width: each a name over a three-way switch the width of the list. */
+.wSizes { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.wSize { display: flex; flex-direction: column; gap: 8px; }
+.wSize > span { font-size: 14px; color: var(--ink); }
+.wSize .seg3 { width: 100%; }
 /* On the navy, the grip's hover is a faint wash of white (the page's own surface made a bright block), and a row held
    to be dragged is the column's navy, solid, so the rows it passes never show through it. */
 .sideRail [data-drag]:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
@@ -1142,7 +1160,6 @@ details > summary.head::-webkit-details-marker { display: none; }
   .deskActions { width: auto; }
   .deskActions > :global(.tip) { flex: none; }
   .deskActions.deskActions :global(.iconbtn) { width: 40px; }
-  .deskActions::before { margin-right: 6px; }
   .wEdit, .jump { grid-column: 1 / -1; }
   /* Above the stage on a narrow screen, the amendment copies would push the timer a screen down; the full amendments sit just under it. */
   .wWide { display: none; }
@@ -1151,7 +1168,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 /* The navy column on the left, when the chair chose that in Settings. The buttons at the head of the console keep the
    same pills as when it is on the right. */
 @media (min-width: 1001px) {
-  :global(html[data-rail="left"]) .desk { grid-template-columns: clamp(260px, 21vw, 320px) minmax(0, 1fr); }
+  :global(html[data-rail="left"]) .desk { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
   :global(html[data-rail="left"]) .sideRail { order: -1; }
 }
 
@@ -1162,11 +1179,14 @@ details > summary.head::-webkit-details-marker { display: none; }
 .rsBar > i { width: 56px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.85); }
 .rsBar > span { display: flex; gap: 4px; }
 .rsBar > span > i { width: 16px; height: 9px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.4); }
-.rsTrack { position: relative; height: 132px; margin: 10px; cursor: pointer; }
+.rsTrack { --rs: 30%; position: relative; height: 132px; margin: 10px; cursor: pointer; }
+/* The sketch's column takes the width chosen for the real one, and its cards their size. */
+.rsTrack[data-w="narrow"] { --rs: 25%; }
+.rsTrack[data-w="wide"] { --rs: 36%; }
 .rsMain {
-  position: absolute; top: 0; bottom: 0; left: calc(30% + 10px); width: calc(70% - 10px);
+  position: absolute; top: 0; bottom: 0; left: calc(var(--rs) + 10px); width: calc(100% - var(--rs) - 10px);
   display: flex; flex-direction: column; gap: 8px;
-  transition: left 420ms var(--ease-smooth-out);
+  transition: left 420ms var(--ease-smooth-out), width 420ms var(--ease-smooth-out);
 }
 .rsTrack[data-side="right"] .rsMain { left: 0; }
 .rsStage { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
@@ -1177,14 +1197,14 @@ details > summary.head::-webkit-details-marker { display: none; }
 .rsRow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 30px; }
 .rsRow > div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .rsRail {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 30%; overflow: hidden;
+  position: absolute; top: 0; bottom: 0; left: 0; width: var(--rs); overflow: hidden;
   display: flex; flex-direction: column; gap: 0; padding: 8px 8px 9px;
   background: var(--bar); border-radius: 6px; cursor: grab; touch-action: none;
-  transition: left 420ms var(--ease-smooth-out), transform 200ms var(--ease-smooth-out), box-shadow 200ms var(--ease-smooth-out);
+  transition: left 420ms var(--ease-smooth-out), width 420ms var(--ease-smooth-out), transform 200ms var(--ease-smooth-out), box-shadow 200ms var(--ease-smooth-out);
 }
-.rsTrack[data-side="right"] .rsRail { left: 70%; }
+.rsTrack[data-side="right"] .rsRail { left: calc(100% - var(--rs)); }
 /* One small card for each card the console's column shows, a title line and a line of content, parted by hairlines. */
-.rsCard { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 7px 5px; border-radius: 4px; }
+.rsCard { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 7px 5px; border-radius: 4px; overflow: hidden; }
 .rsCard + .rsCard { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.14); }
 .rsCard > i { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.85); }
 .rsCard > i + i { width: 82%; background: rgba(255, 255, 255, 0.35); }
@@ -1201,7 +1221,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .railSet .rsBar { height: 32px; padding: 0 14px; }
 .railSet .rsBar > i { width: 76px; }
 .railSet .rsTrack { flex: 1; height: auto; min-height: 312px; margin: 14px; }
-.railSet .rsMain { left: calc(30% + 14px); width: calc(70% - 14px); gap: 12px; }
+.railSet .rsMain { left: calc(var(--rs) + 14px); width: calc(100% - var(--rs) - 14px); gap: 12px; }
 .railSet .rsTrack[data-side="right"] .rsMain { left: 0; }
 .railSet .rsStage { padding: 16px; gap: 9px; border-radius: 8px; }
 .railSet .rsStage > i { height: 7px; }
@@ -1211,6 +1231,10 @@ details > summary.head::-webkit-details-marker { display: none; }
 .railSet .rsRail { border-radius: 8px; padding: 10px 10px 12px; }
 .railSet .rsCard { padding: 8px 6px; gap: 6px; }
 .railSet .rsCard > i { height: 5px; }
+.railSet .rsTrack[data-size="small"] .rsCard { padding: 6px 6px; gap: 5px; }
+.railSet .rsTrack[data-size="small"] .rsCard > i { height: 4px; }
+.railSet .rsTrack[data-size="large"] .rsCard { padding: 11px 6px; gap: 8px; }
+.railSet .rsTrack[data-size="large"] .rsCard > i { height: 6px; }
 .railSet .rsRail > b { height: 16px; border-radius: 4px; }
 .railPick { min-width: 0; }
 .railPick .wEmptyCheck { margin-top: 0; }

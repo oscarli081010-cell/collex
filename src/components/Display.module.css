@@ -133,7 +133,10 @@
    from twelve o'clock as the time does, and the time in its middle. It takes the timer's colours as the time runs low. */
 .dialRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * 5); min-width: 0; }
 .dialMain { display: flex; flex-direction: column; gap: calc(var(--u) * 1.3); min-width: 0; }
-.dial { --dial: clamp(166px, min(calc(var(--u) * 30), 43vh), 2650px); --tone: var(--accent); position: relative; width: var(--dial); height: var(--dial); display: grid; place-items: center; }
+/* Beside the larger clock face the words have less room, so the line above the name is a size down and stays on one line. */
+.dialMain .kicker { font-size: clamp(16px, calc(var(--u) * 2.4), 120px); }
+.dialMain .kicker[data-long] { font-size: clamp(15px, calc(var(--u) * 2), 100px); }
+.dial { --dial: clamp(180px, min(calc(var(--u) * 38), 58vh), 3400px); --tone: var(--accent); position: relative; width: var(--dial); height: var(--dial); display: grid; place-items: center; }
 .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .dialTrack { fill: none; stroke: var(--surface); stroke-width: 9; }
 .dialArc { fill: none; stroke: var(--tone); stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray var(--duration-fast) linear, stroke-dashoffset var(--duration-fast) linear, stroke var(--duration-quick) var(--ease-smooth-out); }

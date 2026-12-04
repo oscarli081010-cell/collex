@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber } from "@/lib/chamber";
 import { backgroundData, dataToBlob, uploadBackground, uploadBackgroundBlob } from "@/lib/photo";
@@ -13,7 +13,7 @@ import { CodeBoxes } from "../CodeInput";
 import CoverFrame from "../CoverFrame";
 import { Why } from "../RoomChair";
 import { type OfflineState } from "../Offline";
-import { useSideLayout } from "./sideStore";
+import { useSideLayout, WIDGETS, type Widget } from "./sideStore";
 import { SidePicker } from "./side";
 import { COPY, SOUND_KEY, soundOn, chime, type Act, Duration, KEYHINTS, RAIL_SIDE, Seg } from "./shared";
 
@@ -85,6 +85,8 @@ export function Shortcuts() {
   );
 }
 
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /* Which side of the console the navy column sits on, in this browser. A small sketch of the console shows it: drag the
    column across (or click either side, or use the arrow keys) and it settles on the nearer side, the committee's cards
    sliding over to make room. The switch beside the title does the same. */
@@ -110,6 +112,34 @@ export function RailSide() {
   const l = useSideLayout();
   const cards = l.order.filter((w) => l.on.includes(w));
   const drawn = [...cards.filter((w) => l.pins.includes(w)), ...cards.filter((w) => !l.pins.includes(w))];
+  // A card switched on opens out in the sketch; one switched off folds away where it was before it goes.
+  const [leaving, setLeaving] = useState<{ w: Widget; at: number }[]>([]);
+  const was = useRef<Widget[] | null>(null);
+  const drawnKey = drawn.join();
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = drawn;
+    if (!before || !track.current) return;
+    for (const w of drawn.filter((x) => !before.includes(x))) {
+      const el = track.current.querySelector<HTMLElement>(`[data-card="${w}"]`);
+      if (!el) continue;
+      const { height, paddingTop, paddingBottom } = getComputedStyle(el);
+      el.animate(still() ? [{ opacity: 0 }, { opacity: 1 }] : [{ height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 }, { height, paddingTop, paddingBottom, opacity: 1 }],
+        { duration: still() ? 150 : 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    }
+    const gone = before.filter((x) => !drawn.includes(x));
+    setLeaving((v) => [...v.filter((x) => !drawn.includes(x.w) && !gone.includes(x.w)), ...gone.map((w) => ({ w, at: before.indexOf(w) }))]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawnKey]);
+  const fold = (w: Widget) => (el: HTMLElement | null) => {
+    if (!el || el.dataset.folding) return;
+    el.dataset.folding = "1";
+    const { height, paddingTop, paddingBottom } = getComputedStyle(el);
+    el.animate(still() ? [{ opacity: 1 }, { opacity: 0 }] : [{ height, paddingTop, paddingBottom, opacity: 1 }, { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 }],
+      { duration: still() ? 150 : 220, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }).onfinish = () => setLeaving((v) => v.filter((x) => x.w !== w));
+  };
+  const sketch: { w: Widget; out?: true }[] = drawn.map((w) => ({ w }));
+  for (const x of [...leaving].sort((a, b) => a.at - b.at)) if (!drawn.includes(x.w)) sketch.splice(Math.min(x.at, sketch.length), 0, { w: x.w, out: true });
   return (
     <section className={`panel ${s.share} ${s.railCard}`} aria-labelledby="st-rail">
       <div className={s.lookRow}>
@@ -119,7 +149,7 @@ export function RailSide() {
       <div className={s.railSet}>
       <div className={s.railSketch} aria-hidden="true">
         <div className={s.rsBar}><i /><span><i /><i /><i /></span></div>
-        <div ref={track} className={s.rsTrack} data-side={shown} data-held={drag !== null || undefined}
+        <div ref={track} className={s.rsTrack} data-side={shown} data-w={l.width} data-size={l.size} data-held={drag !== null || undefined}
           onClick={(e) => { if (!(e.target as HTMLElement).closest("[data-rail]")) pick(e.nativeEvent.offsetX > e.currentTarget.clientWidth / 2 ? "right" : "left"); }}>
           <div className={s.rsMain}>
             <div className={s.rsStage}><i /><i /><b /></div>
@@ -147,7 +177,11 @@ export function RailSide() {
               setDrag(null);
             }}
             onPointerCancel={() => setDrag(null)}>
-            {drawn.map((w, i) => <span key={w} className={s.rsCard} data-pin={l.pins.includes(w) || undefined}><i style={{ width: `${[52, 38, 60, 44][i % 4]}%` }} /><i /></span>)}
+            {sketch.map(({ w, out }) => (
+              <span key={out ? `out-${w}` : w} ref={out ? fold(w) : undefined} className={s.rsCard} data-card={out ? undefined : w} data-pin={l.pins.includes(w) || undefined}>
+                <i style={{ width: `${[52, 38, 60, 44][WIDGETS.findIndex((x) => x.id === w) % 4]}%` }} /><i />
+              </span>
+            ))}
             <b />
           </div>
         </div>

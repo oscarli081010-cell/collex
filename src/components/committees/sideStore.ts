@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 /* What the column beside the stage holds, kept in this browser: which cards are shown, their order, which are pinned to
-   the top, and whether a card with nothing in it steps aside. The column and Settings both read and change it here, so a
+   the top, whether a card with nothing in it steps aside, how big the cards are and how wide the column is. The column and Settings both read and change it here, so a
    change in one is in the other at once. */
 export type Widget = "tips" | "jump" | "add" | "next" | "amends" | "amendAdd" | "attend" | "notes" | "balance" | "warn";
 export const WIDGETS: { id: Widget; label: string }[] = [
@@ -23,9 +23,15 @@ const KEY = "collex:console-side-3";
 const ORDER_KEY = "collex:console-side-order";
 const PIN_KEY = "collex:console-side-pins";
 const EMPTY_KEY = "collex:console-side-hide-empty";
+const SIZE_KEY = "collex:console-side-size";
+const WIDTH_KEY = "collex:console-side-width";
+export type CardSize = "small" | "medium" | "large";
+export type RailWidth = "narrow" | "medium" | "wide";
+const SIZES: CardSize[] = ["small", "medium", "large"];
+const WIDTHS: RailWidth[] = ["narrow", "medium", "wide"];
 const DEFAULT: Widget[] = ["tips", "jump", "add", "next", "amends", "amendAdd"];
 
-export type SideLayout = { on: Widget[]; order: Widget[]; pins: Widget[]; hideEmpty: boolean };
+export type SideLayout = { on: Widget[]; order: Widget[]; pins: Widget[]; hideEmpty: boolean; size: CardSize; width: RailWidth };
 
 const read = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
 const ids = (v: unknown) => (Array.isArray(v) ? ALL.filter((id) => v.includes(id)) : null);
@@ -36,10 +42,12 @@ function load(): SideLayout {
     order: [...kept, ...ALL.filter((id) => !kept.includes(id))],
     pins: ids(read(PIN_KEY)) ?? [],
     hideEmpty: read(EMPTY_KEY) === true,
+    size: SIZES.find((x) => x === read(SIZE_KEY)) ?? "medium",
+    width: WIDTHS.find((x) => x === read(WIDTH_KEY)) ?? "medium",
   };
 }
 
-const SERVER: SideLayout = { on: DEFAULT, order: ALL, pins: [], hideEmpty: false };
+const SERVER: SideLayout = { on: DEFAULT, order: ALL, pins: [], hideEmpty: false, size: "medium", width: "medium" };
 let cur: SideLayout | null = null;
 const subs = new Set<() => void>();
 const get = () => (cur ??= load());
@@ -50,6 +58,8 @@ function save(next: SideLayout) {
     localStorage.setItem(ORDER_KEY, JSON.stringify(next.order));
     localStorage.setItem(PIN_KEY, JSON.stringify(next.pins));
     localStorage.setItem(EMPTY_KEY, JSON.stringify(next.hideEmpty));
+    localStorage.setItem(SIZE_KEY, JSON.stringify(next.size));
+    localStorage.setItem(WIDTH_KEY, JSON.stringify(next.width));
   } catch { /* kept for this visit only */ }
   subs.forEach((f) => f());
 }
@@ -63,6 +73,8 @@ export function useSideLayout() {
     toggle: (id: Widget) => save({ ...get(), on: flip(get().on, id) }),
     pin: (id: Widget) => save({ ...get(), pins: flip(get().pins, id) }),
     setHideEmpty: (v: boolean) => save({ ...get(), hideEmpty: v }),
+    setSize: (v: CardSize) => save({ ...get(), size: v }),
+    setWidth: (v: RailWidth) => save({ ...get(), width: v }),
     move: (from: number, to: number) => {
       const order = [...get().order];
       if (from < 0 || to < 0 || to >= order.length) return;

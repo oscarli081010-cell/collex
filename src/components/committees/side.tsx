@@ -5,7 +5,7 @@ import * as ch from "@/lib/chamber";
 import type { Chamber } from "@/lib/chamber";
 import s from "../Chambers.module.css";
 import Flag from "../Flag";
-import { type Act, SIDE } from "./shared";
+import { type Act, SIDE, Seg } from "./shared";
 import { useDragSort } from "../DragSort";
 import { Lists, AddToList, listHeading, AmendmentForm, AmendmentQueue, DecidedAmendments, HOW } from "./amendments";
 import { Motions, Documents } from "./motions";
@@ -72,6 +72,16 @@ export function SidePicker({ id, heading }: { id: string; heading?: ReactNode })
         <input type="checkbox" checked={l.hideEmpty} onChange={(e) => l.setHideEmpty(e.target.checked)} />
         <span>Hide cards when they&rsquo;re empty</span>
       </label>
+      <div className={s.wSizes}>
+        <div className={s.wSize}>
+          <span id={`${id}-size`}>Card Size</span>
+          <Seg label="Card size" value={l.size} onPick={l.setSize} items={[{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }]} />
+        </div>
+        <div className={s.wSize}>
+          <span id={`${id}-width`}>Column Width</span>
+          <Seg label="Column width" value={l.width} onPick={l.setWidth} items={[{ id: "narrow", label: "Narrow" }, { id: "medium", label: "Medium" }, { id: "wide", label: "Wide" }]} />
+        </div>
+      </div>
     </>
   );
 }
@@ -262,7 +272,7 @@ export function Side({ c, act, show, notesKey }: { c: Chamber; act: Act; show: R
   }, [visKey]);
 
   return (
-    <aside ref={rail} className={s.sideRail} aria-label="Quick tools">
+    <aside ref={rail} className={s.sideRail} data-size={l.size} aria-label="Quick tools">
       {/* Pinned cards stay at the top of the column as it scrolls. */}
       {pinned.length > 0 && <div className={s.wPinned}>{pinned.map((w) => cards[w]!.node)}</div>}
       {rest.map((w) => cards[w]!.node)}

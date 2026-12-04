@@ -46,6 +46,8 @@ import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "
 import { Floor } from "./committees/floor";
 import { RollCall } from "./committees/voting";
 import { Side, Sections } from "./committees/side";
+import { useSideLayout } from "./committees/sideStore";
+import { usePill } from "./usePill";
 import { Resolutions, RollPanel, Shortcuts, RailSide, OfflineNote, Sounds, Times, Background, Share, Look } from "./committees/settings";
 import { Analytics } from "./committees/analytics";
 
@@ -230,6 +232,7 @@ export default function Chambers() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const railWidth = useSideLayout().width; // before any early return, so the hooks keep their order
   if (cloudId && status === "signin") {
     return (
       <main id="top" className="container">
@@ -314,7 +317,7 @@ export default function Chambers() {
 
   return (
     <BackCtx.Provider value={{ me, say, redo }}>
-    <main id="top" className={`container ${s.page} ${s.console}`} data-from={from}>
+    <main id="top" className={`container ${s.page} ${s.console}`} data-from={from} data-rail-w={railWidth}>
       <header className={s.deskBar}>
         <div className={s.deskId}>
           <h1 className={s.deskName}>
@@ -415,8 +418,12 @@ function DeskTabs<T extends string>({ tabs, tab, setTab }: { tabs: DeskTab<T>[];
     setTab(tabs[to].id);
     document.getElementById(`chv-tab-${tabs[to].id}`)?.focus();
   };
+  // The white rule under the open tab slides to the next one rather than jumping.
+  const row = useRef<HTMLDivElement>(null);
+  const pill = usePill(row, '[aria-selected="true"]', tab);
   return (
-    <div className={s.deskTabs} role="tablist" aria-label="Committee" onKeyDown={onKey}>
+    <div ref={row} className={s.deskTabs} role="tablist" aria-label="Committee" onKeyDown={onKey}>
+      <span ref={pill} className={`t-pill ${s.deskRule}`} aria-hidden="true" />
       {tabs.map((x) => (
         <button key={x.id} id={`chv-tab-${x.id}`} type="button" role="tab" aria-selected={tab === x.id} aria-controls={`chv-panel-${x.id}`}
           tabIndex={tab === x.id ? 0 : -1} onClick={() => setTab(x.id)}>
