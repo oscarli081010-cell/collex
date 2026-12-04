@@ -56,6 +56,7 @@ export function chime(force = false) {
 export const SIDE: Record<Side, string> = { for: "In Favour", against: "Against" };
 /** The key that does what this button does (Space, N, E, Y), shown beside its words. Screen readers get it from aria-keyshortcuts. */
 export const KEYHINTS = "collex:console-keys"; // "off" hides the keys beside the stage's buttons
+export const RAIL_SIDE = "collex:console-rail"; // "left" puts the navy column on the console's left (it is on the right otherwise)
 export const Kbd = ({ k }: { k: string }) => <kbd className={s.kbd} aria-hidden="true">{k}</kbd>;
 export type Act = (fn: (x: Chamber) => Chamber, track?: boolean) => Promise<boolean> | void;
 // Who this chair is, and the console's toast, for Back: a chair's Back only takes back their own step.

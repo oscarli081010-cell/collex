@@ -202,7 +202,8 @@ function Sent({ email, kind, onBack }: { email: string; kind: "signup" | "reset"
 
 // "Continue with Google", shown only once Supabase confirms Google sign-in is on. Until then (and whenever it is off)
 // it renders nothing at all, so the form does not move. Google sends people back to the same page they would reach
-// after a password login. The sign-up form passes its agreement line as the note under the button.
+// after a password login. It sits under the form's own button, after an "or" rule; the forms pass their agreement line
+// as the note under it.
 let googleKnown: boolean | null = null; // once the answer is in, the next page knows it from the start
 function GoogleSignIn({ onError, children }: { onError: (message: string) => void; children?: React.ReactNode }) {
   const [on, setOn] = useState<boolean | null>(googleKnown);
@@ -227,6 +228,7 @@ function GoogleSignIn({ onError, children }: { onError: (message: string) => voi
   const pending = on === null;
   return (
     <div className={s.oauth} style={pending ? { visibility: "hidden" } : undefined} aria-hidden={pending || undefined} inert={pending}>
+      <div className={s.or} role="separator"><span>or</span></div>
       <button type="button" className="button secondary lg" onClick={go} disabled={busy}>
         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
           <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 01-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.87 2.7-6.62z" />
@@ -237,7 +239,6 @@ function GoogleSignIn({ onError, children }: { onError: (message: string) => voi
         <span key={String(busy)} className="t-swap">{busy ? "Opening Google…" : "Continue with Google"}</span>
       </button>
       {children}
-      <div className={s.or} role="separator"><span>or</span></div>
     </div>
   );
 }
@@ -281,9 +282,6 @@ export function SignupForm() {
     <Banded band={{ title: "Create your", accent: "account" }}>
     <form key="form" className={`t-reveal ${s.form}`} onSubmit={submit} noValidate>
       <NotReady />
-      <GoogleSignIn onError={(form) => setErrors({ form })}>
-        <p className={s.oauthNote}>By continuing you agree to the <Link href="/terms" target="_blank" rel="noopener" aria-label="Terms of use (opens in a new tab)">Terms of use</Link> and <Link href="/privacy" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">Privacy policy</Link>. If you&rsquo;re under 18, a parent or guardian has said yes.</p>
-      </GoogleSignIn>
       <Field label="Full name" error={errors.name}><input name="name" className="control" maxLength={120} autoComplete="name" onChange={clear("name")} /></Field>
       <Field label="School or University" hint="Optional"><SchoolPicker /></Field>
       <Field label="Email" error={errors.email}><input name="email" type="email" className="control" autoComplete="email" onChange={clear("email")} /></Field>
@@ -299,6 +297,9 @@ export function SignupForm() {
       <button className={`button lg ${s.submit}`} disabled={busy || !supabase}>
         <span key={String(busy)} className="t-swap">{busy ? "Creating Account…" : "Create Account"}</span>
       </button>
+      <GoogleSignIn onError={(form) => setErrors({ form })}>
+        <p className={s.oauthNote}>By continuing you agree to the <Link href="/terms" target="_blank" rel="noopener" aria-label="Terms of use (opens in a new tab)">Terms of use</Link> and <Link href="/privacy" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">Privacy policy</Link>. If you&rsquo;re under 18, a parent or guardian has said yes.</p>
+      </GoogleSignIn>
       <p className={s.switch}>Already have an account? <NextLink path="/login" className="link">Log in</NextLink></p>
     </form>
     </Banded>
@@ -348,12 +349,6 @@ export function LoginForm() {
       : { title: "Reset your", accent: "password" }}>
     <form key={mode} className={`t-reveal ${s.form}`} onSubmit={submit} noValidate>
       <NotReady />
-      {mode === "login" && (
-        <GoogleSignIn onError={setError}>
-          {/* A new person can arrive this way too, so the same agreement is shown here. */}
-          <p className={s.oauthNote}>By continuing you agree to the <Link href="/terms" target="_blank" rel="noopener" aria-label="Terms of use (opens in a new tab)">Terms of use</Link> and <Link href="/privacy" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">Privacy policy</Link>. If you&rsquo;re under 18, a parent or guardian has said yes.</p>
-        </GoogleSignIn>
-      )}
       <Field label="Email" error={emailErr}><input name="email" type="email" className="control" autoComplete="email" onChange={() => { setError(""); setEmailErr(""); }} /></Field>
       {mode === "login" && (
         <Field label="Password"><Password name="password" autoComplete="current-password" onChange={() => setError("")} /></Field>
@@ -369,6 +364,12 @@ export function LoginForm() {
           {busy ? "One moment…" : mode === "login" ? "Log In" : "Email Me a Link"}
         </span>
       </button>
+      {mode === "login" && (
+        <GoogleSignIn onError={setError}>
+          {/* A new person can arrive this way too, so the same agreement is shown here. */}
+          <p className={s.oauthNote}>By continuing you agree to the <Link href="/terms" target="_blank" rel="noopener" aria-label="Terms of use (opens in a new tab)">Terms of use</Link> and <Link href="/privacy" target="_blank" rel="noopener" aria-label="Privacy policy (opens in a new tab)">Privacy policy</Link>. If you&rsquo;re under 18, a parent or guardian has said yes.</p>
+        </GoogleSignIn>
+      )}
       <p className={s.switch}>
         {mode === "login" ? (
           <>

@@ -41,13 +41,13 @@ import { DevicesCard, Inbox, RoomSettings } from "./RoomChair";
 import { useOfflineReady } from "./Offline";
 import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
-import { MONITOR, LEFT, BAR, useNow, chime, BackCtx, KEYHINTS, backAct, forwardAct, type Redo } from "./committees/shared";
+import { MONITOR, LEFT, BAR, useNow, chime, BackCtx, KEYHINTS, RAIL_SIDE, backAct, forwardAct, type Redo } from "./committees/shared";
 import { Setup } from "./committees/setup";
 import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "./committees/opening";
 import { Floor } from "./committees/floor";
 import { RollCall } from "./committees/voting";
 import { Side, Sections } from "./committees/side";
-import { Resolutions, RollPanel, Shortcuts, OfflineNote, Sounds, Times, Background, Share, Look } from "./committees/settings";
+import { Resolutions, RollPanel, Shortcuts, RailSide, OfflineNote, Sounds, Times, Background, Share, Look } from "./committees/settings";
 import { Analytics } from "./committees/analytics";
 
 export { useNow, Seg } from "./committees/shared";
@@ -183,7 +183,9 @@ export default function Chambers() {
   // The keys beside the stage's buttons, unless the chair turned them off in Settings (kept in this browser).
   useLayoutEffect(() => {
     try { if (localStorage.getItem(KEYHINTS) === "off") document.documentElement.dataset.keyhints = "off"; } catch { /* storage is off: the keys show */ }
-    return () => { delete document.documentElement.dataset.keyhints; };
+    // And the side the navy column sits on, chosen in Settings (kept in this browser too).
+    try { if (localStorage.getItem(RAIL_SIDE) === "left") document.documentElement.dataset.rail = "left"; } catch { /* storage is off: it stays on the right */ }
+    return () => { delete document.documentElement.dataset.keyhints; delete document.documentElement.dataset.rail; };
   }, []);
   // The bar slides down into place when shown, and back up before it goes.
   const barAnim = useRef<number | undefined>(undefined);
@@ -387,6 +389,7 @@ export default function Chambers() {
           <div className={s.tabCol}>
             <Times c={c} act={act} />
             <Shortcuts />
+            <RailSide />
           </div>
           <div className={s.tabCol}>
             <Sounds c={c} act={act} />

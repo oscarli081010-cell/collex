@@ -82,12 +82,14 @@
 .confHead {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lead side" "meta meta";
   align-items: end; column-gap: 32px; padding-block: 36px 32px;
+  --conf-title: clamp(40px, 5vw, 60px);
 }
 .confLead { grid-area: lead; min-width: 0; }
 .confHead > .confMeta { grid-area: meta; }
-/* Share, calendar and follow in one row, all the same 44px height. */
-.confSide { grid-area: side; display: flex; align-items: center; gap: 8px; padding-bottom: 4px; }
-.confTitle { font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 5vw, 60px); line-height: 1.02; letter-spacing: -0.015em; margin-top: 10px; }
+/* Share, calendar and follow in one row, all the same 44px height, centred on the name's last line: the middle of its
+   capitals sits about 0.57 of the type size above the line's foot, so the row is lifted to put its middle there. */
+.confSide { grid-area: side; display: flex; align-items: center; gap: 8px; padding-bottom: max(0px, calc(var(--conf-title) * 0.57 - 22px)); }
+.confTitle { font-family: var(--serif); font-weight: 400; font-size: var(--conf-title); line-height: 1.02; letter-spacing: -0.015em; margin-top: 10px; }
 /* When, who and where: one short line each, with an icon, so they read as facts rather than a run-on sentence. */
 .confMeta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 16px; font-size: 15px; color: var(--ink); }
 .confMeta li { display: inline-flex; align-items: center; gap: 8px; }

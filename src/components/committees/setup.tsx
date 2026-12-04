@@ -231,7 +231,7 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
           <div className={s.two}>
             <div className="field">
               <label htmlFor="cs-name">Committee</label>
-              <input id="cs-name" className="control" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required placeholder="Its short name, like DISEC" list={proc !== "evatt" ? "cs-committees" : undefined} />
+              <input id="cs-name" className="control" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required placeholder="Abbreviation, e.g., DISEC" list={proc !== "evatt" ? "cs-committees" : undefined} />
               {proc !== "evatt" && <datalist id="cs-committees">{["Security Council", "SPECPOL", "DISEC", "SOCHUM"].map((n) => <option key={n} value={n} />)}</datalist>}
             </div>
             <Duration key={proc} id="cs-sp" label={proc !== "evatt" ? "Time per Speaker" : "Speaking Time"} value={proc !== "evatt" ? 60 : 120} min={5} max={3600} onChange={(v, good) => { setSpeak(v); setSpeakOk(good); }} />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber } from "@/lib/chamber";
 import { backgroundData, dataToBlob, uploadBackground, uploadBackgroundBlob } from "@/lib/photo";
@@ -13,7 +13,7 @@ import { CodeBoxes } from "../CodeInput";
 import CoverFrame from "../CoverFrame";
 import { Why } from "../RoomChair";
 import { type OfflineState } from "../Offline";
-import { COPY, SOUND_KEY, soundOn, chime, type Act, Duration, KEYHINTS, Seg } from "./shared";
+import { COPY, SOUND_KEY, soundOn, chime, type Act, Duration, KEYHINTS, RAIL_SIDE, Seg } from "./shared";
 
 /* The given resolutions: set when the committee is made, and here they can be added or renamed until they are debated. */
 export function Resolutions({ c, act }: { c: Chamber; act: Act }) {
@@ -79,6 +79,71 @@ export function Shortcuts() {
       <button type="button" className={`button block ${hints ? "secondary" : ""}`} aria-pressed={hints} onClick={() => flip(!hints)}>
         <span key={String(hints)} className="t-swap">{hints ? "Hide the Keys on the Buttons" : "Show the Keys on the Buttons"}</span>
       </button>
+    </section>
+  );
+}
+
+/* Which side of the console the navy column sits on, in this browser. A small sketch of the console shows it: drag the
+   column across (or click either side, or use the arrow keys) and it settles on the nearer side, the committee's cards
+   sliding over to make room. The switch beside the title does the same. */
+export function RailSide() {
+  const [side, setSide] = useState<"left" | "right">(() => typeof document !== "undefined" && document.documentElement.dataset.rail === "left" ? "left" : "right");
+  // While the column is held: how far it is from the track's left edge, in pixels.
+  const [drag, setDrag] = useState<number | null>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const grip = useRef<{ x: number; from: number; moved: boolean; max: number } | null>(null);
+  const pick = (v: "left" | "right") => {
+    setSide(v);
+    if (v === "left") document.documentElement.dataset.rail = "left"; else delete document.documentElement.dataset.rail;
+    try { if (v === "left") localStorage.setItem(RAIL_SIDE, "left"); else localStorage.removeItem(RAIL_SIDE); } catch { /* kept for this visit only */ }
+  };
+  const geometry = () => {
+    const t = track.current!;
+    const rail = t.querySelector<HTMLElement>("[data-rail]")!;
+    return { max: t.clientWidth - rail.offsetWidth };
+  };
+  // Past the middle, the cards already move over, so you see where it will land before you let go.
+  const shown = drag === null ? side : drag > grip.current!.max / 2 ? "right" : "left";
+  return (
+    <section className={`panel ${s.share}`} aria-labelledby="st-rail">
+      <div className={s.lookRow}>
+        <h2 id="st-rail" className={s.h2}>Sidebar</h2>
+        <Seg label="Sidebar side" value={side} className={s.lookSeg} items={[{ id: "left", label: "Left" }, { id: "right", label: "Right" }]} onPick={pick} />
+      </div>
+      <div className={s.railSketch} aria-hidden="true">
+        <div className={s.rsBar}><i /><span><i /><i /><i /></span></div>
+        <div ref={track} className={s.rsTrack} data-side={shown} data-held={drag !== null || undefined}
+          onClick={(e) => { if (!(e.target as HTMLElement).closest("[data-rail]")) pick(e.nativeEvent.offsetX > e.currentTarget.clientWidth / 2 ? "right" : "left"); }}>
+          <div className={s.rsMain}>
+            <div className={s.rsStage}><i /><i /><b /></div>
+            <div className={s.rsRow}><div /><div /></div>
+          </div>
+          <div data-rail className={s.rsRail} style={drag !== null ? { left: drag, transition: "none" } : undefined}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return;
+              const { max } = geometry();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              grip.current = { x: e.clientX, from: side === "right" ? max : 0, moved: false, max };
+              setDrag(grip.current.from);
+            }}
+            onPointerMove={(e) => {
+              const g = grip.current;
+              if (!g || drag === null) return;
+              const dx = e.clientX - g.x;
+              if (Math.abs(dx) > 3) g.moved = true;
+              setDrag(Math.max(0, Math.min(g.max, g.from + dx)));
+            }}
+            onPointerUp={() => {
+              const g = grip.current;
+              if (!g || drag === null) return;
+              pick(g.moved ? (drag > g.max / 2 ? "right" : "left") : side === "right" ? "left" : "right");
+              setDrag(null);
+            }}
+            onPointerCancel={() => setDrag(null)}>
+            <i /><i /><i /><b />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
