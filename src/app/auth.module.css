@@ -191,11 +191,11 @@ a.listingName:hover { color: var(--accent); }
 }
 
 /* 404 */
+/* The 404 in solid navy, the block in the middle of the page both ways. The right padding takes back the space the
+   tight tracking leaves after the last 4, so the number sits on the centre line. */
+.lostPage { align-items: center; }
 .lost { align-items: center; text-align: center; max-width: 480px; }
-.bigCode {
-  font-size: clamp(120px, 18vw, 200px); line-height: 0.85; letter-spacing: -0.03em;
-  color: transparent; -webkit-text-stroke: 1.5px var(--line-strong);
-}
+.bigCode { font-size: clamp(120px, 18vw, 200px); line-height: 0.85; letter-spacing: -0.03em; padding-right: 0.03em; color: var(--accent); }
 
 /* Saved: two upcoming conferences on the same days (or back to back) are called out. */
 .clashBanner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 14px; line-height: 1.5; }

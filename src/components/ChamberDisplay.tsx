@@ -491,9 +491,9 @@ export default function ChamberDisplay() {
   } else if (c.step === "pick") {
     mid = (
       <Screen heading={c.tr && doc ? doc.title : "Choosing the speakers"} kicker={c.tr ? [resNoun] : undefined}>
-        <dl className={d.roles}>
+        <dl className={d.roles} style={{ "--k": Math.min(...(["proposer", "seconder", "opposer"] as const).map((r) => fitRole(name(c.roles[r])))) } as React.CSSProperties}>
           {([["proposer", "Proposer"], ["seconder", c.tr ? ch.roleName(c, "seconder") : "Seconder"], ["opposer", "Opposer"]] as const).map(([r, label]) => (
-            <div key={r} className={d.role}><dt>{label}</dt><dd data-empty={!c.roles[r]} style={{ "--k": fitRole(name(c.roles[r])) } as React.CSSProperties}>{c.roles[r] ? <><Flag name={name(c.roles[r])} size={96} />{name(c.roles[r])}</> : r === "opposer" ? "None" : "\u2014"}</dd></div>
+            <div key={r} className={d.role}><dt>{label}</dt><dd data-empty={!c.roles[r]}>{c.roles[r] ? <><Flag name={name(c.roles[r])} size={96} />{name(c.roles[r])}</> : r === "opposer" ? "None" : "\u2014"}</dd></div>
           ))}
         </dl>
       </Screen>
@@ -582,8 +582,9 @@ export default function ChamberDisplay() {
     const none = !c.tr && shown.length > 0 && !c.roles.opposer;
     mid = shown.length ? (
       <Screen kicker={[c.tr ? "Closing" : "Closing speeches"]}>
-        <dl className={d.roles}>
-          {shown.map((r) => <div key={r.id} className={d.role}><dt>{sentence(ch.roleName(c, r.role))}</dt><dd style={{ "--k": fitRole(name(r.id)) } as React.CSSProperties}><Flag name={name(r.id)} size={96} />{name(r.id)}</dd></div>)}
+        {/* Every name at one size: the size the longest of them fits at. */}
+        <dl className={d.roles} style={{ "--k": Math.min(...shown.map((r) => fitRole(name(r.id)))) } as React.CSSProperties}>
+          {shown.map((r) => <div key={r.id} className={d.role}><dt>{sentence(ch.roleName(c, r.role))}</dt><dd><Flag name={name(r.id)} size={96} />{name(r.id)}</dd></div>)}
           {none && <div className={d.role}><dt>Opposer</dt><dd data-empty="true">None</dd></div>}
         </dl>
       </Screen>
