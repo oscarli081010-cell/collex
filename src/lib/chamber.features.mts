@@ -206,7 +206,8 @@ export function checkFeatures(make: () => ch.Chamber, label: string): number {
     eq(ch.startReply(poll, F, null, at), poll, "nor during a placard vote");
     const fresh = make();
     eq(ch.startReply(fresh, F, null, at), fresh, "nor before the debate");
-    eq(ch.startReply(ch.startRoll(fresh), F, null, at), ch.startRoll(fresh), "nor during the roll call");
+    const rolling = ch.startRoll(fresh); // once: two calls a millisecond apart log different times
+    eq(ch.startReply(rolling, F, null, at), rolling, "nor during the roll call");
 
     // In the gap after a speech: the reply defaults to whoever just spoke, and there may be no clock underneath.
     eq(ch.lastSpeaker(sp), E, "the state speaking");
