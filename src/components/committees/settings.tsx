@@ -13,6 +13,8 @@ import { CodeBoxes } from "../CodeInput";
 import CoverFrame from "../CoverFrame";
 import { Why } from "../RoomChair";
 import { type OfflineState } from "../Offline";
+import { useSideLayout } from "./sideStore";
+import { SidePicker } from "./side";
 import { COPY, SOUND_KEY, soundOn, chime, type Act, Duration, KEYHINTS, RAIL_SIDE, Seg } from "./shared";
 
 /* The given resolutions: set when the committee is made, and here they can be added or renamed until they are debated. */
@@ -104,12 +106,17 @@ export function RailSide() {
   };
   // Past the middle, the cards already move over, so you see where it will land before you let go.
   const shown = drag === null ? side : drag > grip.current!.max / 2 ? "right" : "left";
+  // The sketch's column draws the cards the console's column has, pinned ones first and tinted.
+  const l = useSideLayout();
+  const cards = l.order.filter((w) => l.on.includes(w));
+  const drawn = [...cards.filter((w) => l.pins.includes(w)), ...cards.filter((w) => !l.pins.includes(w))];
   return (
-    <section className={`panel ${s.share}`} aria-labelledby="st-rail">
+    <section className={`panel ${s.share} ${s.railCard}`} aria-labelledby="st-rail">
       <div className={s.lookRow}>
         <h2 id="st-rail" className={s.h2}>Sidebar</h2>
         <Seg label="Sidebar side" value={side} className={s.lookSeg} items={[{ id: "left", label: "Left" }, { id: "right", label: "Right" }]} onPick={pick} />
       </div>
+      <div className={s.railSet}>
       <div className={s.railSketch} aria-hidden="true">
         <div className={s.rsBar}><i /><span><i /><i /><i /></span></div>
         <div ref={track} className={s.rsTrack} data-side={shown} data-held={drag !== null || undefined}
@@ -140,9 +147,14 @@ export function RailSide() {
               setDrag(null);
             }}
             onPointerCancel={() => setDrag(null)}>
-            <i /><i /><i /><b />
+            {drawn.map((w, i) => <span key={w} className={s.rsCard} data-pin={l.pins.includes(w) || undefined}><i style={{ width: `${[52, 38, 60, 44][i % 4]}%` }} /><i /></span>)}
+            <b />
           </div>
         </div>
+      </div>
+      <div className={s.railPick} role="group" aria-label="Cards in the sidebar">
+        <SidePicker id="st-pick" />
+      </div>
       </div>
     </section>
   );
@@ -185,7 +197,7 @@ export function Sounds({ c, act }: { c: Chamber; act: Act }) {
 }
 
 /* How the display looks in the room, saved with the committee so every display shows the same: light (the usual) or
-   dark, the clock at its usual size or larger, and whether the next speakers run along the bottom. Navy stays navy. */
+   dark, the time as a timer or a clock face, and whether the next speakers run along the bottom. Navy stays navy. */
 export function Look({ c, act }: { c: Chamber; act: Act }) {
   const sc = c.screen ?? {};
   return (
@@ -198,9 +210,9 @@ export function Look({ c, act }: { c: Chamber; act: Act }) {
             items={[{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }]} onPick={(v) => act((x) => ch.setScreen(x, "dark", v === "dark"), false)} />
         </div>
         <div className={s.lookRow}>
-          <span>Clock</span>
-          <Seg label="Clock size on the display" value={sc.bigClock ? "big" : "usual"} className={s.lookSeg}
-            items={[{ id: "usual", label: "Standard" }, { id: "big", label: "Large" }]} onPick={(v) => act((x) => ch.setScreen(x, "bigClock", v === "big"), false)} />
+          <span>Time</span>
+          <Seg label="How the display shows the time" value={sc.dial ? "dial" : "timer"} className={s.lookSeg}
+            items={[{ id: "timer", label: "Timer" }, { id: "dial", label: "Clock" }]} onPick={(v) => act((x) => ch.setScreen(x, "dial", v === "dial"), false)} />
         </div>
       </div>
       <label className="check">

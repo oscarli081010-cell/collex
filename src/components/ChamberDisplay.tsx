@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import * as ch from "@/lib/chamber";
@@ -243,6 +243,31 @@ type Clock = { text: string; state: "running" | "paused" | "low" | "up" | "over"
 const ClockFace = ({ k, dominant }: { k: Clock; dominant?: boolean }) => (
   <div className={d.clock} data-state={k.state} data-dominant={dominant || undefined} role="timer">{k.text}</div>
 );
+/** Settings, Display, Timer: Clock. The time as a clock face, a ring that sweeps round as it runs down with the time in
+    its middle, beside the words instead of under them. */
+const DialCtx = createContext(false);
+const R = 78;
+const RING = 2 * Math.PI * R;
+const TICKS = Array.from({ length: 60 }, (_, i) => i);
+const Dial = ({ k }: { k: Clock }) => {
+  const pct = k.state === "over" ? 100 : k.pct;
+  return (
+    <div className={d.dial} data-state={k.state} role="timer" style={{ "--dk": k.text.length <= 4 ? 1 : k.text.length === 5 ? 0.84 : 0.7 } as React.CSSProperties}>
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        {TICKS.map((i) => {
+          const a = (i / 60) * 2 * Math.PI;
+          const major = i % 5 === 0;
+          const r0 = major ? 89 : 92.5;
+          return <line key={i} className={major ? d.dialMajor : d.dialTick} x1={100 + Math.sin(a) * r0} y1={100 - Math.cos(a) * r0} x2={100 + Math.sin(a) * 97} y2={100 - Math.cos(a) * 97} />;
+        })}
+        <circle className={d.dialTrack} cx="100" cy="100" r={R} />
+        {/* What is left runs from the hand round to twelve o'clock, so the hand moves forward as a clock's does. */}
+        <circle className={d.dialArc} cx="100" cy="100" r={R} strokeDasharray={`${(RING * pct) / 100} ${RING}`} strokeDashoffset={(-RING * (100 - pct)) / 100} transform="rotate(-90 100 100)" opacity={pct > 0 ? 1 : 0} />
+      </svg>
+      <span className={d.dialTime}>{k.text}</span>
+    </div>
+  );
+};
 /** How large the chair's message reads: a few words fill the card, a long message steps down so it all fits. */
 const noteScale = (text: string) => {
   const w = text.trim().split(/\s+/).length;
@@ -272,6 +297,29 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
   const clockRoom = clock ? Math.max(0.6, 1 - 0.14 * Math.max(0, clock.text.length - 5)) : 1;
   const hk = k ?? (name ? (clock && !dominant ? fitBeside(name) * clockRoom : fitName(name)) : big ? fit(big, !clock && !children && !rows.length) : 1);
   const floorK = hk;
+  const dial = useContext(DialCtx);
+  if (clock && dial) {
+    // The words on the left, the clock face on the right, its middle level with theirs.
+    const dk = k ?? (name ? fitBeside(name) * clockRoom : big ? fit(big, false) : 1);
+    return (
+      <div className={d.dialRow}>
+        <div className={d.dialMain}>
+          {text && <div className={d.kickBox}><p className={d.kicker} data-side={side} data-long={text.length > 48 || undefined}>{text}</p></div>}
+          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-ink={ink || undefined} style={{ "--k": dk } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{name ? big : verdictWord(big)}</h1>}
+          {quote && (
+            <figure className={d.quote}>
+              {quoteLabel && <figcaption>{quoteLabel}</figcaption>}
+              <h1 className={d.quoteText} style={{ "--k": fitQuote(quote) } as React.CSSProperties}>{"“"}{quote}{"”"}</h1>
+            </figure>
+          )}
+          {note && <p className={d.noteCard} data-solo style={{ "--nk": noteScale(note) } as React.CSSProperties}>{note}</p>}
+          {rows.length > 0 && <div className={d.lines}>{rows.map((r, i) => <p key={i}>{r}</p>)}</div>}
+          {children}
+        </div>
+        <Dial k={clock} />
+      </div>
+    );
+  }
   return (
     <>
       {text && <div className={d.kickBox}><p className={d.kicker} data-side={side} data-long={text.length > 48 || undefined}>{text}</p></div>}
@@ -658,7 +706,7 @@ export default function ChamberDisplay() {
   const moment = c ? [c.step, c.reply?.by, c.reply?.to, c.speech?.who, c.speech?.phase, c.speech?.asker, c.explain?.who?.id, c.poll?.title, c.result?.title, c.amend?.stage, c.amend?.sub?.id].join("|") : status;
   const photo = c?.background ? ({ "--photo": `url("${c.background}")`, "--bgw": `${100 - c.backgroundStrength}%`, "--photo-pos": c.backgroundAt ? `${c.backgroundAt[0]}% ${c.backgroundAt[1]}%` : "center" } as React.CSSProperties) : undefined;
   const body = (
-    <div className={d.stage} data-ui="display" data-photo={photo ? "" : undefined} data-big-clock={c?.screen?.bigClock || undefined} style={photo}>
+    <div className={d.stage} data-ui="display" data-photo={photo ? "" : undefined} style={photo}>
       <header className={d.top}>
         <p className={d.ident}><b>{c?.name ?? "Committees"}</b></p>
         <p className={d.where}><span className="num">{wall}</span></p>
@@ -666,7 +714,7 @@ export default function ChamberDisplay() {
         <span className={d.brand} role="img" aria-label="Collex"><Mark size={16} /></span>
       </header>
       <main id="top" className={d.main} data-kind={kind}>
-        <div key={moment} className={d.moment}>{mid}</div>
+        <DialCtx.Provider value={!!c?.screen?.dial}><div key={moment} className={d.moment}>{mid}</div></DialCtx.Provider>
       </main>
       {((c && upNext.length > 0) || kBottom || (c?.showJoin && cloudId)) && <footer className={d.lower} data-dense={upNext.reduce((n, x) => n + ch.shortName(name(x.id)).length, 0) > 56 || undefined}>
         <div className={d.next}>

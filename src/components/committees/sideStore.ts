@@ -1,0 +1,75 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+/* What the column beside the stage holds, kept in this browser: which cards are shown, their order, which are pinned to
+   the top, and whether a card with nothing in it steps aside. The column and Settings both read and change it here, so a
+   change in one is in the other at once. */
+export type Widget = "tips" | "jump" | "add" | "next" | "amends" | "amendAdd" | "attend" | "notes" | "balance" | "warn";
+export const WIDGETS: { id: Widget; label: string }[] = [
+  { id: "tips", label: "Chair’s Script" },
+  { id: "jump", label: "Jump To" },
+  { id: "add", label: "Add to Speakers’ List" },
+  { id: "next", label: "Speakers’ List" },
+  { id: "amends", label: "Next Amendments" },
+  { id: "amendAdd", label: "Add an Amendment" },
+  { id: "attend", label: "Attendance" },
+  { id: "notes", label: "Quick Notes" },
+  { id: "balance", label: "Speaking Balance" },
+  { id: "warn", label: "Warnings" },
+];
+const ALL = WIDGETS.map((w) => w.id);
+const KEY = "collex:console-side-3";
+const ORDER_KEY = "collex:console-side-order";
+const PIN_KEY = "collex:console-side-pins";
+const EMPTY_KEY = "collex:console-side-hide-empty";
+const DEFAULT: Widget[] = ["tips", "jump", "add", "next", "amends", "amendAdd"];
+
+export type SideLayout = { on: Widget[]; order: Widget[]; pins: Widget[]; hideEmpty: boolean };
+
+const read = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
+const ids = (v: unknown) => (Array.isArray(v) ? ALL.filter((id) => v.includes(id)) : null);
+function load(): SideLayout {
+  const kept = Array.isArray(read(ORDER_KEY)) ? (read(ORDER_KEY) as unknown[]).filter((id): id is Widget => ALL.includes(id as Widget)) : [];
+  return {
+    on: ids(read(KEY)) ?? DEFAULT,
+    order: [...kept, ...ALL.filter((id) => !kept.includes(id))],
+    pins: ids(read(PIN_KEY)) ?? [],
+    hideEmpty: read(EMPTY_KEY) === true,
+  };
+}
+
+const SERVER: SideLayout = { on: DEFAULT, order: ALL, pins: [], hideEmpty: false };
+let cur: SideLayout | null = null;
+const subs = new Set<() => void>();
+const get = () => (cur ??= load());
+function save(next: SideLayout) {
+  cur = next;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next.on));
+    localStorage.setItem(ORDER_KEY, JSON.stringify(next.order));
+    localStorage.setItem(PIN_KEY, JSON.stringify(next.pins));
+    localStorage.setItem(EMPTY_KEY, JSON.stringify(next.hideEmpty));
+  } catch { /* kept for this visit only */ }
+  subs.forEach((f) => f());
+}
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+const flip = (list: Widget[], id: Widget) => ALL.filter((w) => (w === id ? !list.includes(w) : list.includes(w)));
+
+export function useSideLayout() {
+  const l = useSyncExternalStore(subscribe, get, () => SERVER);
+  return {
+    ...l,
+    toggle: (id: Widget) => save({ ...get(), on: flip(get().on, id) }),
+    pin: (id: Widget) => save({ ...get(), pins: flip(get().pins, id) }),
+    setHideEmpty: (v: boolean) => save({ ...get(), hideEmpty: v }),
+    move: (from: number, to: number) => {
+      const order = [...get().order];
+      if (from < 0 || to < 0 || to >= order.length) return;
+      order.splice(to, 0, ...order.splice(from, 1));
+      save({ ...get(), order });
+    },
+    /** The cards as the column shows them: pinned ones first, each group in the chair's order. */
+    shown: () => { const { on, order, pins } = get(); const vis = order.filter((id) => on.includes(id)); return [...vis.filter((id) => pins.includes(id)), ...vis.filter((id) => !pins.includes(id))]; },
+  };
+}

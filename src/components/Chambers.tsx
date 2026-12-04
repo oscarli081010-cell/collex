@@ -366,7 +366,7 @@ export default function Chambers() {
               </div>
             )}
           </div>
-          <Side c={c} act={act} show={sideShow} />
+          <Side c={c} act={act} show={sideShow} notesKey={cloudId ?? `local:${c.name}`} />
         </div>
       ) : view === "share" ? (
         <div key="share" id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.tabGrid} data-share data-solo={!cloudId || undefined}>
@@ -385,11 +385,11 @@ export default function Chambers() {
         <Analytics c={c} say={say} act={act} cloudId={cloudId} />
       ) : (
         <div key="settings" id="chv-panel-settings" role="tabpanel" aria-labelledby="chv-tab-settings" className={s.tabGrid}>
+          <div className={s.tabWide}><RailSide /></div>
           {t && !c.style && <div className={s.tabWide}><Resolutions c={c} act={act} /></div>}
           <div className={s.tabCol}>
             <Times c={c} act={act} />
             <Shortcuts />
-            <RailSide />
           </div>
           <div className={s.tabCol}>
             <Sounds c={c} act={act} />

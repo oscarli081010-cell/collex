@@ -6,7 +6,7 @@ import type { Chamber } from "@/lib/chamber";
 import { hasActivity, repliesOf, reportCss, reportData, reportHtml } from "@/lib/chamberReport";
 import { printHtml } from "@/lib/printables";
 import { supabase } from "@/lib/supabase";
-import { ICONS } from "../IconButton";
+import IconButton, { ICONS } from "../IconButton";
 import PanelTabs from "../PanelTabs";
 import s from "../Chambers.module.css";
 import Select from "../Select";
@@ -22,7 +22,7 @@ const FILTERS: ch.StatKind[] = ["speaker", "amender", "poi", "reply", "right", "
 
 /* Analytics: what each state did and for how long, to help with marking. */
 export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: string) => void; act: Act; cloudId?: string | null }) {
-  const [tab, setTab] = useState<"states" | "activity" | "scores">("states");
+  const [tab, setTab] = useState<"states" | "activity" | "scores" | "warnings">("states");
   const [kind, setKind] = useState<"" | ch.StatKind>("");
   const [sat, setSat] = useState(0);
   const [aat, setAat] = useState(0);
@@ -47,13 +47,13 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
         <ExportPdf c={c} say={say} cloudId={cloudId} />
       </div>
       <PanelTabs idPrefix="cha" label="Analytics Views" tab={tab} setTab={setTab}
-        tabs={[{ id: "states", label: "By State", icon: ICONS.chart }, { id: "activity", label: "Activity", icon: ICONS.clock }, { id: "scores", label: "Scores", icon: ICONS.verify }]} />
-      {tab === "scores" ? <Scores c={c} act={act} cloudId={cloudId} say={say} /> : tab === "states" ? (
+        tabs={[{ id: "states", label: "By State", icon: ICONS.chart }, { id: "activity", label: "Activity", icon: ICONS.clock }, { id: "scores", label: "Scores", icon: ICONS.verify }, { id: "warnings", label: "Warnings", icon: ICONS.warn, badge: c.warnings?.length || undefined }]} />
+      {tab === "warnings" ? <WarningsLog c={c} act={act} /> : tab === "scores" ? <Scores c={c} act={act} cloudId={cloudId} say={say} /> : tab === "states" ? (
         <div id="cha-panel-states" role="tabpanel" aria-labelledby="cha-tab-states" className={s.panelBody}>
           <div className={s.tableWrap}>
             <table className={s.aTable}>
               <thead>
-                <tr><th scope="col">State</th><th scope="col">Speeches</th><th scope="col">Speaking time</th><th scope="col">POI asked</th><th scope="col">POI answered</th><th scope="col">Rights of reply</th><th scope="col">Amendments</th><th scope="col">Signed</th></tr>
+                <tr><th scope="col">State</th><th scope="col">Speeches</th><th scope="col">Speaking time</th><th scope="col">POI asked</th><th scope="col">POI answered</th><th scope="col">Rights of reply</th><th scope="col">Amendments</th><th scope="col">Signed</th><th scope="col">Warnings</th></tr>
               </thead>
               <tbody>
                 {rows.slice(sp * PER_PAGE, (sp + 1) * PER_PAGE).map((r) => (
@@ -69,6 +69,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
                     <td>{replied.get(r.id) ?? 0}</td>
                     <td>{r.amendments}</td>
                     <td>{r.signed}</td>
+                    <td>{ch.warningsOf(c, r.id).length}</td>
                   </tr>
                 ))}
               </tbody>
@@ -113,6 +114,52 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
         </div>
       )}
     </section>
+  );
+}
+
+/* Warnings: give one with a reason, and every warning given, newest first, each with the count it brought that state to.
+   Withdrawing one is a step like any other, so Back brings it back. */
+function WarningsLog({ c, act }: { c: Chamber; act: Act }) {
+  const [who, setWho] = useState("");
+  const [why, setWhy] = useState("");
+  const pick = c.delegates.some((d) => d.id === who) ? who : "";
+  const name = (id: string) => ch.nameOf(c, id) || "A removed state";
+  const when = (t: number) => new Date(t).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Sydney" });
+  const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+  const all = c.warnings ?? [];
+  const count = new Map<string, number>();
+  const rows = all.map((w) => { const n = (count.get(w.who) ?? 0) + 1; count.set(w.who, n); return { ...w, n }; }).reverse();
+  return (
+    <div id="cha-panel-warnings" role="tabpanel" aria-labelledby="cha-tab-warnings" className={s.panelBody}>
+      <form className={s.warnForm} onSubmit={(e) => { e.preventDefault(); if (pick) { act((x) => ch.warn(x, pick, why)); setWho(""); setWhy(""); } }}>
+        <label htmlFor="an-warn-who" className="sr-only">State to warn</label>
+        <Select id="an-warn-who" className="control" value={pick} onChange={(e) => setWho(e.target.value)}>
+          <option value="">Choose a state…</option>
+          {c.delegates.map((d) => <option key={d.id} value={d.id}>{d.name}{count.get(d.id) ? ` · ${count.get(d.id)} so far` : ""}</option>)}
+        </Select>
+        <label htmlFor="an-warn-why" className="sr-only">Reason</label>
+        <input id="an-warn-why" className="control" value={why} maxLength={ch.WHY_MAX} placeholder="Reason, e.g., Speaking out of turn" onChange={(e) => setWhy(e.target.value)} />
+        <Why why={!pick && "Choose a state first"}><button type="submit" className="button" disabled={!pick}>Give a Warning</button></Why>
+      </form>
+      {rows.length === 0 ? (
+        <div className={`${board.empty} ${s.emptyCard}`}>
+          <Bars />
+          <p className={board.emptyTitle}>No <em>warnings</em> yet</p>
+        </div>
+      ) : (
+        <ol className={s.entries}>
+          {rows.map((w) => (
+            <li key={w.id} className={s.statRow}>
+              <span className={s.statMain}>
+                <strong><Flag name={name(w.who)} size={18} />{name(w.who)}</strong>
+                <small>{nth(w.n)} warning{w.why ? ` · ${w.why}` : ""} · {when(w.at)}</small>
+              </span>
+              <IconButton label={`Withdraw ${name(w.who)}\u2019s ${nth(w.n)} warning`} tip="Withdraw" icon={ICONS.close} onClick={() => act((x) => ch.unwarn(x, w.id))} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 

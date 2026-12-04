@@ -129,9 +129,25 @@
   transition: color var(--duration-quick) var(--ease-smooth-out);
 }
 .clock[data-dominant] { font-size: clamp(100px, calc(var(--u) * 18), 2000px); margin-top: calc(var(--u) * -0.6); }
-/* Settings, Display, Clock: Large, for a long room or a dim projector. */
-.stage[data-big-clock] .clock { font-size: clamp(100px, calc(var(--u) * 17), 2000px); }
-.stage[data-big-clock] .clock[data-dominant] { font-size: clamp(120px, calc(var(--u) * 24), 2600px); }
+/* Settings, Display, Time: Clock. The words on the left, a clock face on the right: sixty ticks, a ring that runs down
+   from twelve o'clock as the time does, and the time in its middle. It takes the timer's colours as the time runs low. */
+.dialRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * 5); min-width: 0; }
+.dialMain { display: flex; flex-direction: column; gap: calc(var(--u) * 1.3); min-width: 0; }
+.dial { --dial: clamp(200px, min(calc(var(--u) * 36), 52vh), 3200px); --tone: var(--accent); position: relative; width: var(--dial); height: var(--dial); display: grid; place-items: center; }
+.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dialTick { stroke: var(--line-strong); stroke-width: 1; stroke-linecap: round; }
+.dialMajor { stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; }
+.dialTrack { fill: none; stroke: var(--surface); stroke-width: 9; }
+.dialArc { fill: none; stroke: var(--tone); stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray var(--duration-fast) linear, stroke-dashoffset var(--duration-fast) linear, stroke var(--duration-quick) var(--ease-smooth-out); }
+.dialTime { position: relative; font-family: var(--sans); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); line-height: 1;
+  font-size: calc(var(--dial) * 0.25 * var(--dk, 1)); color: var(--ink); white-space: nowrap; transition: color var(--duration-quick) var(--ease-smooth-out); }
+.dial[data-state="paused"] { --tone: var(--muted); }
+.dial[data-state="paused"] .dialTime { color: var(--muted); }
+.dial[data-state="low"] { --tone: var(--warn); }
+.dial[data-state="low"] .dialTime { color: var(--warn); }
+.dial[data-state="up"], .dial[data-state="over"] { --tone: var(--danger); }
+.dial[data-state="up"] .dialTime, .dial[data-state="over"] .dialTime { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .dialArc { transition: none; } }
 .clock[data-state="paused"] { color: var(--muted); }
 .clock[data-state="low"] { color: var(--warn); }
 .clock[data-state="up"], .clock[data-state="over"] { color: var(--danger); }
@@ -287,6 +303,9 @@
   .floor { grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 0.8); }
   .floor .clock { justify-self: start; }
   .noteRow { grid-template-columns: minmax(0, 1fr); }
+  /* A phone has no room beside the words, so the clock face goes under them. */
+  .dialRow { grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 4); }
+  .dial { --dial: min(62vw, 300px); justify-self: center; }
   .stage .name { font-size: clamp(32px, calc(var(--u) * 14 * var(--k, 1)), 2200px); }
   .board { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); min-height: 120vw; }
   .main[data-kind="board"] > .moment { display: flex; flex-direction: column; }

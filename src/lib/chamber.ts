@@ -190,7 +190,7 @@ export type Chamber = {
   chime?: { end?: boolean; warn?: boolean };
   /** How the display looks, the chair's own setting like the photo: the dark theme, a larger clock, the Next strip
       hidden. Unset, it is light, with the usual clock and the strip shown. */
-  screen?: { dark?: true; bigClock?: true; noNext?: true };
+  screen?: { dark?: true; bigClock?: true; noNext?: true; dial?: true };
   /** Standard and Custom, in the roll-call vote on a resolution: the states that passed (asked again at the end, and then
       must vote For or Against), and the states voting with rights (counted as For or Against, then explain their vote). */
   passed?: string[];
@@ -201,7 +201,11 @@ export type Chamber = {
   divide?: Division;
   /** A right of reply being heard now. */
   reply?: Reply;
+  /** Warnings the chairs have given, oldest first: to whom, when, and (if the chair wrote one) why. */
+  warnings?: Warning[];
 };
+/** A warning given to a state for its conduct. `why` is the chair's short reason, if any. */
+export type Warning = { id: string; who: string; at: number; why?: string };
 
 /** The times a committee can set for itself, in the order the settings show them. */
 export type TimeKey = "speaker" | "statement" | "proposer" | "seconder" | "opposer" | "closer" | "amender" | "poi" | "amendPer" | "amendTotal" | "reply";
@@ -406,6 +410,14 @@ const soundScores = (c: Chamber): Chamber => {
   if (all.every(([, x]) => isSoundScore(x))) return c; // already sound: the very same object, byte for byte
   return { ...c, scores: Object.fromEntries(all.map(([id, x]) => [id, soundScore(x)])) };
 };
+// Warnings saved in any other shape are dropped, rather than failing the committee.
+const soundWarnings = (c: Chamber): Chamber => {
+  const w = c.warnings as unknown;
+  if (w === undefined) return c;
+  const ok = (x: unknown) => !!x && typeof x === "object" && typeof (x as Warning).id === "string" && typeof (x as Warning).who === "string" && typeof (x as Warning).at === "number" && (!("why" in (x as object)) || typeof (x as Warning).why === "string");
+  if (Array.isArray(w) && w.every(ok)) return c;
+  return { ...c, warnings: Array.isArray(w) ? w.filter(ok) : [] };
+};
 export function normalise(x: unknown): Chamber | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Record<string, unknown> & Partial<Chamber> & { resolution?: { title?: string } };
@@ -414,7 +426,7 @@ export function normalise(x: unknown): Chamber | null {
     && o.roll && typeof o.roll === "object" && o.roles && Array.isArray(o.closers) && Array.isArray(o.amendments) && o.ballots && typeof o.ballots === "object";
   const fixRoll = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === "abstain" ? "present" : v])) as Record<string, Attend>;
   // `by` and `what` belong only on the steps kept for Back (see remember): never on the committee itself.
-  if (ok) return soundScores(soundReply({ ...untagged(o as Chamber), roll: fixRoll(o.roll as Record<string, string>), ...(o.rules === "trinity" && (o.tr as Trin).reply ? { timer: (o.tr as Trin).stash ?? null } : {}), tr: o.rules === "trinity" ? { ...(o.tr as Trin), cauc: (o.tr as Trin).cauc ?? null, saved: (o.tr as Trin).saved ?? null, current: (o.tr as Trin).current ?? null, bonus: (o.tr as Trin).bonus ?? null, stash: null, reply: null, observers: {}, finalDone: !!(o.tr as Trin).finalDone } : null, stats: Array.isArray(o.stats) ? o.stats : [], background: validBackground(o.background) ? o.background : null, backgroundStrength: typeof o.backgroundStrength === "number" ? Math.min(100, Math.max(20, o.backgroundStrength)) : 55, ...("backgroundAt" in o ? { backgroundAt: Array.isArray(o.backgroundAt) && o.backgroundAt.length === 2 && o.backgroundAt.every((n) => typeof n === "number" && n >= 0 && n <= 100) ? [o.backgroundAt[0] as number, o.backgroundAt[1] as number] as [number, number] : undefined } : {}), amendments: (o.amendments as Amendment[]).map((a, i) => ({ ...a, at: a.at ?? i })) }));
+  if (ok) return soundWarnings(soundScores(soundReply({ ...untagged(o as Chamber), roll: fixRoll(o.roll as Record<string, string>), ...(o.rules === "trinity" && (o.tr as Trin).reply ? { timer: (o.tr as Trin).stash ?? null } : {}), tr: o.rules === "trinity" ? { ...(o.tr as Trin), cauc: (o.tr as Trin).cauc ?? null, saved: (o.tr as Trin).saved ?? null, current: (o.tr as Trin).current ?? null, bonus: (o.tr as Trin).bonus ?? null, stash: null, reply: null, observers: {}, finalDone: !!(o.tr as Trin).finalDone } : null, stats: Array.isArray(o.stats) ? o.stats : [], background: validBackground(o.background) ? o.background : null, backgroundStrength: typeof o.backgroundStrength === "number" ? Math.min(100, Math.max(20, o.backgroundStrength)) : 55, ...("backgroundAt" in o ? { backgroundAt: Array.isArray(o.backgroundAt) && o.backgroundAt.length === 2 && o.backgroundAt.every((n) => typeof n === "number" && n >= 0 && n <= 100) ? [o.backgroundAt[0] as number, o.backgroundAt[1] as number] as [number, number] : undefined } : {}), amendments: (o.amendments as Amendment[]).map((a, i) => ({ ...a, at: a.at ?? i })) })));
   const old = o.delegates as { id: string; name: string }[];
   const resolution = String(o.topic ?? "").trim() || String(o.resolution?.title ?? "").trim();
   const fresh = create(String(o.name ?? "Committee"), resolution, Number(o.speakSecs) || 120, [], []);
@@ -599,7 +611,7 @@ export function setChime(c: Chamber, which: "end" | "warn", on: boolean): Chambe
   return rest;
 }
 /** One of the display's looks on or off. With none set the setting goes, as on a committee that never had it. */
-export function setScreen(c: Chamber, which: "dark" | "bigClock" | "noNext", on: boolean): Chamber {
+export function setScreen(c: Chamber, which: "dark" | "bigClock" | "noNext" | "dial", on: boolean): Chamber {
   if (!!c.screen?.[which] === on) return c;
   const screen = { ...c.screen };
   if (on) screen[which] = true; else delete screen[which];
@@ -1910,6 +1922,31 @@ function applyMotion(c: Chamber, m: Motion): Chamber {
     case "amend": return entertain(c, m.ref ?? "");
     default: return c;
   }
+}
+
+/* Warnings: any procedure. Each is a line in the minutes, and Back takes one back like any other step. */
+export const WHY_MAX = 120;
+const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+export const warningsOf = (c: Chamber, who: string) => (c.warnings ?? []).filter((w) => w.who === who);
+/** Each state with a warning and how many, most first (then by name). */
+export function warned(c: Chamber): { id: string; name: string; n: number; last: number }[] {
+  const by = new Map<string, { n: number; last: number }>();
+  for (const w of c.warnings ?? []) { if (!has(c, w.who)) continue; const x = by.get(w.who) ?? { n: 0, last: 0 }; by.set(w.who, { n: x.n + 1, last: Math.max(x.last, w.at) }); }
+  return [...by].map(([id, x]) => ({ id, name: nameOf(c, id), ...x })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+}
+export function warn(c: Chamber, who: string, why = ""): Chamber {
+  if (!has(c, who)) return c;
+  const reason = clip(why.trim().replace(/\s+/g, " "), WHY_MAX);
+  const w: Warning = { id: `w${now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, who, at: now(), ...(reason ? { why: reason } : {}) };
+  const n = warningsOf(c, who).length + 1;
+  return note({ ...c, warnings: [...(c.warnings ?? []), w] }, `${nameOf(c, who)} was given a ${nth(n)} warning${reason ? `: ${reason}` : ""}`);
+}
+/** Take a warning away: by its id, or (given a state) that state's latest. */
+export function unwarn(c: Chamber, id: string): Chamber {
+  const list = c.warnings ?? [];
+  const w = list.find((x) => x.id === id) ?? [...list].reverse().find((x) => x.who === id);
+  if (!w) return c;
+  return note({ ...c, warnings: list.filter((x) => x !== w) }, `A warning to ${nameOf(c, w.who) || "a removed state"} was withdrawn`);
 }
 
 /* Points, rights of reply and honorary observers */

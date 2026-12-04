@@ -1099,10 +1099,52 @@ details > summary.head::-webkit-details-marker { display: none; }
 .wPickRow label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink); cursor: pointer; }
 .wPickRows input { flex: none; margin: 0; }
 .wPickRow > [data-drag] { margin-left: -8px; }
+/* Pin a card to the top of the column: a quiet pin until it is on. */
+.wPin { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: -6px; padding: 0; border: 0; border-radius: var(--r-ctl);
+  background: transparent; color: var(--faint); cursor: pointer; transition: color var(--duration-quick) var(--ease-smooth-out), background-color var(--duration-quick) var(--ease-smooth-out); }
+.wPin:hover:not(:disabled) { color: var(--ink); background: var(--accent-soft); }
+.wPin[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); }
+.wPin[aria-pressed="true"] svg { fill: currentColor; }
+.wPin:disabled { opacity: 0.35; cursor: default; }
+.wPin:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wEmptyCheck { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink); align-items: center; }
+.wEmptyCheck input { margin-top: 0; }
+/* On the navy, the grip's hover is a faint wash of white (the page's own surface made a bright block), and a row held
+   to be dragged is the column's navy, solid, so the rows it passes never show through it. */
+.sideRail [data-drag]:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.sideRail [data-sort-item][data-dragging] { background: var(--bar); box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.18); }
+/* Pinned cards ride at the top of the column while the rest scroll under them. */
+.wPinned { position: sticky; top: -6px; z-index: 2; display: flex; flex-direction: column; margin-top: -6px; padding-top: 6px; background: var(--bar); border-radius: var(--radius) var(--radius) 0 0; }
+.wPinned > * + * { border-top: 1px solid var(--line); }
+.sideRail.sideRail > .wPinned + * { border-top-color: rgba(255, 255, 255, 0.24); }
+/* Quick Notes: a plain pad, the column's size. */
+.wNotes.wNotes { min-height: 96px; font-size: 14px; line-height: 1.45; }
+/* Speaking Balance: the states present, fewest speeches first, each with a bar against the most anyone has given. */
+.wBalance { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.wBalance li { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 14px; }
+.wBar { flex: none; width: 56px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.wBar > i { display: block; height: 100%; border-radius: 3px; background: #fff; }
+.wBalN { flex: none; min-width: 16px; text-align: right; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wBalance li[data-none] .wBalN { color: var(--muted); }
+.wMore { align-self: flex-start; margin: 0; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.wMore:hover { color: var(--ink); }
+/* Warnings: choose a state and warn, then each state warned with how many. */
+.wWarnAdd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.wWarnAdd :global(.control), .wWarnAdd :global(.button) { height: 36px; min-height: 0; font-size: 14px; }
+.wWarned { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; }
+.wWarned li { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 2px 4px 2px 8px; font-size: 14px; }
+.wWarned li + li { box-shadow: inset 0 1px 0 var(--line); }
+.wWarnN, .wCountWarn.wCountWarn { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+  background: var(--danger); color: var(--bar); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.wUnwarn { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--faint); cursor: pointer; }
+.wUnwarn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.wUnwarn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (max-width: 1000px) {
   .desk { grid-template-columns: minmax(0, 1fr); }
   .sideRail { order: -1; position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .sideRail.sideRail > * + * { border-top: 0; }
+  .wPinned { display: contents; }
   /* The column is above the console here, so the buttons go back to their own size. */
   .deskActions { width: auto; }
   .deskActions > :global(.tip) { flex: none; }
@@ -1146,20 +1188,47 @@ details > summary.head::-webkit-details-marker { display: none; }
 .rsRow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 30px; }
 .rsRow > div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .rsRail {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
-  display: flex; flex-direction: column; gap: 9px; padding: 11px 9px 9px;
+  position: absolute; top: 0; bottom: 0; left: 0; width: 30%; overflow: hidden;
+  display: flex; flex-direction: column; gap: 0; padding: 8px 8px 9px;
   background: var(--bar); border-radius: 6px; cursor: grab; touch-action: none;
   transition: left 420ms var(--ease-smooth-out), transform 200ms var(--ease-smooth-out), box-shadow 200ms var(--ease-smooth-out);
 }
 .rsTrack[data-side="right"] .rsRail { left: 70%; }
-.rsRail > i { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.5); }
-.rsRail > i:first-child { width: 58%; }
-.rsRail > i:nth-child(2) { width: 86%; }
-.rsRail > i:nth-child(3) { width: 44%; }
+/* One small card for each card the console's column shows, a title line and a line of content, parted by hairlines. */
+.rsCard { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 7px 5px; border-radius: 4px; }
+.rsCard + .rsCard { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.14); }
+.rsCard > i { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.85); }
+.rsCard > i + i { width: 82%; background: rgba(255, 255, 255, 0.35); }
+.rsCard[data-pin] { background: rgba(255, 255, 255, 0.1); box-shadow: none; }
+.rsCard[data-pin] + .rsCard { box-shadow: none; }
 .rsRail > b { margin-top: auto; height: 11px; border-radius: 3px; background: #fff; }
 .rsRail:hover { box-shadow: 0 6px 16px -8px rgba(var(--shadow-rgb), 0.45); }
 .rsTrack[data-held] .rsRail { cursor: grabbing; transform: scale(1.03); box-shadow: 0 12px 26px -10px rgba(var(--shadow-rgb), 0.5); }
 @media (prefers-reduced-motion: reduce) { .rsMain, .rsRail { transition: none; } }
+/* Settings' Sidebar card spans the page: the sketch large on the left, the cards to show on the right. */
+.railCard { gap: 18px; }
+.railSet { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 28px; align-items: stretch; }
+.railSet .railSketch { display: flex; flex-direction: column; border-radius: 14px; } /* as tall as the list beside it */
+.railSet .rsBar { height: 32px; padding: 0 14px; }
+.railSet .rsBar > i { width: 76px; }
+.railSet .rsTrack { flex: 1; height: auto; min-height: 312px; margin: 14px; }
+.railSet .rsMain { left: calc(30% + 14px); width: calc(70% - 14px); gap: 12px; }
+.railSet .rsTrack[data-side="right"] .rsMain { left: 0; }
+.railSet .rsStage { padding: 16px; gap: 9px; border-radius: 8px; }
+.railSet .rsStage > i { height: 7px; }
+.railSet .rsStage > b { height: 22px; border-radius: 5px; }
+.railSet .rsRow { gap: 12px; height: 64px; }
+.railSet .rsRow > div { border-radius: 8px; }
+.railSet .rsRail { border-radius: 8px; padding: 10px 10px 12px; }
+.railSet .rsCard { padding: 8px 6px; gap: 6px; }
+.railSet .rsCard > i { height: 5px; }
+.railSet .rsRail > b { height: 16px; border-radius: 4px; }
+.railPick { min-width: 0; }
+.railPick .wEmptyCheck { margin-top: 0; }
+@media (max-width: 860px) { .railSet { grid-template-columns: minmax(0, 1fr); } .railSet .rsTrack { min-height: 240px; } }
+/* Warnings in Analytics: the state, the reason, then the button, on one line where there is room. */
+.warnForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 10px; }
+@media (max-width: 760px) { .warnForm { grid-template-columns: minmax(0, 1fr); } }
 
 /* The stage: one card for every step, the same size and with everything in the same place. The title and what goes
    with it on the left; the next move (navy) at the top of the column on the right, the other moves under it; Back,
