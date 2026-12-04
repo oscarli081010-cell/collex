@@ -4,6 +4,7 @@
   margin-top: 28px; /* the same room under the search bar as the list's first month gets */
 }
 .gridFiltered { margin-top: 8px; }
+.gridYear { margin-top: 0; } /* Past conferences: under each year's heading */
 .grid > li { display: flex; min-width: 0; }
 
 .card {

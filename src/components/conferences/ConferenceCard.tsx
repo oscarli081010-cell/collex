@@ -65,10 +65,12 @@ function useStatus(c: ConferenceSummary, today: string): Status | null {
 
 // A square-ish card: the photo with the date on it, the name and host, and a strip saying whether applications are open.
 // The whole card opens the conference's page.
-export default function ConferenceCard({ c, today }: { c: ConferenceSummary; today: string }) {
+// `past`: the conference has run, so the strip only leads to its page.
+export default function ConferenceCard({ c, today, past = false }: { c: ConferenceSummary; today: string; past?: boolean }) {
   const page = `/conferences/${c.slug}`;
   const { days, suffix, month } = dateBlock(c);
-  const status = useStatus(c, today);
+  const live = useStatus(c, today);
+  const status: Status | null = past ? { open: false, text: "View conference \u2192" } : live;
   const name = cardName(c);
   const src = c.cover ?? c.thumb;
   const pos = c.cover ? c.coverPos : c.thumbPos;

@@ -17,8 +17,6 @@
   font-size: 15px; font-weight: 600; letter-spacing: -0.01em; line-height: 1;
 }
 .trigger:hover, .trigger[aria-expanded="true"] { background: var(--surface); }
-.chev { color: var(--muted); transition: transform var(--duration-fast) var(--ease-smooth-out); }
-.chev[data-open="true"] { transform: scaleY(-1); }
 
 .sm .arrow, .sm .trigger { height: 32px; }
 .sm .arrow { width: 32px; }

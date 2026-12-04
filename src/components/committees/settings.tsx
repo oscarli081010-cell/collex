@@ -351,7 +351,7 @@ const teamSeen = new Map<string, Member[]>();
 
 // Who can run this committee. A committee kept in this browser can be shared, which moves it to Collex so the people
 // added (by the email on their account) can open the console and the display from their own devices.
-// A Head Chair gives anyone any role; a Co-Chair adds and removes Note-Passers, and runs both join codes.
+// A Head Chair gives anyone any role; a Co-Chair adds and removes Notepassers, and runs both join codes.
 export function Share({ c, cloudId, rank, signedIn, meId, say, setLocal }: {
   c: Chamber; cloudId: string | null; rank: Rank; signedIn: boolean; meId?: string; say: (t: string) => void; setLocal: (c: Chamber | null) => void;
 }) {
@@ -494,7 +494,7 @@ export function Share({ c, cloudId, rank, signedIn, meId, say, setLocal }: {
         <Why why={!chair && CHAIRS_ONLY}>
           <input id="ch-inv" type="email" className="control" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" maxLength={254} disabled={!chair} />
         </Why>
-        <Why why={!head && chair && "A Co-Chair can add Note-Passers only"}>
+        <Why why={!head && chair && "A Co-Chair can add Notepassers only"}>
           <Select className="control" aria-label="Their role" value={head ? given : "notes"} onChange={(e) => setGiven(e.target.value as Rank)} disabled={!head}>
             {GIVEN.map((g) => <option key={g} value={g}>{ROLE_NAME[g]}</option>)}
           </Select>

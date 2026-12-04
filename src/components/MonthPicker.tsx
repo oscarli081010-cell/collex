@@ -11,7 +11,7 @@ export function shiftMonth({ y, m }: YM, n: number): YM {
   return { y: t.getFullYear(), m: t.getMonth() };
 }
 
-/** ‹ [ March 2027 ▾ ] ›  — arrows step a month, the middle opens a month grid. */
+/** ‹ [ March 2027 ] ›  — arrows step a month, the month in the middle opens a month grid. */
 export default function MonthPicker({
   value,
   onChange,
@@ -86,7 +86,6 @@ export default function MonthPicker({
         onClick={() => (open ? close() : setOpen(true))}
       >
         <span key={label} className="t-swap">{label}</span>
-        <svg className={s.chev} data-open={open && !closing} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5L6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
 
       <span className="tip" data-tip="Next month">

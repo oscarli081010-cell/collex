@@ -74,7 +74,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
   const [c, setC] = useState<Chamber | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [owner, setOwner] = useState(false);
-  // Head Chair (owner or made one), Admin (a Collex admin on the committee), Co-Chair or Note-Passer: see chamberRoles.ts.
+  // Head Chair (owner or made one), Admin (a Collex admin on the committee), Co-Chair or Notepasser: see chamberRoles.ts.
   const [role, setRole] = useState<Role>("cochair");
   const [manage, setManage] = useState(false);
   // Something the chair should be told once, such as changes that were replaced or could not be saved.

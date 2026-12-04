@@ -67,7 +67,7 @@ export default function Chambers() {
   const { ready: authReady, session } = useAuth();
   const router = useRouter();
   const { c, status, owner, role, manage, act: run, setLocal, notice, clearNotice, me } = useChamber(cloudId, { signedIn: !!session, authReady });
-  // A committee kept in this browser is its chair's own. On a shared one a Note-Passer changes nothing: the database
+  // A committee kept in this browser is its chair's own. On a shared one a Notepasser changes nothing: the database
   // refuses their saves, and here nothing even tries (the clocks' own updates included).
   const rank: Rank = cloudId ? rankOf(role) : "head";
   const act = useMemo(() => (rank === "notes" ? ((() => Promise.resolve(false)) as typeof run) : run), [rank, run]);
@@ -309,7 +309,7 @@ export default function Chambers() {
     return owner ? finish(() => supabase!.rpc("delete_chamber", { cid: cloudId })) : leave();
   };
 
-  // A Note-Passer has the committee's name, the display, and a way out: nothing on the console is theirs to press.
+  // A Notepasser has the committee's name, the display, and a way out: nothing on the console is theirs to press.
   if (rank === "notes") return (
     <main id="top" className={`container ${s.setup}`}>
       <div className={`${board.empty} ${s.gate}`}>

@@ -461,6 +461,10 @@ fieldset:global(.field) > legend { font-size: 13px; font-weight: 500; padding: 0
 .miniHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .miniName { padding: 0; border: 0; background: transparent; cursor: pointer; font-family: var(--serif); font-size: 24px; line-height: 1.1; color: var(--ink); border-radius: 6px; transition: color var(--duration-quick); }
 .miniName:hover { color: var(--accent); }
+/* The whole month card opens that month: the name's button stretches over it, under the busy days' own buttons. */
+.miniName::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius); }
+.mini:hover .miniName { color: var(--accent); }
+.miniDays .evWrap { z-index: 2; }
 .miniCount { font-size: 12px; font-weight: 500; color: var(--accent); }
 .miniWeek, .miniDays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
 .miniWeek span { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: var(--muted); }

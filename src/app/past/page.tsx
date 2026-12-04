@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { isPast, todayInSydney } from "@/lib/conferences";
 import { getPublished } from "@/lib/data";
-import ConferenceRow from "@/components/ConferenceRow";
+import ConferenceCard from "@/components/conferences/ConferenceCard";
+import g from "@/components/conferences/conferences.module.css";
 import { Placard } from "@/components/Drawings";
 import PageBand from "@/components/PageBand";
 import s from "@/components/board.module.css";
@@ -38,7 +39,7 @@ export default async function PastPage() {
       ) : [...years].map(([year, list]) => (
         <section key={year} className={s.group}>
           <h2 className={s.groupHead}>{year}</h2>
-          <div className={s.list}>{list.map((c) => <ConferenceRow key={c.slug} c={c} past />)}</div>
+          <ul className={`${g.grid} ${g.gridYear}`}>{list.map((c) => <li key={c.slug}><ConferenceCard c={c} today={today} past /></li>)}</ul>
         </section>
       ))}
       <p className={s.pastLink}><Link href="/conferences" className="link">← Upcoming conferences</Link></p>
