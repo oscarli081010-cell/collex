@@ -1038,6 +1038,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 /* The chosen side sits on a white pill, so it keeps the light page's ink and colours. */
 .sideRail .seg3 button[aria-pressed="true"] { --ink: var(--bar); --ok: #23744a; --danger: #b4232c; --warn: #8e5300; }
 .sideRail :global(.control)::placeholder { color: var(--faint); }
+/* Customise, at the foot of the column: inset like the cards' contents, and white, the one solid button on the navy. */
+.sideRail .wEdit > :global(.button) { width: auto; margin: 8px 14px 10px; background: #fff; border-color: #fff; color: var(--bar); }
+.sideRail .wEdit > :global(.button):hover { background: rgba(255, 255, 255, 0.88); border-color: transparent; }
 .widget { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; margin: 0; }
 .wNone { margin: 0; font-size: 13.5px; color: var(--muted); }
 .addRow[data-compact] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
