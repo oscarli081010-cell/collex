@@ -93,7 +93,7 @@
   letter-spacing: -0.01em; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: balance; min-width: 0; }
 .noteCard[data-solo] { justify-self: start; max-width: 100%; margin-top: calc(var(--u) * 1.2); }
 .oneLine { grid-row: 5; margin-top: calc(var(--u) * 1.2); }
-.main[data-kind="board"] .boardWrap { grid-row: 6; align-self: stretch; min-height: 0; margin-top: calc(var(--u) * 1.6); }
+.main[data-kind="board"] .boardWrap { grid-row: 6; align-self: stretch; min-height: 0; margin-top: calc(var(--u) * 2.6); }
 @keyframes stageIn { from { opacity: 0; transform: translateY(6px); } }
 
 /* The quiet line above the name: the role, the side, the motion. A side is a dot and a colour as well as a word. */
