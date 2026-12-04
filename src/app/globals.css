@@ -343,20 +343,25 @@ html[data-console="on"] .siteFooter { display: none; }
 .navlinks:hover .navTrigger[data-here]:not(:hover):not([aria-expanded="true"]),
 .topbar[data-sheet] .navTrigger[data-here]:not([aria-expanded="true"]) { color: var(--on-bar-muted); }
 .navTrigger[data-here] { font-weight: 500; }
-/* The sheet: the bar carried on down the page, with the open menu's pages set across it in the display serif. It
-   unrolls from the bar's foot (a clip, so the navy never fades and the page never shows through it) and rolls back up
-   quicker. A soft shade over the page below keeps the eye on it. */
+/* The sheet: the bar carried on down the page, with the open menu's pages set across it in the display serif. It slides
+   down from under the bar's foot and back up (a transform, so the browser only moves it rather than redrawing it), on the
+   curve iOS uses for its sheets: quick off the mark and settling softly. Down is a touch longer than up, so leaving is
+   never in the way. The frame around it clips it at the bar's foot and leaves room below for its shadow. */
 .navSheet {
+  --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
   position: absolute; left: 0; right: 0; top: 100%; z-index: 1;
+  overflow: hidden; padding-bottom: 40px; pointer-events: none;
+  visibility: hidden; transition: visibility 0s linear 180ms;
+}
+.navSheet[data-open] { visibility: visible; transition: visibility 0s; }
+.navSheetPanel {
+  pointer-events: auto;
   background: var(--bar); color: var(--on-bar); border-top: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 18px 32px -18px rgba(var(--shadow-rgb), 0.45);
-  clip-path: inset(0 0 100% 0); visibility: hidden;
-  transition: clip-path 220ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 220ms;
+  transform: translateY(calc(-100% - 1px));
+  transition: transform 180ms var(--sheet-ease);
 }
-.navSheet[data-open] {
-  clip-path: inset(0 0 -40px 0); visibility: visible;
-  transition: clip-path 380ms var(--ease-smooth-out), visibility 0s;
-}
+.navSheet[data-open] .navSheetPanel { transform: none; transition-duration: 280ms; }
 .navSheetInner { display: grid; padding-block: 18px 30px; }
 .navSheetGroup { grid-area: 1 / 1; display: flex; justify-content: center; align-items: baseline; gap: clamp(28px, 4vw, 56px); }
 .navSheetGroup:not([data-on]) { visibility: hidden; }
@@ -374,16 +379,16 @@ html[data-console="on"] .siteFooter { display: none; }
 .navSheetGroup a:hover::after, .navSheetGroup a:focus-visible::after, .navSheetGroup a[aria-current="page"]::after { transform: scaleX(1); }
 .navSheetGroup a:focus-visible { outline: none; }
 /* The pages come in one after another, rising a touch, each time a menu's set is shown. */
-.navSheetGroup[data-on] a { animation: navSheetIn 360ms var(--ease-smooth-out) both; animation-delay: calc(60ms + var(--i, 0) * 45ms); }
-@keyframes navSheetIn { from { opacity: 0; transform: translateY(8px); filter: blur(2px); } }
+.navSheetGroup[data-on] a { animation: navSheetIn 240ms var(--sheet-ease) both; animation-delay: calc(40ms + var(--i, 0) * 30ms); }
+@keyframes navSheetIn { from { opacity: 0; transform: translateY(-6px); } }
 .navScrim {
   position: fixed; inset: var(--topbar-h) 0 0; z-index: 0; pointer-events: none;
   background: rgba(var(--shadow-rgb), 0.16); opacity: 0;
-  transition: opacity 220ms ease;
+  transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
 }
-.topbar[data-sheet] .navScrim { opacity: 1; transition-duration: 380ms; }
+.topbar[data-sheet] .navScrim { opacity: 1; transition-duration: 280ms; }
 @media (prefers-reduced-motion: reduce) {
-  .navSheet, .navSheet[data-open] { transition: visibility 0s; }
+  .navSheet, .navSheet[data-open], .navSheetPanel, .navSheet[data-open] .navSheetPanel { transition: visibility 0s; }
   .navSheetGroup[data-on] a { animation: none; }
 }
 .mobileNav {

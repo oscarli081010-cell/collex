@@ -85,9 +85,9 @@ export default function TopBar() {
     clear();
     if (menu === label) return;
     if (menu) { setMenu(label); return; }
-    timer.current = setTimeout(() => { byHover.current = true; setMenu(label); }, 90);
+    timer.current = setTimeout(() => { byHover.current = true; setMenu(label); }, 50);
   };
-  const leave = () => { clear(); byHover.current = false; timer.current = setTimeout(() => setMenu(""), 180); };
+  const leave = () => { clear(); byHover.current = false; timer.current = setTimeout(() => setMenu(""), 120); };
 
   const onTriggerKey = (label: string) => (e: React.KeyboardEvent) => {
     // The sheet comes after the whole bar in the page, so Tab and the arrows hop straight into it from its menu.
@@ -171,6 +171,7 @@ export default function TopBar() {
       </div>
       {/* The sheet: every menu's pages, one set showing at a time, on the bar's own navy. */}
       <div ref={sheetRef} className="navSheet" data-open={menu ? "" : undefined} aria-hidden={!menu || undefined}>
+        <div className="navSheetPanel">
         <div className="container navSheetInner">
           {NAV_GROUPS.map((g) => (
             <div key={g.label} id={groupId(g)} className="navSheetGroup" data-group={g.label} data-on={menu === g.label || undefined} role="group" aria-label={g.label} inert={menu !== g.label} onKeyDown={onSheetKey(g.label)}>
@@ -181,6 +182,7 @@ export default function TopBar() {
               ))}
             </div>
           ))}
+        </div>
         </div>
       </div>
       <div className="navScrim" aria-hidden="true" />
