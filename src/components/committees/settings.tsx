@@ -76,10 +76,9 @@ export function Shortcuts() {
       <dl className={s.keys}>
         {rows.map(([k, what]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></div>)}
       </dl>
-      <label className="check">
-        <input type="checkbox" checked={hints} onChange={(e) => flip(e.target.checked)} />
-        <span>Show the Keys on the Buttons</span>
-      </label>
+      <button type="button" className={`button block ${hints ? "secondary" : ""}`} aria-pressed={hints} onClick={() => flip(!hints)}>
+        <span key={String(hints)} className="t-swap">{hints ? "Hide the Keys on the Buttons" : "Show the Keys on the Buttons"}</span>
+      </button>
     </section>
   );
 }

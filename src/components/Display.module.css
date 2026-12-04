@@ -50,7 +50,6 @@
 .top :focus-visible { outline-color: var(--on-bar); }
 .ident { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 0.9em; overflow: hidden; white-space: nowrap; }
 .ident b { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--on-bar); }
-.ident span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .where { flex: none; display: flex; align-items: baseline; gap: 0.9em; white-space: nowrap; }
 .where span:last-child { color: var(--on-bar); font-weight: 500; }
 .where span + span::before { content: ""; display: inline-block; width: 1px; height: 0.9em; margin-right: 0.9em; vertical-align: -0.1em; background: var(--on-bar-line); }
@@ -263,7 +262,7 @@
 }
 .lower[data-dense] { font-size: clamp(15px, calc(var(--u) * 2), 96px); }
 .lowerLabel { color: var(--muted); font-weight: 400; }
-.next { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 0.4em 1em; }
+.next { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 0.4em 1em; }
 .next ol { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; min-width: 0; }
 .next li { display: inline-flex; align-items: center; gap: 0.4em; min-width: 0; max-width: 100%; font-weight: 500; }
 .next li :global(.flag) { width: auto; height: 0.78em; margin: 0; }

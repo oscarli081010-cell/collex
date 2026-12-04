@@ -473,7 +473,7 @@ export default function ChamberDisplay() {
     ) : sp.phase === "after" && points ? (
       <Screen kicker={["Points of information"]} name={name(sp.who)} lines={[taken]} />
     ) : (
-      <Screen kicker={[sentence(ch.roleName(c, sp.role)), sideOf(sp) && sideOn(sp.side, onWhat)]} side={sideOf(sp)} name={name(sp.who)}
+      <Screen kicker={[sp.role !== "speaker" && sentence(ch.roleName(c, sp.role)), sideOf(sp) && sideOn(sp.side, onWhat)]} side={sideOf(sp)} name={name(sp.who)}
         lines={[kLine]} clock={sp.phase === "speech" ? timer : null} />
     );
   } else if (c.explain?.who) {
@@ -625,7 +625,7 @@ export default function ChamberDisplay() {
   const body = (
     <div className={d.stage} data-ui="display" data-photo={photo ? "" : undefined} style={photo}>
       <header className={d.top}>
-        <p className={d.ident}><b>{c?.name ?? "Committees"}</b>{c?.topic && <span>{c.topic}</span>}</p>
+        <p className={d.ident}><b>{c?.name ?? "Committees"}</b></p>
         <p className={d.where}><span className="num">{wall}</span></p>
         {tools}
         <span className={d.brand} role="img" aria-label="Collex"><Mark size={16} /></span>

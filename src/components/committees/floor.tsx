@@ -287,8 +287,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   // Whoever has the floor (a speech or statement, the answer to a point, a reply, an explanation of vote) has the chairs'
   // private notes on them open under it, and it stays open after they sit down until someone else has the floor, so a thought can be finished.
   const holder = rp?.by ?? sp?.who ?? ex?.id ?? null;
-  const [lastHolder, setLastHolder] = useState<string | null>(holder);
-  if (holder && holder !== lastHolder) setLastHolder(holder);
+  // Who last held it comes from the committee's own record, so Undo and Redo (and another chair's console) move the notes too.
+  const lastHolder = c.stats.at(-1)?.who ?? null;
   const noteWho = holder ?? (lastHolder && ch.has(c, lastHolder) && c.step !== "vote" && !poll ? lastHolder : null);
 
   // What the chair can do now, in three slots: the one next move (navy, always first), the other moves under it, and

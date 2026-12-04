@@ -321,7 +321,6 @@ export default function Chambers() {
           </h1>
           <dl className={s.deskFacts}>
             <div><dt className="sr-only">Procedure</dt><dd>{ch.procedureName(c)}</dd></div>
-            {c.topic && <div className={s.deskTopic}><dt className="sr-only">{t ? "Topic" : "Resolution"}</dt><dd title={c.topic}>{c.topic}</dd></div>}
           </dl>
         </div>
         <DeskTabs tab={view} setTab={goView}
@@ -346,7 +345,7 @@ export default function Chambers() {
 
 
       {view === "manage" ? (
-        <div id="chv-panel-manage" role="tabpanel" aria-labelledby="chv-tab-manage" className={s.desk}>
+        <div key="manage" id="chv-panel-manage" role="tabpanel" aria-labelledby="chv-tab-manage" className={s.desk}>
           <div className={s.deskMain}>
             {/* A right of reply being heard is always on show, whatever step the committee has moved to underneath it. */}
             {c.reply ? <Floor c={c} act={act} left={left} now={now} state={state} toggle={toggle} />
@@ -368,14 +367,14 @@ export default function Chambers() {
           <Side c={c} act={act} show={sideShow} />
         </div>
       ) : view === "share" ? (
-        <div id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.tabGrid} data-share data-solo={!cloudId || undefined}>
+        <div key="share" id="chv-panel-share" role="tabpanel" aria-labelledby="chv-tab-share" className={s.tabGrid} data-share data-solo={!cloudId || undefined}>
           {/* The chairs' card and the delegates' card mirror each other side by side; the conference is one row under both. */}
           <Share c={c} cloudId={cloudId} manage={manage} signedIn={!!session} meId={session?.user.id} say={say} setLocal={setLocal} />
           {cloudId && <DevicesCard c={c} cid={cloudId} act={act} room={rm.data} manage={manage} say={say} refresh={rm.refresh} />}
           {cloudId && <ConferenceLink cid={cloudId} name={c.name} manage={manage} say={say} />}
         </div>
       ) : view === "room" && cloudId && rm.data ? (
-        <div id="chv-panel-room" role="tabpanel" aria-labelledby="chv-tab-room" className={s.manage}>
+        <div key="room" id="chv-panel-room" role="tabpanel" aria-labelledby="chv-tab-room" className={s.manage}>
           <NotesPanel c={c} cid={cloudId} notes={rm.data.notes} me="chair" rule={rm.data.room.notes ?? "on"} say={say} onSent={rm.refresh} />
           <RoomSettings cid={cloudId} room={rm.data} say={say} refresh={rm.refresh} />
           <FilesPanel c={c} cid={cloudId} files={rm.data.files} userId={session?.user.id} chair say={say} onChange={rm.refresh} />
@@ -383,7 +382,7 @@ export default function Chambers() {
       ) : view === "analytics" ? (
         <Analytics c={c} say={say} act={act} cloudId={cloudId} />
       ) : (
-        <div id="chv-panel-settings" role="tabpanel" aria-labelledby="chv-tab-settings" className={s.tabGrid}>
+        <div key="settings" id="chv-panel-settings" role="tabpanel" aria-labelledby="chv-tab-settings" className={s.tabGrid}>
           {t && !c.style && <div className={s.tabWide}><Resolutions c={c} act={act} /></div>}
           <div className={s.tabCol}>
             <Times c={c} act={act} />
