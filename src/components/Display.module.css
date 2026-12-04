@@ -217,11 +217,10 @@
 .split i[data-k="abstain"] { background: var(--line-strong); }
 .band {
   display: flex; align-items: baseline; justify-content: space-between; gap: 0.6em 1.4em; flex-wrap: wrap;
-  padding: calc(var(--u) * 1.1) calc(var(--u) * 2); border-radius: var(--r-lg);
-  background: var(--ok-soft); color: var(--ok); font-size: clamp(16px, calc(var(--u) * 2.4), 110px); line-height: 1.2;
+  color: var(--ok); font-size: clamp(16px, calc(var(--u) * 2.4), 110px); line-height: 1.2;
 }
 .band b { font-size: clamp(24px, calc(var(--u) * 4), 200px); font-weight: 600; letter-spacing: var(--tracking-tight); }
-.band[data-pass="false"] { background: var(--danger-soft); color: var(--danger); }
+.band[data-pass="false"] { color: var(--danger); }
 
 /* ---------- Boards: the roll call and the roll call vote, as tiles that fill in ---------- */
 /* The page of 15 is always five across and three down, so a state keeps its place from page to page. Each tile is one

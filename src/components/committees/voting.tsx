@@ -127,7 +127,6 @@ export function RollCall({ c, act }: { c: Chamber; act: Act }) {
       )}
       {c.style && !closed && !ch.quorum(c, "vote").met && <p className={s.hint} role="status" data-tone="warn">{ch.quorumText(ch.quorum(c, "vote"), "vote")}.</p>}
       {c.style && <Division c={c} act={act} closed={closed} />}
-      {closed && <p className={s.hint}>The vote is recorded, so the ballots can&rsquo;t be changed.</p>}
       {c.style ? <Answers c={c} act={act} closed={closed} /> : (
       <ul className={s.ballots}>
         {c.delegates.filter((d) => ch.isHere(c, d.id)).map((d) => (

@@ -199,7 +199,7 @@ function Votes({ r, labels = ["For", "Against", "Abstain"], verdict, small, roll
       )}
       {verdict && (
         <p className={d.band} data-pass={verdict.passed} role="status">
-          <b>{verdict.text}</b><span className="num">{r.yes} For · {r.no} Against · {r.abstain} Abstaining</span>
+          <b>{verdict.text}</b>{small && <span className="num">{r.yes} For · {r.no} Against · {r.abstain} Abstaining</span>}
         </p>
       )}
     </div>

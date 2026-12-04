@@ -261,7 +261,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   else if (c.step === "closing") { title = t ? "Closing" : "Closing speeches"; }
   else if (c.step === "vote") { title = "Roll Call Vote"; sub = ch.partText(c) ?? ""; }
   else if (c.step === "ended") { title = "Committee Ended"; }
-  else if (c.step === "closed") { title = `${t ? ch.resNoun(c).replace("resolution", "Resolution") : "Resolution"} ${c.outcome?.passed ? "Passes" : "Does Not Pass"}`; sub = c.outcome ? `${c.outcome.yes} for, ${c.outcome.no} against, ${c.outcome.abstain} abstaining` : ""; }
+  else if (c.step === "closed") { title = `${t ? ch.resNoun(c).replace("resolution", "Resolution") : "Resolution"} ${c.outcome?.passed ? "Passes" : "Does Not Pass"}`; }
   else if (c.step === "amend" && c.amend?.stage === "read") { title = name(amendment?.by ?? null); }
   else if (c.step === "amend" && c.amend?.stage === "ask") { title = "Debate This Amendment?"; }
   else if (c.step === "amend" && c.amend?.stage === "vote") { title = "Adopt This Amendment?"; }
@@ -478,7 +478,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         p: <Why why={ch.voteBlock(c) || (ch.count(c).left > 0 && `${ch.count(c).left} ${ch.count(c).left === 1 ? "state" : "states"} still to vote`)}><button type="button" className="button" disabled={!!ch.voteBlock(c) || ch.count(c).left > 0} onClick={() => act(ch.finishVote)}>Record the Result</button></Why>,
       };
       case "closed": return t ? {
-        b: <VoteStats c={c} />,
+        b: <VoteStats c={c} grid />,
         p: <button type="button" className="button" onClick={() => act(ch.backToGeneral)}>Back to the Resolutions</button>,
         m: <>
           <button type="button" className="button secondary" onClick={() => act(ch.reopenVote)}>Reopen the Vote</button>
@@ -486,13 +486,13 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         </>,
       } : {
         b: <>
-          <VoteStats c={c} />
           <form id="fl-next-form" className={s.nextRes} onSubmit={(e) => { e.preventDefault(); act((x) => ch.newResolution(x, nextRes)); setNextRes(""); }}>
             <div className="field">
               <label htmlFor="fl-next">Next Resolution</label>
               <input id="fl-next" className="control" value={nextRes} onChange={(e) => setNextRes(e.target.value)} maxLength={160} placeholder="The next resolution to debate" />
             </div>
           </form>
+          <VoteStats c={c} grid />
         </>,
         p: <Why why={!nextRes.trim() && "Type the next resolution first"}><button type="submit" form="fl-next-form" className="button" disabled={!nextRes.trim()}>Start the Next Resolution</button></Why>,
         m: <>
@@ -501,7 +501,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         </>,
       };
       case "ended": return {
-        b: <VoteStats c={c} />,
+        b: <VoteStats c={c} grid />,
         m: <button type="button" className="button secondary" onClick={() => act(ch.reopenCommittee)}>Reopen the Committee</button>,
       };
       case "amend":
