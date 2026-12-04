@@ -6,7 +6,6 @@ import SignInGate from "./SignInGate";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { usePill } from "./usePill";
 import * as ch from "@/lib/chamber";
 import { supabase } from "@/lib/supabase";
 import { forgetChamber, isId, useChamber } from "@/lib/useChamber";
@@ -416,12 +415,8 @@ function DeskTabs<T extends string>({ tabs, tab, setTab }: { tabs: DeskTab<T>[];
     setTab(tabs[to].id);
     document.getElementById(`chv-tab-${tabs[to].id}`)?.focus();
   };
-  // The white rule under the open tab slides to the next one rather than jumping.
-  const row = useRef<HTMLDivElement>(null);
-  const pill = usePill(row, '[aria-selected="true"]', tab);
   return (
-    <div ref={row} className={s.deskTabs} role="tablist" aria-label="Committee" onKeyDown={onKey}>
-      <span ref={pill} className={`t-pill ${s.deskRule}`} aria-hidden="true" />
+    <div className={s.deskTabs} role="tablist" aria-label="Committee" onKeyDown={onKey}>
       {tabs.map((x) => (
         <button key={x.id} id={`chv-tab-${x.id}`} type="button" role="tab" aria-selected={tab === x.id} aria-controls={`chv-panel-${x.id}`}
           tabIndex={tab === x.id ? 0 : -1} onClick={() => setTab(x.id)}>

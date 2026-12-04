@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber } from "@/lib/chamber";
 import s from "../Chambers.module.css";
@@ -241,8 +241,28 @@ export function Side({ c, act, show, notesKey }: { c: Chamber; act: Act; show: R
   const pinned = vis.filter((w) => l.pins.includes(w));
   const rest = vis.filter((w) => !l.pins.includes(w));
 
+  // A card that comes into the column opens out from nothing and fades in, so the ones under it slide down rather than jump.
+  const rail = useRef<HTMLElement>(null);
+  const was = useRef<Widget[] | null>(null);
+  const visKey = vis.join();
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = vis;
+    if (!before || !rail.current) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const w of vis.filter((x) => !before.includes(x))) {
+      const el = rail.current.querySelector<HTMLElement>(`:is(section, nav)[aria-labelledby="w-${w}"]`);
+      if (!el) continue;
+      if (still) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }); continue; }
+      const { height, paddingTop, paddingBottom } = getComputedStyle(el);
+      el.animate([{ height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0, overflow: "hidden" },
+        { height, paddingTop, paddingBottom, opacity: 1, overflow: "hidden" }], { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visKey]);
+
   return (
-    <aside className={s.sideRail} aria-label="Quick tools">
+    <aside ref={rail} className={s.sideRail} aria-label="Quick tools">
       {/* Pinned cards stay at the top of the column as it scrolls. */}
       {pinned.length > 0 && <div className={s.wPinned}>{pinned.map((w) => cards[w]!.node)}</div>}
       {rest.map((w) => cards[w]!.node)}

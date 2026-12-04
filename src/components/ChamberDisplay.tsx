@@ -246,20 +246,13 @@ const ClockFace = ({ k, dominant }: { k: Clock; dominant?: boolean }) => (
 /** Settings, Display, Timer: Clock. The time as a clock face, a ring that sweeps round as it runs down with the time in
     its middle, beside the words instead of under them. */
 const DialCtx = createContext(false);
-const R = 78;
+const R = 95;
 const RING = 2 * Math.PI * R;
-const TICKS = Array.from({ length: 60 }, (_, i) => i);
 const Dial = ({ k }: { k: Clock }) => {
   const pct = k.state === "over" ? 100 : k.pct;
   return (
     <div className={d.dial} data-state={k.state} role="timer" style={{ "--dk": k.text.length <= 4 ? 1 : k.text.length === 5 ? 0.84 : 0.7 } as React.CSSProperties}>
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        {TICKS.map((i) => {
-          const a = (i / 60) * 2 * Math.PI;
-          const major = i % 5 === 0;
-          const r0 = major ? 89 : 92.5;
-          return <line key={i} className={major ? d.dialMajor : d.dialTick} x1={100 + Math.sin(a) * r0} y1={100 - Math.cos(a) * r0} x2={100 + Math.sin(a) * 97} y2={100 - Math.cos(a) * 97} />;
-        })}
         <circle className={d.dialTrack} cx="100" cy="100" r={R} />
         {/* What is left runs from the hand round to twelve o'clock, so the hand moves forward as a clock's does. */}
         <circle className={d.dialArc} cx="100" cy="100" r={R} strokeDasharray={`${(RING * pct) / 100} ${RING}`} strokeDashoffset={(-RING * (100 - pct)) / 100} transform="rotate(-90 100 100)" opacity={pct > 0 ? 1 : 0} />
