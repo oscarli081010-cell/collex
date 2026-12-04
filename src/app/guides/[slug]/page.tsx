@@ -68,7 +68,20 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             <section key={x.id} id={x.id}>
               <h2>{x.title}</h2>
               {x.text?.map((p, i) => <p key={i}>{emph(p)}</p>)}
+              {x.table && (
+                <div className={gs.tableWrap}>
+                  <table className={gs.table} data-cols={x.table.head.length}>
+                    <thead><tr>{x.table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+                    <tbody>
+                      {x.table.rows.map((r, i) => (
+                        <tr key={i}>{r.map((c, j) => (j === 0 && x.table!.rowHead !== false ? <th key={j} scope="row">{emph(c)}</th> : <td key={j}>{emph(c)}</td>))}</tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
               {x.steps && <ol>{x.steps.map((p, i) => <li key={i}>{emph(p)}</li>)}</ol>}
+              {x.after?.map((p, i) => <p key={i}>{emph(p)}</p>)}
             </section>
           ))}
           {updated && <p className={gs.intro}>Updated {new Date(`${updated}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })}</p>}

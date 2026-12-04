@@ -20,7 +20,7 @@ export function Welcome({ c, act }: { c: Chamber; act: Act }) {
       body={c.topic ? (
         <div className={s.resBox}>
           <span className={s.tag}>{c.tr ? "Topic" : "Resolution"}</span>
-          <p className={`serif ${s.resText}`}>{c.topic}</p>
+          <p className={s.resText}>{c.topic}</p>
         </div>
       ) : (
         <form className={s.resBox} onSubmit={(e) => { e.preventDefault(); act((x) => ch.setResolution(x, text)); }}>

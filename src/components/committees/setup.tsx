@@ -206,6 +206,7 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
       <div className={s.setupStack}>
         <PanelTabs idPrefix="cs" label="Committees" tab={tab} setTab={setTab}
           tabs={[{ id: "start", label: "Start a Committee", icon: ICONS.manage }, { id: "join", label: "Join a Committee", icon: ICONS.share }, { id: "yours", label: "Your Committees", icon: STACK }]} />
+        <div key={tab} className={s.setupPanel}>
         {tab === "join" ? <Join signedIn={signedIn} initial={joinQ ?? ""} /> : tab === "yours" ? <Yours signedIn={signedIn} mine={mine} seats={seats} local={local} /> : !signedIn ? (
           <SignInGate title="Log in to" accent="start a committee" next="/chambers" />
         ) : <>
@@ -230,7 +231,7 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
           <div className={s.two}>
             <div className="field">
               <label htmlFor="cs-name">Committee</label>
-              <input id="cs-name" className="control" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required list={proc !== "evatt" ? "cs-committees" : undefined} />
+              <input id="cs-name" className="control" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required placeholder="Its short name, like DISEC" list={proc !== "evatt" ? "cs-committees" : undefined} />
               {proc !== "evatt" && <datalist id="cs-committees">{["Security Council", "SPECPOL", "DISEC", "SOCHUM"].map((n) => <option key={n} value={n} />)}</datalist>}
             </div>
             <Duration key={proc} id="cs-sp" label={proc !== "evatt" ? "Time per Speaker" : "Speaking Time"} value={proc !== "evatt" ? 60 : 120} min={5} max={3600} onChange={(v, good) => { setSpeak(v); setSpeakOk(good); }} />
@@ -277,11 +278,12 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
         <section className={`panel ${s.setupCard}`} aria-labelledby="cs-practice">
           <div className={s.practiceIntro}>
             <h2 id="cs-practice" className={s.practiceTitle}>Try a Practice Committee</h2>
-            <p className={`muted ${s.practiceText}`}>A practice run with a sample topic and 12 member states, in the {PROC_LABEL[proc]} procedure chosen above. It counts as one of your committees.</p>
+            <p className={`muted ${s.practiceText}`}>A practice run with a sample topic and 12 member states, in the {PROC_LABEL[proc]} procedure chosen above.</p>
           </div>
           <button type="button" className="button secondary block" onClick={() => { onCreate(ch.createPractice(proc, Array.from({ length: ch.PRACTICE.states.length }, () => uid()), pass), false); if (supabase) void supabase.rpc("note_chamber_started", { label: ch.PRACTICE.name, procedure: PROC_LABEL[proc] }); }}>Try a Practice Committee</button>
         </section>
         </>}
+        </div>
       </div>
     </main>
   );

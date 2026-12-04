@@ -54,11 +54,11 @@ export default function AdminChambers({ chambers, error, say, reload, query }: {
   if (chambers.length === 0) {
     return (
       <div className={s.empty}>
-        <p>No <em>Shared Committees</em></p>
+        <p>No <em>shared committees</em> yet</p>
       </div>
     );
   }
-  if (shown.length === 0) return <div className={s.empty}><p>No <em>Matches</em></p></div>;
+  if (shown.length === 0) return <div className={s.empty}><p>No <em>matches</em></p></div>;
 
   const state = async (id: string) => {
     if (raw[id]) return raw[id];

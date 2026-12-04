@@ -43,7 +43,7 @@ function CaucusNote({ value, act }: { value: string; act: Act }) {
   );
 }
 import { HOW, SubAmend, listHeading } from "./amendments";
-import { PollCount, PollRecord, PollOverrule, PollBallots, VoteStats } from "./voting";
+import { PollCount, PollRecord, PollOverrule, PollBallots, VoteStats, EveryoneVote, EveryonePoll } from "./voting";
 
 /* A right of reply, given in two clicks: open this, then click the state. Its clock waits for Start Timer. It answers whoever
    is speaking or has just spoken unless the chair says otherwise, for the committee's time for a reply or 20, 30 or 60 seconds. */
@@ -289,12 +289,14 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const holder = rp?.by ?? sp?.who ?? ex?.id ?? null;
   // Who last held it comes from the committee's own record, so Undo and Redo (and another chair's console) move the notes too.
   const lastHolder = c.stats.at(-1)?.who ?? null;
-  const noteWho = holder ?? (lastHolder && ch.has(c, lastHolder) && c.step !== "vote" && !poll ? lastHolder : null);
+  // A state named on the stage before it is called (Call Bahrain to Propose, the next on the list) has its notes open already.
+  const titled = typeof title === "string" ? c.delegates.find((d) => d.name === title)?.id ?? null : null;
+  const noteWho = holder ?? titled ?? (lastHolder && ch.has(c, lastHolder) && c.step !== "vote" && !poll ? lastHolder : null);
 
   // What the chair can do now, in three slots: the one next move (navy, always first), the other moves under it, and
   // anything to fill in first (a time, who is asking), which sits on the stage under the title rather than above the button.
   type Slots = { p?: React.ReactNode; m?: React.ReactNode; b?: React.ReactNode; under?: React.ReactNode };
-  const poll3 = (): Slots => ({ b: <PollCount c={c} act={act} />, p: <PollRecord c={c} act={act} />, m: <PollOverrule key={`${poll?.kind}|${poll?.motion ?? aid}`} c={c} act={act} />, under: <PollBallots c={c} act={act} /> });
+  const poll3 = (): Slots => ({ b: <PollCount c={c} act={act} />, p: <PollRecord c={c} act={act} />, m: <><EveryonePoll c={c} act={act} /><PollOverrule key={`${poll?.kind}|${poll?.motion ?? aid}`} c={c} act={act} /></>, under: <PollBallots c={c} act={act} /> });
   const addStates = (primary = false) => <button type="button" className={primary ? "button" : "button secondary"} onClick={toList}>Add States to Speakers&apos; List</button>;
   const slots = ((): Slots => {
     // When a clock runs out, the navy button moves to what comes next (End Speech, the reply, …) and the clock's own button steps down.
@@ -471,7 +473,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         };
       }
       case "vote": return {
-        b: <VoteStats c={c} />,
+        b: <VoteStats c={c} grid />,
+        m: <EveryoneVote c={c} act={act} />,
         p: <Why why={ch.voteBlock(c) || (ch.count(c).left > 0 && `${ch.count(c).left} ${ch.count(c).left === 1 ? "state" : "states"} still to vote`)}><button type="button" className="button" disabled={!!ch.voteBlock(c) || ch.count(c).left > 0} onClick={() => act(ch.finishVote)}>Record the Result</button></Why>,
       };
       case "closed": return t ? {

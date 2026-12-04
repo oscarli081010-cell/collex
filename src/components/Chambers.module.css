@@ -237,20 +237,8 @@ button.pbadge { height: 30px; padding: 0 12px; border: 1px dashed var(--line-str
 button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); color: var(--accent); }
 /* Alphabetical lists read down each column, then on to the next, like a printed roll. */
 /* The roll call fills the card: a tile per state, its name over the three answers, read across in alphabetical order. */
-.ballots { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 20px; margin-top: 6px; }
-.ballots > .ballot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; min-height: 0; padding: 0; border: 0; }
-.ballots > .ballot > .cname2 { display: flex; align-items: center; gap: 8px; }
-.ballots > .ballot > .ballotSeg, .ballots > .ballot > .ballotSeg.ballotSeg4 { grid-column: 1 / -1; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ballots > .ballot > .ballotSeg.ballotSeg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* With Pass as a fourth answer, three to a row, so Against and Abstain keep a gap between them. */
-.ballots:has(.ballotSeg4) { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.ballotSeg button { padding-inline: 4px; }
-.ballotSeg:has(button[aria-pressed="true"][data-v="for"]) .segPill { background: var(--ok-soft); box-shadow: none; }
-.ballotSeg:has(button[aria-pressed="true"][data-v="against"]) .segPill { background: var(--danger-soft); box-shadow: none; }
-.ballotSeg:has(button[aria-pressed="true"][data-v="abstain"]) .segPill { background: var(--warn-soft); box-shadow: none; }
-.everyone { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.everyone :global(.button) { height: 36px; padding: 0 14px; font-size: 14px; }
-@media (max-width: 720px) { .head:has(> .everyone) { flex-wrap: wrap; } .everyone { width: 100%; justify-content: stretch; } .everyone > * { flex: 1; } .everyone :global(.button) { width: 100%; padding: 0 8px; } }
+.ballots { columns: 380px; column-gap: 28px; }
+.ballot { break-inside: avoid; }
 .tally { display: flex; gap: 8px; flex-wrap: wrap; }
 .banner { padding: 16px; border-radius: var(--radius); font-size: 15px; line-height: 1.5; background: var(--wash); }
 .banner[data-pass="true"] { background: var(--ok-soft); color: var(--ok); }
@@ -275,6 +263,12 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 /* Setting a committee up */
 .setup { display: flex; flex-direction: column; gap: 20px; padding-bottom: 72px; }
 .setupStack { width: 100%; max-width: 760px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px; }
+/* Each tab's cards drop in one after another, as the console's tabs do; the tabs themselves drop in when the page opens. */
+.setupPanel { display: flex; flex-direction: column; gap: 16px; }
+.setup > .setupStack > [role="tablist"], .setupPanel > :not(.setupStack), .setupPanel > .setupStack > * { animation: tabDrop 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.setupPanel > :nth-child(2), .setupPanel > .setupStack > :nth-child(2) { animation-delay: 60ms; }
+.setupPanel > :nth-child(n + 3), .setupPanel > .setupStack > :nth-child(n + 3) { animation-delay: 120ms; }
+@media (prefers-reduced-motion: reduce) { .setup > .setupStack > [role="tablist"], .setupPanel > *, .setupPanel > .setupStack > * { animation: tabFade 150ms ease-out both; animation-delay: 0ms; } }
 .setupCard { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
 .procedure { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .procedure legend { font-size: 13px; font-weight: 500; padding: 0; margin-bottom: 8px; }
@@ -1103,7 +1097,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageMain .step :global(.button) { height: 38px; }
 .stageMain textarea:global(.control) { min-height: 0; height: 76px; }
 .stageMain > .resBox .resText { font-size: clamp(20px, 2vw, 28px); }
-.stageActions { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: center; }
+.stageActions { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 /* Sized to sit beside a name and a clock this large: the next move is the biggest thing in the column, the others a step down. */
 .stageActions :global(.button) { position: relative; width: 100%; min-height: 56px; height: auto; padding: 10px 50px; font-size: 16.5px; font-weight: 500; white-space: normal; text-align: center; line-height: 1.2; border-radius: var(--r-ctl); }
 .stagePrimary :global(.button) { font-weight: 600; } /* the same size as the others: only its colour marks it as the next move */
@@ -1169,8 +1163,10 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stage[data-stage="welcome"] .stageChips { display: none; }
 .stage[data-stage="welcome"] .stageTitle { font-size: clamp(48px, 5.4vw, 80px); line-height: 1; }
 .stage[data-stage="welcome"] .stageMain > div.resBox { max-width: 640px; gap: 6px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
-.stage[data-stage="welcome"] .stageMain > div.resBox .resText { font-size: clamp(24px, 2.4vw, 32px); }
-.stage[data-stage="welcome"] .stageActions { grid-row: 2; grid-column: 2; align-self: center; }
+.stage[data-stage="welcome"] .stageMain > div.resBox .resText { font-family: var(--sans); font-size: clamp(20px, 1.9vw, 26px); font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+/* Nothing to undo before the roll call starts, so Start Roll Call takes the whole foot. */
+.stage[data-stage="welcome"] .stageActions { grid-row: 2; grid-column: 1 / -1; align-self: center; }
+.stage[data-stage="welcome"] .stageFoot { display: none; }
 .stage[data-stage="welcome"] .stageActions :global(.button) { min-height: 64px; font-size: 18px; }
 .stage[data-stage="welcome"] .stageFoot { grid-row: 2; grid-column: 1; align-self: center; border-top: 0; padding-top: 0; }
 

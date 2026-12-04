@@ -3,7 +3,10 @@
 // or steps per section), so the pages that show them stay one template. The two procedure guides describe the rules
 // as Collex runs them; a conference's own handbook always wins where it differs, and each guide says so.
 
-export type GuideSection = { id: string; title: string; text?: string[]; steps?: string[] };
+/** A section: paragraphs, then a table, then numbered steps, then paragraphs after them. A table's first column names
+ *  each row (set in bold) unless `rowHead` is false, for a table of equals such as two lists of phrases. */
+export type GuideTable = { head: string[]; rows: string[][]; rowHead?: boolean };
+export type GuideSection = { id: string; title: string; text?: string[]; table?: GuideTable; steps?: string[]; after?: string[] };
 /** `updated` is the day the guide was last checked (yyyy-mm-dd). Guides written before the field existed have none. */
 export type Guide = { slug: string; title: string; accent: string; lead: string; for: "Chairs" | "Delegates" | "Organisers"; minutes: number; updated?: string; pdf?: string; sections: GuideSection[] };
 
@@ -24,7 +27,7 @@ export const GUIDES: Guide[] = [
       ] },
       { id: "running", title: "Running debate", steps: [
         "Press Start Roll Call, mark each state Absent, Present, or Present & Voting, then press Begin Debate. A state that is *Present & Voting cannot abstain* on the resolution. A Standard or Custom committee also shows how many states you need for a quorum.",
-        "*The main button always does the next thing.* Keys work anywhere except while you are typing in a box: Space starts and pauses the timer, N calls the next speaker, E ends the speech, Y yields to the chair, and Ctrl or ⌘ with Z goes back one step. They are listed in Settings under Keyboard Shortcuts.",
+        "*The navy button always does the next thing.* Every button on the stage has a key too, set out in Keyboard shortcuts below.",
         "N calls whoever is next: the next state on the speakers’ list, the proposer, seconder or opposer at their turn, or the proposer of the amendment in hand. It does nothing while someone is speaking, so a stray press can’t cut a speech short.",
         "Add states to the speakers’ list as they raise their placards. Use the arrows to reorder it.",
         "A state arrives late or leaves? After the roll call, the Attendance card on the Manage tab, below the floor, shows who is here. Press Change Attendance and mark the state. It can’t be changed during a vote.",
@@ -37,6 +40,16 @@ export const GUIDES: Guide[] = [
         "To start a new session, press Retake the Roll: in a Trinity committee it is on the Choosing a Resolution screen, and in a Standard committee on the general speakers’ list. The earlier roll is kept.",
         "Made a mistake? *The back arrow undoes* your last step, and Ctrl or ⌘ with Z does the same. Press it again to go further back, up to the last 12 steps. With two chairs working, Back only undoes your own last step. If the last change was your co-chair’s, Collex says so and leaves it alone.",
       ] },
+      { id: "keys", title: "Keyboard shortcuts", text: ["The keys work anywhere on the console except while you are typing in a box. Settings lists them too, and can show each key beside its button."], table: { head: ["Key", "What it does"], rows: [
+        ["Enter", "Presses the navy button: whatever comes next"],
+        ["1 to 9", "The stage’s other buttons, in order"],
+        ["Space", "Starts or pauses the timer"],
+        ["N", "Calls the next speaker"],
+        ["E", "Ends the speech"],
+        ["Y", "The speaker yields to the chair"],
+        ["R", "Gives a right of reply"],
+        ["⌘ Z, or Ctrl Z on Windows", "Goes back one step"],
+      ] } },
       { id: "display", title: "The display", text: [
         "The display shows the timer, speakers and results for the room. To put the delegates’ join code and a QR code on it, turn on Delegates’ Devices in the Share tab, then press Show Join Code. Hide Join Code takes it off.",
         "Display Sounds, in Settings, are off until you turn them on: a chime when a speech ends and again 10 seconds later, and a warning tone 10 seconds before the end. A browser needs one click on the display before it can play sound. The separate Device Sounds setting plays a chime on your own laptop.",
@@ -63,10 +76,16 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "evatt-procedure", title: "Evatt procedure,", accent: "step by step", for: "Chairs", minutes: 5, updated: "2026-11-22",
+    slug: "evatt-procedure", title: "Evatt procedure,", accent: "step by step", for: "Chairs", minutes: 6, updated: "2026-11-22",
     lead: "The Security Council format used by UN Youth Australia’s Evatt competition, as Collex runs it.",
     sections: [
       { id: "note", title: "First, a caution", text: ["This is how Collex steps through an Evatt round. Your competition’s own rules and *the President’s ruling come first* wherever they differ. Unsure of a word? See the MUN glossary. For rulings and keeping time, read How to chair a committee."] },
+      { id: "glance", title: "At a glance", table: { head: ["Part", "What happens", "How it ends"], rows: [
+        ["Opening", "Roll call. The President names the Proposer, the Seconder and any Opposer, and each speaks.", "Each speaker yields to Points of Information or to the chair."],
+        ["Caucus", "States negotiate and write amendments. Notes are passed through the chair.", "The President takes the amendments handed in."],
+        ["Each amendment", "Read out, a vote on whether to debate it, the mover speaks, then For and Against in turn.", "A vote: more For than Against adopts it."],
+        ["Closing", "The Proposer, Seconder and Opposer may each give a closing speech, with no Points of Information.", "A roll-call vote on the resolution."],
+      ] } },
       { id: "opening", title: "Opening", steps: [
         "The President welcomes the council and takes the roll call.",
         "The President names the Proposer and the Seconder of the resolution, and an Opposer if a state wishes to oppose.",
@@ -84,13 +103,31 @@ export const GUIDES: Guide[] = [
         "The council votes on the resolution by roll call: For, Against or Abstain. A state that answered Present & Voting *must vote For or Against*.",
         "On Collex the resolution is approved when the For votes reach *three-fifths of all the member states* on the committee’s list, rounded up, whether they are present or not. With 15 states that is 9 For votes, and with 13 it is 8. An abstention counts for neither side, and the number needed stays the same.",
       ] },
+      { id: "votes", title: "Votes needed", text: ["The resolution needs *three-fifths of every state on the list* to vote For, rounded up. A state that is absent or abstains still counts in the total, so it works like a vote Against."], table: { head: ["States on the list", "For votes needed"], rows: [
+        ["9", "6"],
+        ["10", "6"],
+        ["11", "7"],
+        ["12", "8"],
+        ["13", "8"],
+        ["14", "9"],
+        ["15", "9"],
+      ] }, after: ["Everything else, an amendment or a vote on whether to debate one, passes with more For than Against."] },
     ],
   },
   {
-    slug: "trinity-procedure", title: "Trinity Grammar MUN", accent: "procedure", for: "Chairs", minutes: 5, updated: "2026-11-22",
+    slug: "trinity-procedure", title: "Trinity Grammar MUN", accent: "procedure", for: "Chairs", minutes: 6, updated: "2026-11-22",
     lead: "Opening statements, a seen and an unseen resolution, motions and amendments, as Collex runs them.",
     sections: [
       { id: "note", title: "First, a caution", text: ["This follows the rules Collex was built to for Trinity Grammar MUN. *The conference’s handbook for the year comes first* wherever it differs. Unsure of a word? See the MUN glossary. For rulings and keeping time, read How to chair a committee."] },
+      { id: "glance", title: "Times and limits", table: { head: ["What", "The rule"], rows: [
+        ["Opening statements", "Every state present, in alphabetical order, up to 90 seconds each."],
+        ["Resolutions", "Two: one seen before the conference, one unseen. One is debated at a time."],
+        ["Moderated caucus", "A topic, a total time and a time per speaker, all set by the state that moves it."],
+        ["Extending a caucus", "At most twice, each no longer than the caucus first was."],
+        ["Amendment debate", "Ten minutes in all, a minute per speaker, like a moderated caucus."],
+        ["Amending a clause again", "Only with full consensus: no votes Against and no abstentions."],
+        ["Closing speeches", "After a final unmoderated caucus: the opposer, the co-sponsor, then the proposer."],
+      ] } },
       { id: "opening", title: "Opening", steps: [
         "Roll call, then opening statements: every state present speaks in alphabetical order, up to 90 seconds each.",
         "The committee has two resolutions: one seen in advance, one unseen. The chair introduces one at a time.",
@@ -108,19 +145,42 @@ export const GUIDES: Guide[] = [
         "The vote is by roll call. A resolution passes with *more For than Against*; abstentions count for neither.",
         "The committee then returns to choose its next resolution. For a new session, such as the next day, press Retake the Roll on the Choosing a Resolution screen and the earlier roll is kept.",
       ] },
+      { id: "votes", title: "What each vote needs", table: { head: ["Vote", "How it is taken", "Passes with"], rows: [
+        ["A motion", "By placard, in the order the chair chooses", "More For than Against"],
+        ["An amendment", "By placard or roll call", "More For than Against"],
+        ["The resolution", "By roll call", "More For than Against. Abstentions count for neither side."],
+      ] } },
     ],
   },
   {
-    slug: "standard-procedure", title: "Standard procedure,", accent: "step by step", for: "Chairs", minutes: 7, updated: "2026-11-22",
+    slug: "standard-procedure", title: "Standard procedure,", accent: "step by step", for: "Chairs", minutes: 9, updated: "2026-11-22",
     lead: "Roll call, caucuses, motions, amendments and a roll-call vote, in the THIMUN and Harvard style, as Collex runs it.",
     sections: [
       { id: "note", title: "First, a caution", text: [
         "School conferences vary, so *your conference’s handbook comes first* wherever it differs, and *the chair’s ruling is final*. This is how Collex steps through a Standard committee. A Custom committee runs the same way. Unsure of a word? See the MUN glossary. For rulings and keeping time, read How to chair a committee.",
       ] },
+      { id: "times", title: "Times at a glance", text: ["These are the times Collex starts with. The chairs can change most of them in Settings, to match the handbook."], table: { head: ["What", "Time"], rows: [
+        ["Opening statement", "Up to 90 seconds, each state in alphabetical order"],
+        ["Speech from the speakers’ list", "The committee’s time per speaker"],
+        ["Point of Information", "30 seconds to ask, 30 seconds to reply"],
+        ["Moderated caucus", "Up to 20 minutes in all, at least 5 seconds a speaker"],
+        ["Unmoderated caucus", "30 seconds to 20 minutes"],
+        ["Introducing a draft", "90 seconds each for the proposer, co-sponsor and opposer, then a 5-minute unmoderated caucus"],
+        ["Amendment debate", "10 minutes in all, 1 minute each"],
+        ["Final unmoderated caucus", "4 minutes"],
+        ["Closing speeches", "2 minutes each"],
+        ["Explanation of vote", "Up to 30 seconds"],
+      ] } },
       { id: "roll", title: "Roll call and quorum", steps: [
         "Take the roll: mark each state Absent, Present, or Present & Voting. A state that is Present & Voting can’t abstain on a resolution.",
         "Quorum is the number of states that must be in the room. To open debate, a third of the member states, rounded up. To vote on a resolution, a majority of them: half plus one. Collex warns you when the room is short, but the chair can still carry on.",
-      ] },
+      ], table: { head: ["Member states", "To open debate", "To vote on a resolution"], rows: [
+        ["10", "4", "6"],
+        ["12", "4", "7"],
+        ["15", "5", "8"],
+        ["20", "7", "11"],
+        ["26", "9", "14"],
+      ] } },
       { id: "opening", title: "The topic and the agenda", steps: [
         "The topic is set when the committee is made. Draft resolutions go into the Resolutions panel, with a title each, as the chairs receive them.",
         "After Begin Debate, each state that is present gives an opening statement, in alphabetical order, up to 90 seconds each. The chair presses Finish the Statements to move on.",
@@ -140,10 +200,15 @@ export const GUIDES: Guide[] = [
       ] },
       { id: "motions", title: "Motions", steps: [
         "Any state can raise a motion. The chair adds it under Add a Motion. Collex lines up waiting motions in order of precedence, the most disruptive first. The chair can still move one by hand.",
-        "The order is: unmoderated caucus, extend the caucus, moderated caucus, close the moderated caucus, close debate. When two are the same kind, the longer caucus goes first, then the one raised first.",
-        "Each motion is put to a placard vote. Most need a *majority of the states present*, which is more than half. Close debate needs *two-thirds of the states present*. A state counts as present unless it is marked Absent. With 12 present, a majority is 7 and two-thirds is 8. Collex shows the number needed on each motion.",
         "Only For votes count towards the number needed, so an abstention doesn’t help a motion pass. Close debate can only be moved during the debate on a resolution. If a motion passes, Collex carries it out.",
       ] },
+      { id: "order", title: "Which motion goes first", text: ["When several motions are waiting, the most disruptive is voted on first. When two are the same kind, the longer caucus goes first, then the one raised first. Each is put to a placard vote, and a state counts as present unless it is marked Absent."], table: { head: ["Order", "Motion", "Needs"], rows: [
+        ["1", "Unmoderated caucus", "A majority of the states present"],
+        ["2", "Extend the caucus", "A majority of the states present"],
+        ["3", "Moderated caucus", "A majority of the states present"],
+        ["4", "Close the moderated caucus", "A majority of the states present"],
+        ["5", "Close debate", "*Two-thirds* of the states present"],
+      ] }, after: ["A majority is more than half. With 9 present that is 5, with 12 it is 7, and with 15 it is 8. Two-thirds is rounded up: 6 of 9, 8 of 12, 10 of 15. Collex shows the number needed on each motion."] },
       { id: "resolutions", title: "Draft resolutions and amendments", steps: [
         "To introduce a draft, the chair picks a proposer and a co-sponsor, who must be different states, and an opposer if a state wishes to oppose. Each speaks: proposer, co-sponsor, then opposer, 90 seconds each unless the chairs change it. A 5-minute unmoderated caucus then opens the debate.",
         "The debate on the resolution runs from a speakers’ list with For and Against. Collex calls the other side after each speech where it can.",
@@ -155,24 +220,38 @@ export const GUIDES: Guide[] = [
       ] },
       { id: "closing", title: "Closing debate and the vote", steps: [
         "Once debate is closed, the chair can hold a final unmoderated caucus of 4 minutes. Then come the closing speeches: opposer, co-sponsor, then proposer, 2 minutes each unless the chairs change it.",
-        "Voting is by roll call. Each state present answers For, Against, Abstain or Pass. A state that is Present & Voting can’t abstain. Collex warns if fewer than half plus one of the states are present, but the chair can go on.",
-        "A state that answers *Pass* is asked again once everyone else has answered, and then must vote For or Against. A state can pass only once.",
-        "A state voting For or Against can mark it *With Rights*, which is Yes with Rights or No with Rights. Its vote counts as an ordinary For or Against. After the result, each state with rights may give an explanation of vote of up to 30 seconds, or the chair can skip it.",
+        "Voting is by roll call. Each state present gives one of the answers in the table below. Collex warns if fewer than half plus one of the states are present, but the chair can go on.",
         "Before anyone has voted, a state can move to *divide the question*. The chair presses Divide the Question and types each part on its own line, such as Operative Clause 3. Each part is voted on in turn, and a part that fails is struck. The rest is then voted on as a whole. Undo the Division works until the first part’s vote begins.",
         "The resolution passes with more For than Against, and abstentions count for neither. A Custom committee can instead need two-thirds of the votes cast. The chair presses Record the Result once every state has answered.",
         "Then Back to the Resolutions for the next draft, or End the Committee. Reopen the Vote fixes a result recorded too soon.",
         "A new session, such as after lunch or the next day, starts with Retake the Roll on the general speakers’ list. The new roll replaces the old, which is kept.",
       ] },
+      { id: "answers", title: "The answers in a roll-call vote", table: { head: ["Answer", "Counts as", "The rule"], rows: [
+        ["For", "For", "Any state present can give it."],
+        ["Against", "Against", "Any state present can give it."],
+        ["Abstain", "Neither side", "Not allowed for a state that answered Present & Voting."],
+        ["Pass", "Nothing yet", "Asked again once everyone else has answered, and must then vote For or Against. A state can pass only once."],
+        ["For or Against *With Rights*", "An ordinary For or Against", "After the result, it may explain its vote for up to 30 seconds, or the chair can skip it."],
+      ] } },
     ],
   },
   {
-    slug: "your-first-conference", title: "Your first", accent: "MUN conference", for: "Delegates", minutes: 5,
+    slug: "your-first-conference", title: "Your first", accent: "MUN conference", for: "Delegates", minutes: 6,
     lead: "What actually happens on the day, and how to be ready for it.",
     sections: [
       { id: "what", title: "What you are doing", text: [
         "*You represent a country, not yourself.* Your job is to argue for what that country would want, find others who want something similar, and get a resolution passed that your country can live with.",
         "Nobody expects a first-timer to dominate. Chairs notice delegates who speak up early, stay in character, and help others get their ideas into the resolution.",
       ] },
+      { id: "day-shape", title: "The shape of the day", text: ["Times differ, but most school conferences run in this order. The conference’s page and the organisers’ email give the real times."], table: { head: ["Part of the day", "What happens"], rows: [
+        ["Arrival", "Sign in, collect your placard and name tag, and find your committee room."],
+        ["Opening ceremony", "Speeches from the Secretary-General and guests, with everyone together."],
+        ["Roll call and opening speeches", "The chair takes the roll, then each country gives a short opening statement."],
+        ["Debate and caucuses", "Most of the day: speeches, moderated and unmoderated caucuses, and writing the resolution."],
+        ["Lunch", "A real break. Many deals are made here too."],
+        ["Amendments and voting", "Changes to the resolution, then the final vote."],
+        ["Closing ceremony", "Thanks, and awards if the conference gives them."],
+      ] } },
       { id: "before", title: "The week before", steps: [
         "Read the background guide for your committee twice. It is on the conference’s Collex page once the organisers release it.",
         "Find out three things about your country: who its allies are, what it has said about this topic, and what it will never agree to.",
@@ -187,25 +266,40 @@ export const GUIDES: Guide[] = [
         "If you disagree with a clause, write an amendment and find signatories for it rather than only speaking against it.",
         "Vote the way your country would, even when you personally disagree.",
       ] },
-      { id: "words", title: "Words you will hear", text: [
-        "Point of Information: a short question to the speaker. Point of Order: you think a rule was broken. Motion: a request to the chair to do something, such as a caucus. Moderated caucus: short speeches on one narrow topic. Unmoderated caucus: everyone gets up and negotiates. Sponsor: a state that wrote a resolution. Signatory: a state that wants it debated.",
-      ] },
+      { id: "words", title: "Words you will hear", text: ["The six you need on your first day. The MUN glossary has the rest."], table: { head: ["Word", "What it means"], rows: [
+        ["Point of information", "A short question to the speaker, after their speech."],
+        ["Point of order", "You think a rule has been broken."],
+        ["Motion", "A request to the chair to do something, such as start a caucus."],
+        ["Moderated caucus", "Short speeches on one narrow question."],
+        ["Unmoderated caucus", "Everyone gets up and negotiates."],
+        ["Sponsor and signatory", "A sponsor wrote the resolution. A signatory wants it debated."],
+      ] } },
     ],
   },
   {
-    slug: "writing-a-resolution", title: "How to write a", accent: "resolution", for: "Delegates", minutes: 4,
+    slug: "writing-a-resolution", title: "How to write a", accent: "resolution", for: "Delegates", minutes: 6,
     lead: "The format chairs expect, clause by clause.",
     sections: [
-      { id: "shape", title: "The shape", text: [
-        "*A resolution is one long sentence.* It opens with the committee’s name, then gives its reasons in preambulatory clauses, then says what should be done in operative clauses.",
-      ] },
-      { id: "pre", title: "Preambulatory clauses", text: [
-        "These say why the committee is acting: past resolutions, facts, and concerns. Each starts with a phrase in italics, such as Noting, Recalling, Deeply concerned by, Recognising or Reaffirming, and ends with a comma.",
-      ] },
-      { id: "op", title: "Operative clauses", text: [
-        "These are the actions, and they are what the committee argues about. Each is numbered, starts with an underlined verb such as Calls upon, Urges, Requests, Encourages or Decides, and ends with a semicolon. The last one ends with a full stop.",
-        "*Make each clause do one thing*, and say who does it, what they do and how it is paid for or checked. Sub-clauses, lettered (a), (b), (c), carry the detail.",
-      ] },
+      { id: "shape", title: "The shape", text: ["*A resolution is one long sentence.* It opens with the committee’s name, gives its reasons in preambulatory clauses, then says what should be done in operative clauses. Above it, a heading names the committee, the topic, the sponsors and the signatories."], table: { head: ["Part", "Starts with", "Ends with"], rows: [
+        ["Committee", "Its name: “The General Assembly,”", "A comma"],
+        ["Preambulatory clause", "A phrase in italics, such as *Recalling*", "A comma"],
+        ["Operative clause", "A number, then an underlined verb, such as 1. Urges", "A semicolon. The last one ends with a full stop."],
+        ["Sub-clause", "A letter: (a), (b), (c)", "A comma, the last one a semicolon"],
+      ] } },
+      { id: "pre", title: "Preambulatory clauses", text: ["These say why the committee is acting: earlier resolutions, facts and concerns. They are not voted on one by one and rarely amended, so keep them short and accurate. *Cite a real resolution* if you can, by its number."] },
+      { id: "op", title: "Operative clauses", text: ["These are the actions, and they are what the committee argues about. *Make each clause do one thing*, and say who does it, what they do, and how it is paid for or checked. Sub-clauses carry the detail."] },
+      { id: "phrases", title: "Phrases to start a clause", table: { head: ["Preambulatory", "Operative"], rows: [
+        ["Alarmed by", "Calls upon"],
+        ["Bearing in mind", "Encourages"],
+        ["Deeply concerned by", "Recommends"],
+        ["Emphasising", "Requests"],
+        ["Noting with concern", "Supports"],
+        ["Recalling", "Urges"],
+        ["Recognising", "Invites"],
+        ["Reaffirming", "Decides"],
+        ["Welcoming", "Further requests"],
+      ], rowHead: false }, after: ["Strong words such as *Condemns* and *Demands* are usually left to the Security Council. Only the Security Council can make a decision that binds every member state."] },
+      { id: "example", title: "A short example", text: ["The General Assembly,", "*Recalling* its resolution 70/1, which set the Sustainable Development Goals,", "*Deeply concerned* that one in four people still lack safe drinking water,", "1. Urges member states to publish a plan for safe water in every school by 2030;", "2. Calls upon donor countries to fund that plan in the least developed countries, through:", "(a) grants rather than loans,", "(b) a yearly report to the General Assembly on what was spent;", "3. Requests the Secretary-General to report on progress at the next session."] },
       { id: "tips", title: "What makes one pass", steps: [
         "*Get signatories early.* A draft with many signatures is debated first and looks like the room’s work rather than yours.",
         "Borrow the other bloc’s best clause. It costs you little and wins their votes.",
@@ -215,7 +309,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "running-a-school-conference", title: "Run a school", accent: "MUN conference", for: "Organisers", minutes: 6,
+    slug: "running-a-school-conference", title: "Run a school", accent: "MUN conference", for: "Organisers", minutes: 7,
     lead: "A checklist from the first approval to the closing ceremony.",
     sections: [
       { id: "early", title: "Three to six months out", steps: [
@@ -224,6 +318,20 @@ export const GUIDES: Guide[] = [
         "Choose your procedure and your committees, and appoint a secretariat: at least a Secretary-General, someone for delegates, someone for chairs and someone for logistics.",
         "List the conference on Collex. A listing can go up with only a date and a host; add the rest as you decide it.",
       ] },
+      { id: "team", title: "Who does what", text: ["Small conferences combine these. What matters is that every job has a name next to it."], table: { head: ["Role", "Looks after"], rows: [
+        ["Teacher in charge", "Approval, duty of care, money and the venue booking."],
+        ["Secretary-General", "The whole conference, the opening and closing speeches, and rulings appealed by a committee."],
+        ["Deputy Secretary-General", "The day itself, so the Secretary-General can be everywhere."],
+        ["Delegate affairs", "Registrations, allocations of committees and countries, and emails to delegates and teachers."],
+        ["Chair affairs", "Choosing and training chairs, and checking every background guide."],
+        ["Logistics", "Rooms, placards, printing, food, signs and the timetable."],
+      ] } },
+      { id: "costs", title: "What to budget for", table: { head: ["Item", "Note"], rows: [
+        ["Venue", "Often free at your own school. Check the cost of security and cleaning on a weekend."],
+        ["Food", "Lunch and water for delegates, chairs and staff, unless delegates bring their own."],
+        ["Printing", "Placards, name tags, country lists and spare copies of each background guide."],
+        ["Awards", "Certificates, and gavels or trophies if you give them."],
+      ] }, after: ["Set the delegate fee after the budget, not before. On Collex, the listing shows the fee and who to pay; Collex never handles the money."] },
       { id: "middle", title: "One to three months out", steps: [
         "Open chair applications first, then delegate registration. Turn on registrations or applications on Collex, or link your own form.",
         "Write the background guides and upload them to the listing. Everyone following the conference is emailed when they appear.",
@@ -243,7 +351,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "how-to-chair", title: "How to chair a", accent: "committee", for: "Chairs", minutes: 6, updated: "2026-11-22",
+    slug: "how-to-chair", title: "How to chair a", accent: "committee", for: "Chairs", minutes: 7, updated: "2026-11-22",
     lead: "Preparing, running debate fairly, ruling, keeping time and marking. For any procedure, on paper or on Collex.",
     sections: [
       { id: "note", title: "First, a caution", text: [
@@ -267,6 +375,13 @@ export const GUIDES: Guide[] = [
         "When a motion or point comes up, decide quickly and say why in one sentence: “That motion is out of order, because debate on this amendment is already closed.”",
         "*Be consistent.* If you allowed a motion from one delegate, allow the same motion from the next. If you are unsure, take a short pause, check the handbook with your co-chair, and rule. If a delegate still disagrees, the secretariat decides, not an argument on the floor.",
       ] },
+      { id: "points", title: "Points, and what to do", table: { head: ["Point", "What it is for", "What you do"], rows: [
+        ["Personal privilege", "Something stops a delegate taking part, such as not hearing.", "Deal with it at once: ask the speaker to speak up, or fix the room."],
+        ["Point of order", "A delegate thinks a rule was broken.", "Check, then rule in one sentence. If you were wrong, say so and carry on."],
+        ["Parliamentary inquiry", "A question about the rules.", "Answer it briefly, between speeches."],
+        ["Point of information", "A question to the speaker.", "Only once the speaker yields to points. One question each, and keep it a question."],
+        ["Right of reply", "An answer to a speech that insulted a country.", "Grant it only for a real insult, not for disagreement. Keep it short."],
+      ] } },
       { id: "time", title: "Keeping time", steps: [
         "Tell the speaker their time before they start, and tap the gavel or desk once when ten seconds are left.",
         "When time is up, thank the speaker and move on. Letting one delegate run over is unfair to the next.",
@@ -284,52 +399,74 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "mun-glossary", title: "MUN", accent: "glossary", for: "Delegates", minutes: 6, updated: "2026-11-22",
+    slug: "mun-glossary", title: "MUN", accent: "glossary", for: "Delegates", minutes: 8, updated: "2026-11-22",
     lead: "The words you will hear in committee, as Sydney school conferences use them.",
     sections: [
-      { id: "note", title: "First, a caution", text: [
-        "Conferences use these words in slightly different ways. *The conference’s handbook comes first* wherever it differs. Where UN Youth Australia’s Evatt competition uses its own word, it is noted at the end.",
-      ] },
-      { id: "room", title: "People and the room", text: [
-        "*Chair*: the student who runs the committee, calls speakers and rules on motions. Most committees have two. Together they sit at the *dais*, the front table.",
-        "*Secretariat*: the students who run the whole conference, led by the Secretary-General.",
-        "*Delegate*: you. You speak for one country, called a *member state* or a *delegation*.",
-        "*Placard*: the card with your country’s name. Raise it to speak, to vote and to be seen at roll call.",
-        "*Background guide*: the document the chairs write about the topic. Read it first.",
-        "*Bloc*: a group of countries that agree on a topic and work together, often by region.",
-      ] },
-      { id: "debate", title: "Debate", text: [
-        "*Roll call*: the chair reads each country’s name. Answer “Present”, or “Present and Voting”, which means you cannot abstain on the final vote.",
-        "*Speakers’ list*: the order in which countries give formal speeches.",
-        "*Moderated caucus*: short speeches on one narrow question, called on by the chair.",
-        "*Unmoderated caucus*: everyone leaves their seats to negotiate and write clauses.",
-        "*Yield*: what you do with time left at the end of a speech. You can yield to points of information, to the chair (ending your turn), or, at some conferences, to another delegate.",
-        "*Right of reply*: a short answer to a speech that insulted your country. The chair decides whether to grant it.",
-      ] },
-      { id: "points", title: "Points and motions", text: [
-        "*Point of information*: a short question to the speaker about their speech, asked after it ends.",
-        "*Point of order*: you think the chair or a delegate has broken the rules.",
-        "*Point of personal privilege*: something stops you taking part, such as not being able to hear.",
-        "*Point of parliamentary inquiry* (or procedural inquiry): a question to the chair about the rules.",
-        "*Motion*: a request for the committee to do something, such as start a caucus or close debate. Most motions need a vote.",
-      ] },
-      { id: "writing", title: "Writing and voting", text: [
-        "*Position paper*: a short paper setting out your country’s view before the conference. Not every conference asks for one.",
-        "*Working paper*: early ideas written by a bloc, before they become a draft resolution.",
-        "*Draft resolution*: the full document the committee debates and votes on.",
-        "*Preambulatory clause*: a clause at the start of a resolution that gives a reason or a fact. It begins with a word like Recalling or Noting.",
-        "*Operative clause*: a numbered clause that says what should be done. It begins with a verb like Urges or Calls upon.",
-        "*Sponsor*: a country that wrote the resolution. *Signatory*: a country that wants it debated, without having to vote for it.",
-        "*Amendment*: a change to a clause. Some conferences split amendments into friendly (all sponsors agree) and unfriendly (put to a vote).",
-        "*Abstain*: vote neither For nor Against. Not allowed if you answered Present and Voting.",
-      ] },
-      { id: "evatt", title: "Where Evatt differs", text: [
-        "In Evatt, the chair is the *President*. Each resolution has a *Proposer* and a *Seconder*, and a state may stand as the *Opposer*. Points of information are taken after a speech when the speaker yields to them. Evatt has its own rules for amendments and voting, set out in the Evatt procedure guide and the competition’s rules.",
-      ] },
+      { id: "note", title: "First, a caution", text: ["Conferences use these words in slightly different ways. *The conference’s handbook comes first* wherever it differs. Where UN Youth Australia’s Evatt competition uses its own word, the last table gives it."] },
+      { id: "room", title: "People and the room", table: { head: ["Word", "What it means"], rows: [
+        ["Chair", "The student who runs the committee: calls speakers, keeps time and rules on points and motions. Most committees have two, sometimes with a director."],
+        ["Dais", "The front table where the chairs sit."],
+        ["Secretariat", "The students who run the whole conference, led by the *Secretary-General*. An argument with a chair’s ruling goes to them."],
+        ["Delegate", "You. You speak for one country, called a *member state* or a *delegation*. Two or three delegates can share one country."],
+        ["Placard", "The card with your country’s name. Raise it to speak, to vote and to be counted at roll call."],
+        ["Background guide", "What the chairs write about the topic before the conference. Read it first, twice."],
+        ["Bloc", "A group of countries that agree on the topic and work together, often by region."],
+        ["Gavel", "The chair’s hammer, or a tap on the desk, to bring the room to order or mark ten seconds left."],
+        ["Note passing", "Short written notes between delegates, carried through the chair or a page. Chairs can read them."],
+      ] } },
+      { id: "debate", title: "Debate", table: { head: ["Word", "What it means"], rows: [
+        ["Roll call", "The chair reads each country’s name. Answer “Present”, or “Present and Voting”, which means you can’t abstain on the resolution."],
+        ["Quorum", "How many countries must be in the room to debate or vote, often a third to open debate and half plus one to vote."],
+        ["Opening statement", "A short first speech from each country, often 60 to 90 seconds, saying where it stands."],
+        ["Speakers’ list", "The order in which countries give formal speeches. Raise your placard when the chair asks who wants to be added."],
+        ["Moderated caucus", "Short speeches on one narrow question, with a set total time and time per speaker. The chair picks each speaker."],
+        ["Unmoderated caucus", "Everyone leaves their seats to negotiate and write clauses. Most of the real work happens here."],
+        ["Yield", "What you do with time left at the end of a speech: to points of information, to the chair (ending your turn) or, at some conferences, to another country."],
+        ["Right of reply", "A short answer to a speech that insulted your country, not one you just disagree with. The chair decides whether to grant it."],
+      ] } },
+      { id: "points", title: "Points", text: ["A point is raised with your placard and the word “Point”. Say which one, then wait for the chair."], table: { head: ["Point", "When to use it", "An example"], rows: [
+        ["Point of information", "A short question to a speaker about their speech, once they yield to points.", "“Is the delegate aware that the fund in clause 3 has no donors yet?”"],
+        ["Point of order", "You think the chair or a delegate has broken the rules of procedure.", "“The delegate’s time had already ended.”"],
+        ["Point of personal privilege", "Something stops you taking part, such as not being able to hear.", "“Could the delegate speak up? We can’t hear at the back.”"],
+        ["Point of parliamentary inquiry", "A question to the chair about the rules. Also called a procedural inquiry.", "“Can we vote on clause 4 on its own?”"],
+      ] } },
+      { id: "motions", title: "Motions", text: ["A motion asks the committee to do something. The chair asks for motions, a country proposes one, and most are put to a vote."], table: { head: ["Word", "What it means"], rows: [
+        ["Motion for a moderated caucus", "Propose a topic, a total time and a time per speaker: “Fiji moves for a ten-minute moderated caucus on funding, one minute per speaker.”"],
+        ["Motion for an unmoderated caucus", "Propose a total time for free negotiation."],
+        ["Motion to extend", "Add time to the caucus that just ended."],
+        ["Motion to close debate", "End debate and move to the vote. It usually needs two-thirds."],
+        ["Motion to divide the question", "Vote on parts of a resolution separately before voting on the whole."],
+        ["Suspend and adjourn", "Suspend pauses the session, for lunch or the end of the day. Adjourn ends it for the conference."],
+      ] } },
+      { id: "writing", title: "Writing", table: { head: ["Word", "What it means"], rows: [
+        ["Position paper", "A short paper setting out your country’s view before the conference. Not every conference asks for one."],
+        ["Working paper", "A bloc’s early ideas, before they become a draft resolution."],
+        ["Draft resolution", "The full document the committee debates and votes on. Once it passes it is a *resolution*."],
+        ["Preambulatory clause", "A clause at the start that gives a reason or a fact. It begins with a phrase like Recalling or Noting, in italics, and ends with a comma."],
+        ["Operative clause", "A numbered clause that says what should be done. It begins with a verb like Urges or Calls upon, underlined, and ends with a semicolon."],
+        ["Sponsor", "A country that wrote the resolution. Some conferences call the main ones the *proposer* and *co-sponsor*."],
+        ["Signatory", "A country that wants a draft debated. Signing doesn’t mean it has to vote For."],
+        ["Amendment", "A change to a clause: add, strike or replace words. A *friendly* amendment has every sponsor’s agreement and goes straight in; an *unfriendly* one is debated and voted on."],
+      ] } },
+      { id: "voting", title: "Voting", table: { head: ["Word", "What it means"], rows: [
+        ["Simple majority", "More than half: 8 of 15. Most motions need it."],
+        ["Two-thirds majority", "At least two-thirds, rounded up: 10 of 15. Usually for closing debate."],
+        ["Abstain", "Vote neither For nor Against. Not allowed if you answered Present and Voting."],
+        ["Pass", "Skip your turn in a roll-call vote. You are asked again at the end and must then vote For or Against."],
+        ["With rights", "A vote For or Against, with the right to explain it after the result."],
+        ["Roll-call vote", "The chair reads each country’s name and it answers aloud, so every vote is on the record."],
+      ] } },
+      { id: "evatt", title: "Where Evatt differs", text: ["Evatt is UN Youth Australia’s Security Council competition. Its rules for amendments and voting are in the Evatt procedure guide and the competition’s rules."], table: { head: ["In Evatt", "Elsewhere"], rows: [
+        ["President", "The chair"],
+        ["Proposer", "The main sponsor of the resolution"],
+        ["Seconder", "The co-sponsor"],
+        ["Opposer", "A state that speaks against the resolution at the start"],
+        ["Negotiation chamber", "The unmoderated caucus, where amendments are written"],
+      ] } },
     ],
   },
   {
-    slug: "position-paper", title: "Research your country and write a", accent: "position paper", for: "Delegates", minutes: 6, updated: "2026-11-22",
+    slug: "position-paper", title: "Research your country and write a", accent: "position paper", for: "Delegates", minutes: 7, updated: "2026-11-22",
     lead: "Where to look, what to write down, and a simple shape for the paper.",
     sections: [
       { id: "start", title: "Start with the background guide", steps: [
@@ -347,8 +484,16 @@ export const GUIDES: Guide[] = [
         "Check its foreign ministry’s website for statements on the topic.",
         "Use reliable sources: the UN, governments, and well-known news organisations. If you use Wikipedia, use it to find sources, then read those.",
       ] },
+      { id: "sources", title: "Where to look", table: { head: ["Source", "What it gives you"], rows: [
+        ["The background guide", "The topic, the questions the committee must answer, and the sources the chairs used."],
+        ["UN Digital Library", "Past resolutions on the topic, and how your country voted on each."],
+        ["UN General Debate statements", "Your country’s yearly speech to the General Assembly, with the issues it cares about."],
+        ["Your country’s mission to the UN", "Its statements in UN committees, often on the exact topic."],
+        ["Its foreign ministry", "Official positions and recent agreements."],
+        ["UN agencies", "Facts and figures: the WHO on health, UNHCR on refugees, UNEP on the environment."],
+      ] } },
       { id: "paper", title: "Write the paper", text: [
-        "Conferences set their own format, length and due date, so check the handbook and the key dates on the conference’s page. If there is no set format, this one works for most:",
+        "Conferences set their own format, length and due date, so check the handbook and the key dates on the conference’s page. If there is no set format, aim for one page in this shape:",
       ], steps: [
         "Heading: your country, your committee and the topic.",
         "Background: two or three sentences on the problem and how it affects your country.",
@@ -362,7 +507,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "public-speaking", title: "Public speaking and your", accent: "first speech", for: "Delegates", minutes: 5, updated: "2026-11-22",
+    slug: "public-speaking", title: "Public speaking and your", accent: "first speech", for: "Delegates", minutes: 6, updated: "2026-11-22",
     lead: "How to structure a speech, a 60-second template, and how to handle points of information.",
     sections: [
       { id: "shape", title: "The shape of a speech", text: [
@@ -375,6 +520,14 @@ export const GUIDES: Guide[] = [
         "30 to 50 seconds: one specific proposal for the committee. Say who would do it and how.",
         "50 to 60 seconds: a closing line, then yield to points of information or to the chair.",
       ] },
+      { id: "phrases", title: "Words for each moment", table: { head: ["Moment", "What you can say"], rows: [
+        ["Opening", "“Honourable Chair, fellow delegates. Fiji believes…”"],
+        ["A proposal", "“Fiji calls on this committee to…”"],
+        ["Yielding", "“Fiji yields its time to points of information.” Or “…to the chair.”"],
+        ["Asking a point", "“Is the delegate aware that…?”"],
+        ["A point you can’t answer", "“Fiji would welcome discussing that in caucus.”"],
+        ["Moving a motion", "“Fiji moves for a ten-minute moderated caucus on funding, one minute per speaker.”"],
+      ] } },
       { id: "delivery", title: "Delivery", steps: [
         "Write your first sentence word for word. *Once that is out, the rest is easier.*",
         "Put the rest on a card as dot points, not full sentences, so you look up while you speak.",
@@ -393,11 +546,16 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "what-to-wear-bring-cost", title: "What to wear, what to bring and", accent: "what it costs", for: "Delegates", minutes: 4, updated: "2026-11-22",
+    slug: "what-to-wear-bring-cost", title: "What to wear, what to bring and", accent: "what it costs", for: "Delegates", minutes: 5, updated: "2026-11-22",
     lead: "For students and parents: dress, a packing list, and where to find the costs.",
     sections: [
       { id: "wear", title: "What to wear", text: [
-        "Most Sydney school conferences ask for either *full school uniform* or business attire, such as a blazer or suit jacket, a collared shirt, and formal trousers or a skirt. Each conference sets its own rule, so check its page or the organisers’ email before you buy anything.",
+        "Each conference sets its own rule, so check its page or the organisers’ email before you buy anything. Most Sydney school conferences ask for one of these:",
+      ], table: { head: ["The conference says", "It usually means"], rows: [
+        ["Full school uniform", "Your school’s formal uniform, with the blazer if your school has one."],
+        ["Business attire", "A suit jacket or blazer, a collared shirt, formal trousers or a skirt, and closed shoes."],
+        ["Nothing", "Ask the organisers. Full school uniform is the safe choice."],
+      ] }, after: [
         "Wear shoes you can stand in for a day. Committee rooms can be cold, so bring a layer that fits the dress code.",
       ] },
       { id: "bring", title: "What to bring", steps: [

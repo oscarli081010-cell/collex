@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Placard } from "./Drawings";
 import { RowsSkeleton } from "./Skeleton";
-import b from "./board.module.css";
 import s from "@/app/admin.module.css";
 import h from "./AdminHealth.module.css";
 
@@ -49,9 +48,9 @@ export default function AdminHealth() {
 
   if (failed) {
     return (
-      <div className={b.empty}>
+      <div className={s.empty}>
         <Placard />
-        <p className={b.emptyTitle}><em>Health</em> Isn&apos;t Available Yet</p>
+        <p><em>Health</em> isn&apos;t available yet</p>
         <button type="button" className="button secondary" onClick={load}>Try Again</button>
       </div>
     );
@@ -86,11 +85,9 @@ export default function AdminHealth() {
       </dl>
       </section>
 
+      {data.cron.length === 0 ? <div className={s.empty}><Placard /><p>No <em>scheduled jobs</em> yet</p></div> : (
       <section className={`panel ${h.box}`}>
       <h2 className={h.heading}>Scheduled Jobs</h2>
-      {data.cron.length === 0 ? (
-        <div className={`${b.empty} ${h.flat}`}><Placard /><p className={b.emptyTitle}>No <em>scheduled jobs</em> found</p></div>
-      ) : (
         <div className={`${s.tableWrap} ${h.flush}`}>
           <table className={s.table}>
             <thead><tr><th>Job</th><th>Last Run</th><th>Result</th></tr></thead>
@@ -105,8 +102,8 @@ export default function AdminHealth() {
             </tbody>
           </table>
         </div>
-      )}
       </section>
+      )}
 
       <section className={`panel ${h.box}`}>
       <h2 className={h.heading}>Last 30 Days</h2>
@@ -116,11 +113,9 @@ export default function AdminHealth() {
       </dl>
       </section>
 
+      {data.funnel.length === 0 ? <div className={s.empty}><Placard /><p>No <em>conferences</em> yet</p></div> : (
       <section className={`panel ${h.box}`}>
       <h2 className={h.heading}>Each Conference, Views to Check-in</h2>
-      {data.funnel.length === 0 ? (
-        <div className={`${b.empty} ${h.flat}`}><Placard /><p className={b.emptyTitle}>No <em>conferences</em> yet</p></div>
-      ) : (
         <div className={`${s.tableWrap} ${h.flush}`}>
           <table className={s.table}>
             <thead><tr><th>Conference</th><th className={h.num}>Views</th><th className={h.num}>Applications</th><th className={h.num}>Accepted</th><th className={h.num}>Confirmed</th><th className={h.num}>Checked In</th></tr></thead>
@@ -138,8 +133,8 @@ export default function AdminHealth() {
             </tbody>
           </table>
         </div>
-      )}
       </section>
+      )}
     </>
   );
 }

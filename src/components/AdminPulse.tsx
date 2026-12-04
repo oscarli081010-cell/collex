@@ -6,7 +6,6 @@ import { Placard } from "./Drawings";
 import Select from "./Select";
 import { RowsSkeleton } from "./Skeleton";
 import chart from "./InterestChart.module.css";
-import b from "./board.module.css";
 import s from "@/app/admin.module.css";
 import p from "./AdminPulse.module.css";
 
@@ -34,9 +33,9 @@ function browser(ua: string) {
 
 function Unset({ what }: { what: string }) {
   return (
-    <div className={b.empty}>
+    <div className={s.empty}>
       <Placard />
-      <p className={b.emptyTitle}><em>{what}</em> Aren&apos;t Set Up Yet</p>
+      <p><em>{what}</em> aren&apos;t set up yet</p>
     </div>
   );
 }
@@ -76,7 +75,7 @@ export function AdminVisitors() {
     return (
       <>
         {picker}
-        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>visits</em> counted yet</p></div>
+        <div className={s.empty}><Placard /><p>No <em>visits</em> yet</p></div>
       </>
     );
   }
@@ -149,13 +148,13 @@ const meaning = (message: string) => KINDS.find(([re]) => re.test(message))?.[1]
 
 export function AdminErrors({ errors, error, query }: { errors: ClientError[]; error: boolean; query: string }) {
   if (error) return <Unset what="Error Reports" />;
-  if (errors.length === 0) return <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>errors</em> reported</p></div>;
+  if (errors.length === 0) return <div className={s.empty}><Placard /><p>No <em>errors</em> yet</p></div>;
   const q = query.trim().toLowerCase();
   const shown = errors.filter((e) => !q || `${e.message} ${e.path}`.toLowerCase().includes(q));
   return (
     <>
       {shown.length === 0 ? (
-        <div className={b.empty}><Placard /><p className={b.emptyTitle}>No <em>matches</em></p></div>
+        <div className={s.empty}><Placard /><p>No <em>matches</em></p></div>
       ) : (
         <div className={s.tableWrap}>
           <table className={s.table}>

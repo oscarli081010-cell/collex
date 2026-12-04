@@ -12,7 +12,6 @@
 .box > .figures { margin: 0; }
 /* A table or an empty state inside the card: no second box, lined up with the heading above it. */
 .box > .flush { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
-.box > .flat { padding: 20px 0 8px; border: 0; background: none; box-shadow: none; }
 .figures { display: flex; flex-wrap: wrap; gap: 14px 48px; margin: 4px 0 24px; }
 .figure { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .figure b { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1; color: var(--ink); }

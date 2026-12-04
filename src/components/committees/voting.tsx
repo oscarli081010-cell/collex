@@ -81,10 +81,7 @@ export function PollBallots({ c, act }: { c: Chamber; act: Act }) {
   if (!p?.ballots) return null;
   return (
     <section className={`panel ${s.list}`} aria-labelledby="pl-ballots">
-      <div className={s.head}>
-        <h2 id="pl-ballots" className={s.h2}>Ballots</h2>
-        <Everyone pick={(b) => act((x) => everyone(x, (y, id) => ch.pollCast(y, id, b)))} />
-      </div>
+      <div className={s.head}><h2 id="pl-ballots" className={s.h2}>Ballots</h2></div>
       <ul className={s.ballots}>
         {c.delegates.filter((d) => ch.isHere(c, d.id)).map((d) => (
           <li key={d.id} className={s.ballot}>
@@ -100,10 +97,10 @@ export function PollBallots({ c, act }: { c: Chamber; act: Act }) {
 }
 
 /* The count of the vote on the resolution, on the stage. */
-export function VoteStats({ c }: { c: Chamber }) {
+export function VoteStats({ c, grid }: { c: Chamber; grid?: boolean }) {
   const n = ch.count(c);
   return (
-    <Stats label="Votes So Far" bar items={[
+    <Stats label="Votes So Far" bar grid={grid} items={[
       { label: "For", value: n.yes, tone: "ok" },
       { label: "Against", value: n.no, tone: "bad" },
       { label: "Abstain", value: n.abstain },
@@ -119,8 +116,6 @@ export function RollCall({ c, act }: { c: Chamber; act: Act }) {
     <section className={`panel ${s.side}`}>
       <div className={s.head}>
         <h2 className={s.h2}>Roll Call Vote</h2>
-        <Everyone off={closed && "The vote is recorded"}
-          pick={(b) => act((x) => everyone(x, (y, id) => (c.style ? ch.answer(y, id, b) : ch.cast(y, id, b))))} />
       </div>
       {closed && c.outcome && (
         <p className={s.banner} data-pass={c.outcome.passed}>
@@ -149,18 +144,24 @@ export function RollCall({ c, act }: { c: Chamber; act: Act }) {
   );
 }
 
-/* Every state present at once: For, Against or Abstain. A state that can't abstain (Present and Voting, or one that
-   passed) keeps its vote when everyone abstains; the chair sets it by hand. */
-function Everyone({ pick, off }: { pick: (b: Ballot) => void; off?: string | false }) {
-  return (
-    <div className={s.everyone} role="group" aria-label="Every state at once">
-      {([["for", "Everyone For"], ["against", "Everyone Against"], ["abstain", "Everyone Abstains"]] as const).map(([b, l]) => (
-        <Why key={b} why={off}><button type="button" className="button secondary" disabled={!!off} onClick={() => pick(b)}>{l}</button></Why>
-      ))}
-    </div>
-  );
-}
+/* Every state present at once: For, Against or Abstain, in the stage's actions during a vote taken state by state. A state
+   that can't abstain (Present and Voting, or one that passed) keeps its vote when everyone abstains; the chair sets it by hand. */
 const everyone = (x: Chamber, set: (y: Chamber, id: string) => Chamber) => x.delegates.filter((d) => ch.isHere(x, d.id)).reduce((y, d) => set(y, d.id), x);
+function Everyone({ pick }: { pick: (b: Ballot) => void }) {
+  return <>
+    {([["for", "Everyone For"], ["against", "Everyone Against"], ["abstain", "Everyone Abstains"]] as const).map(([b, l]) => (
+      <button key={b} type="button" className="button secondary" onClick={() => pick(b)}>{l}</button>
+    ))}
+  </>;
+}
+/** On the resolution's roll call. */
+export function EveryoneVote({ c, act }: { c: Chamber; act: Act }) {
+  return <Everyone pick={(b) => act((x) => everyone(x, (y, id) => (c.style ? ch.answer(y, id, b) : ch.cast(y, id, b))))} />;
+}
+/** On a vote by ballots (a motion or an amendment voted state by state). */
+export function EveryonePoll({ c, act }: { c: Chamber; act: Act }) {
+  return c.poll?.ballots ? <Everyone pick={(b) => act((x) => everyone(x, (y, id) => ch.pollCast(y, id, b)))} /> : null;
+}
 
 /* Standard and Custom: each state answers For, Against, Abstain or Pass, and For or Against can be "with rights" (they
    explain their vote after the result). A state that passes is asked again at the end, and must then vote For or Against. */

@@ -120,13 +120,13 @@ export default function AdminNotices({ say }: { say: (t: string) => void }) {
           : <button type="button" className="button block" disabled={busy === "post"} onClick={() => void post()}>{busy === "post" ? "Posting…" : "Post to Home Page"}</button>}
       </section>
 
+      {/* None yet: the same card as every other empty list in Admin, with no heading over it. */}
+      {Array.isArray(list) && list.length === 0 ? <div className={s.empty}><Placard /><p>No <em>announcements</em> yet</p></div> : (
       <section className={`panel ${n.compose}`} aria-labelledby="notice-list-h">
         <h2 id="notice-list-h" className={n.h}>All Announcements</h2>
         {list === "error" ? <p className="muted">Couldn&rsquo;t load the announcements. Try again in a moment.</p>
           : list === null ? <p className="muted">Loading…</p>
-          : list.length === 0 ? (
-            <div className={`${s.empty} ${n.flat}`}><Placard /><p>No <em>Announcements</em> Yet</p></div>
-          ) : (
+          : (
             <ul className={`${h.rows} ${n.list}`}>
               {list.map((x) => (
                 <li key={x.id} data-active={x.active || undefined}>
@@ -150,6 +150,7 @@ export default function AdminNotices({ say }: { say: (t: string) => void }) {
             </ul>
           )}
       </section>
+      )}
     </div>
   );
 }
