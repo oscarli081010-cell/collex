@@ -1045,7 +1045,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 .sideRail :global(.control)::placeholder { color: var(--faint); }
 /* Customise, at the foot of the column: inset like the cards' contents, and white, the one solid button on the navy. */
 .sideRail .wEdit > :global(.button) { width: auto; margin: 16px 14px 10px; background: #fff; border-color: #fff; color: var(--bar); }
-.sideRail .wEdit > :global(.button):hover { background: rgba(255, 255, 255, 0.88); border-color: transparent; }
+/* Its hover stays solid (a see-through white let the navy wash it out): a little of the navy mixed into the white. The
+   selector outweighs the column's hover for its outlined buttons, which this one would otherwise take. */
+.sideRail .wEdit > :global(.button.secondary:not(:disabled):hover), .sideRail .wEdit > :global(.button:hover) { background: color-mix(in srgb, #fff 86%, var(--bar)); border-color: transparent; color: var(--bar); }
 .widget { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; margin: 0; }
 .wNone { margin: 0; font-size: 13.5px; color: var(--muted); }
 .addRow[data-compact] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
