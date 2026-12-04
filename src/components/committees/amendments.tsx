@@ -46,26 +46,13 @@ export function AddToList({ c, act, id, compact }: { c: Chamber; act: Act; id: s
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 
-/* The speakers' list: For and Against, each card numbered by when it will be called. The sides take turns (the other
-   side from whoever spoke last), so the first state added is not always the first called; the numbers show it. */
+/* The speakers' list, numbered by when each state will be called. A new state is put where the sides keep taking turns,
+   never ahead of whoever is next, and the chair can drag any state to any place. */
 export function Lists({ c, act }: { c: Chamber; act: Act }) {
   const next = ch.nextCandidate(c);
   const order = ch.speakingOrder(c); // one list, in the order the states will be called (the sides take turns)
-  // A state dragged to a new place moves past its own side until it is called there (or as near as the sides taking turns allow).
-  const grip = useDragSort((from, to) => {
-    const id = order[from]?.id;
-    if (id) act((y) => {
-      let z = y;
-      for (let k = 0; k < order.length; k++) {
-        const at = ch.speakingOrder(z).findIndex((x) => x.id === id);
-        if (at === to || at < 0) break;
-        const n = ch.shiftList(z, id, at < to ? 1 : -1);
-        if (n === z) break;
-        z = n;
-      }
-      return z;
-    });
-  });
+  // Drag anyone to any place: the list keeps the order the chair gives it.
+  const grip = useDragSort((from, to) => act((y) => ch.moveInList(y, from, to)));
   const plain = !ch.sided(c); // the general list and a moderated caucus have no sides
   const heading = listHeading(c);
 

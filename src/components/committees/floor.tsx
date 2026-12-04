@@ -407,7 +407,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         }
         return {
           b: <>
-            {t && k?.kind !== "unmod" ? null : c.timer && !ch.running(c.timer) && c.timer.left === c.timer.total && <Duration id="fl-cau" label="Caucus Length" value={c.timer ? Math.round(c.timer.total / 1000) : ch.CAUCUS_SECS} min={5} max={ch.TR.maxCaucus} presets={[60, 120, 300, 600, 900]}
+            {t && k?.kind !== "unmod" ? null : c.timer && !ch.running(c.timer) && c.timer.left === c.timer.total && <Duration id="fl-cau" label="Caucus Length" value={c.timer ? Math.round(c.timer.total / 1000) : ch.CAUCUS_SECS} min={5} max={ch.TR.maxCaucus}
               onChange={(v, ok) => { if (ok && v !== null) act((x) => ch.setCaucusSecs(x, v)); }} />}
             {ch.takesCaucusNote(c) && <CaucusNote value={ch.caucusNote(c)} act={act} />}
           </>,
@@ -594,7 +594,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
     : sp ? (sp.phase === "speech" ? ch.roleName(c, sp.role) : sp.phase === "ask" ? "POI" : sp.phase === "answer" ? "Reply to a POI" : points ? "POIs" : "Yield")
     : ex ? "Explanation of Vote"
     : c.explain ? "Explanations of Vote"
-    : next && typeof title === "string" && title === name(next.id) ? `Next on the ${listHeading(c)}`
+    : next && typeof title === "string" && title === name(next.id) ? listHeading(c)
     : c.step === "amend" && c.amend?.stage === "read" ? "Amendment"
     : c.step === "floor" && !next && waiting.length ? "Amendments"
     // Before the button is pressed: the step the floor is on, so the tags are there from the moment a step opens.
@@ -653,6 +653,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
               </div>
             );
           })()}
+          {/* With no one on the list, the states that have spoken least, to call on or add in one press. */}
+          {!sp && !rp && !poll && !c.explain && !next && ch.listOpen(c) && typeof title === "string" && (/List Is Empty$/.test(title) || (t && c.step === "general" && !!c.style)) && <Quietest c={c} act={act} />}
           {sp && points && sp.phase === "after" && (
             <div className={s.poiTrail}>
               <span className={s.poiTrailHead}>POIs Taken<b>{sp.pois}</b></span>
@@ -693,6 +695,38 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
       {slots.under}
       {replyOpen && !replyWhy && <section className={`panel ${s.floorMore}`} aria-label="Right of reply"><ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} /></section>}
       {noteWho && <section className={`panel ${s.floorMore} ${s.floorNotes}`} aria-label="Speaker notes"><NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" /></section>}
+    </div>
+  );
+}
+
+/** The five states present that have spoken least (fewest speeches, then least time), each with a button to add them to
+    the speakers' list: on either side when the debate has sides. */
+function Quietest({ c, act }: { c: Chamber; act: Act }) {
+  const sided = ch.sided(c);
+  const can = (id: string) => (sided ? ch.canAdd(c, id, "for") || ch.canAdd(c, id, "against") : ch.canAdd(c, id, "for"));
+  const rows = ch.summary(c).filter((r) => can(r.id))
+    .sort((a, b) => a.speeches - b.speeches || a.secs - b.secs || a.name.localeCompare(b.name)).slice(0, 5);
+  if (!rows.length) return null;
+  const add = (id: string, side: Side) => act((x) => ch.addToList(x, id, side));
+  return (
+    <div className={s.quiet}>
+      <span className={s.poiTrailHead}>Spoken Least</span>
+      <ol>
+        {rows.map((r) => (
+          <li key={r.id}>
+            <span className={s.quietName}><Flag name={r.name} />{r.name}</span>
+            <span className={s.quietN}>{r.speeches === 1 ? "1 speech" : `${r.speeches} speeches`}</span>
+            {sided ? (
+              <span className={s.quietAdd}>
+                <button type="button" className="button secondary sm" data-side="for" disabled={!ch.canAdd(c, r.id, "for")} onClick={() => add(r.id, "for")} aria-label={`Add ${r.name} in favour`}>In Favour</button>
+                <button type="button" className="button secondary sm" data-side="against" disabled={!ch.canAdd(c, r.id, "against")} onClick={() => add(r.id, "against")} aria-label={`Add ${r.name} against`}>Against</button>
+              </span>
+            ) : (
+              <span className={s.quietAdd}><button type="button" className="button secondary sm" onClick={() => add(r.id, "for")} aria-label={`Add ${r.name} to the list`}>Add</button></span>
+            )}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

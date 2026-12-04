@@ -80,9 +80,8 @@ const FWD = svg(<path d="M9.5 3l4 4-4 4M13.5 7H6a3.5 3.5 0 000 7h3" />);
 
 // A length of time as minutes and seconds. `value` is the total in seconds; `onChange` hears the total (null when both
 // boxes are empty) and whether it is allowed. The boxes only follow `value` when it changes from outside.
-export function Duration({ id, label, value, onChange, min, max, optional, presets }: {
+export function Duration({ id, label, value, onChange, min, max, optional }: {
   id: string; label: string; value: number | null; onChange: (secs: number | null, ok: boolean) => void; min: number; max: number; optional?: boolean;
-  /** Lengths offered as one-press buttons under the boxes, in seconds. */ presets?: number[];
 }) {
   const split = (v: number | null) => (v === null ? ["", ""] : [String(Math.floor(v / 60)), String(v % 60)]);
   const [m, setM] = useState(split(value)[0]);
@@ -105,7 +104,6 @@ export function Duration({ id, label, value, onChange, min, max, optional, prese
   return (
     <div className="field" role="group" aria-labelledby={`${id}-l`}>
       <span id={`${id}-l`}>{label}</span>
-      <div className={presets ? s.durRow : undefined} style={presets ? undefined : { display: "contents" }}>
       <div className={s.dur}>
         <input id={`${id}-m`} className="control" inputMode="numeric" value={m} aria-label={`${label}, minutes`} aria-invalid={bad} placeholder="0"
           onChange={(e) => { setM(e.target.value); report(e.target.value, sec); }} />
@@ -113,16 +111,6 @@ export function Duration({ id, label, value, onChange, min, max, optional, prese
         <input id={`${id}-s`} className="control" inputMode="numeric" value={sec} aria-label={`${label}, seconds`} aria-invalid={bad} placeholder="0"
           onChange={(e) => { setSec(e.target.value); report(m, e.target.value); }} />
         <span aria-hidden="true">sec</span>
-      </div>
-      {presets && (
-        <div className={s.durPresets} data-nokey>
-          {presets.filter((p) => p >= min && p <= max).map((p) => (
-            <button key={p} type="button" aria-pressed={t === p} onClick={() => { const [a, b] = split(p); setM(a); setSec(b); report(a, b); }}>
-              {p % 60 ? ch.clock(p * 1000) : `${p / 60} min`}
-            </button>
-          ))}
-        </div>
-      )}
       </div>
     </div>
   );

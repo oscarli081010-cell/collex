@@ -781,36 +781,18 @@ export function callCloser(c: Chamber, who: string): Chamber {
   return start(c, who, r.role === "opposer" ? "against" : "for", "closer");
 }
 
-// The state yielded to speaks next; otherwise the next on the other side of the list.
-/** Everyone on the list, in the order they will be called if nothing changes: the state yielded to first, then the
-    two sides in turn (the other side from whoever spoke last), each side in the order its states were added. The
-    console numbers the list by it and the display's "Next" strip shows its head, so the two always agree. */
+/** Everyone on the list, in the order they will be called: the state yielded to first, then the list as it stands.
+    The sides take turns because of where a state is put when it is added (`addToList`), not by re-sorting, so adding
+    a state never moves one already waiting ahead of it, and the chair can drag anyone anywhere. The console numbers the
+    list by it and the display's "Next" strip shows its head, so the two always agree. */
 export function speakingOrder(c: Chamber): Slot[] {
-  const list = [...c.debate.list];
-  const out: Slot[] = [];
-  let last = c.debate.run[c.debate.run.length - 1]?.side;
-  let bonus = c.tr?.bonus?.id;
-  while (list.length) {
-    let pick = bonus ? list.find((x) => x.id === bonus) : undefined;
-    bonus = undefined;
-    if (!pick) {
-      if (!sided(c)) pick = list[0];
-      else { const want: Side = last ? other(last) : "for"; pick = list.find((x) => x.side === want) ?? list[0]; }
-    }
-    out.push(pick);
-    list.splice(list.indexOf(pick), 1);
-    last = pick.side;
-  }
-  return out;
+  const bonus = c.tr?.bonus?.id;
+  const b = bonus ? c.debate.list.find((x) => x.id === bonus) : undefined;
+  return b ? [b, ...c.debate.list.filter((x) => x !== b)] : [...c.debate.list];
 }
 
 export function nextCandidate(c: Chamber): Slot | null {
-  const bonus = c.tr?.bonus && c.debate.list.find((x) => x.id === c.tr!.bonus!.id);
-  if (bonus) return bonus; // the state a speaker yielded to speaks next
-  if (!sided(c)) return c.debate.list[0] ?? null;
-  const last = c.debate.run[c.debate.run.length - 1]?.side;
-  const want: Side = last ? other(last) : "for";
-  return c.debate.list.find((s) => s.side === want) ?? c.debate.list.find((s) => s.side !== want) ?? null;
+  return speakingOrder(c)[0] ?? null;
 }
 
 /** What the N key does: the next state due its opening statement, the proposer, co-sponsor or opposer at their step, the amendment's proposer first, then the next on the list. */
@@ -1142,7 +1124,23 @@ export function canAdd(c: Chamber, who: string, side: Side): boolean {
   return listOpen(c) && has(c, who) && isHere(c, who) && !observing(c, who) && !c.debate.list.some((s) => s.id === who) && c.speech?.who !== who && (!!c.tr || !spokeOn(c, who, side));
 }
 export function addToList(c: Chamber, who: string, side: Side, stance = false): Chamber {
-  return canAdd(c, who, side) ? { ...c, debate: { ...c.debate, list: [...c.debate.list, { id: who, side, ...(stance && !sided(c) && c.tr ? { stance: true } : {}) }] } } : c;
+  if (!canAdd(c, who, side)) return c;
+  const slot: Slot = { id: who, side, ...(stance && !sided(c) && c.tr ? { stance: true } : {}) };
+  const list = [...c.debate.list];
+  // With sides, a state goes into the first place where two of the other side would otherwise speak back to back, so
+  // the sides keep taking turns; never ahead of the state who is next, and at the end when there is no such place.
+  let at = list.length;
+  if (sided(c)) for (let p = 1; p < list.length; p++) if (list[p - 1].side !== side && list[p].side === list[p - 1].side) { at = p; break; }
+  list.splice(at, 0, slot);
+  return { ...c, debate: { ...c.debate, list } };
+}
+/** The chair drags a state to a new place in the calling order (`from` and `to` are places in `speakingOrder`). */
+export function moveInList(c: Chamber, from: number, to: number): Chamber {
+  const order = speakingOrder(c);
+  if (from === to || !order[from] || to < 0 || to >= order.length) return c;
+  const [x] = order.splice(from, 1);
+  order.splice(to, 0, x);
+  return { ...c, debate: { ...c.debate, list: order } };
 }
 export function removeFromList(c: Chamber, who: string): Chamber {
   return { ...c, debate: { ...c.debate, list: c.debate.list.filter((s) => s.id !== who) } };
@@ -1152,16 +1150,6 @@ export function switchSide(c: Chamber, who: string): Chamber {
   const slot = c.debate.list.find((s) => s.id === who);
   if (!slot || !sided(c) || (!c.tr && spokeOn(c, who, other(slot.side)))) return c;
   return { ...c, debate: { ...c.debate, list: c.debate.list.map((s) => (s.id === who ? { ...s, side: other(slot.side) } : s)) } };
-}
-export function shiftList(c: Chamber, who: string, by: -1 | 1): Chamber {
-  const list = [...c.debate.list];
-  const at = list.findIndex((s) => s.id === who);
-  if (at < 0) return c;
-  let to = at + by;
-  while (to >= 0 && to < list.length && list[to].side !== list[at].side) to += by;
-  if (to < 0 || to >= list.length) return c;
-  [list[at], list[to]] = [list[to], list[at]];
-  return { ...c, debate: { ...c.debate, list } };
 }
 
 /* Closing */
