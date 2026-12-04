@@ -965,18 +965,21 @@ details > summary.head::-webkit-details-marker { display: none; }
 @keyframes tabFade { from { opacity: 0; } }
 .deskTabs button:focus-visible { outline-offset: -4px; border-radius: 6px; }
 .deskBadge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; display: inline-grid; place-items: center; font-size: 11.5px; font-variant-numeric: tabular-nums; background: #fff; color: var(--bar); }
-.deskActions { display: flex; gap: 6px; align-items: center; flex: none; }
+/* Over the navy column: the hairline before the buttons sits above the gap between the console and the column, and the
+   buttons share the column's width between them. */
+.deskActions { display: flex; gap: 6px; align-items: center; flex: none; width: calc(clamp(260px, 21vw, 320px) + 8px); }
+.deskActions > :global(.tip) { flex: 1 1 0; min-width: 0; }
 /* A hairline between the views and the buttons that leave or change the committee. */
-.deskActions::before { content: ""; align-self: center; width: 1px; height: 24px; margin-right: 12px; background: var(--on-bar-line); }
-/* Round, icon-only, each named in a tooltip that opens downwards, off the top of the window. */
-.deskActions.deskActions :global(.iconbtn) { width: 40px; height: 40px; border-color: var(--on-bar-line); background: transparent; color: #fff; }
+.deskActions::before { content: ""; align-self: center; flex: none; width: 1px; height: 24px; margin-right: 1px; background: var(--on-bar-line); }
+/* Pills, icon-only, each named in a tooltip that opens downwards, off the top of the window. */
+.deskActions.deskActions :global(.iconbtn) { width: 100%; height: 40px; border-radius: 999px !important; border-color: var(--on-bar-line); background: transparent; color: #fff; }
 .deskActions.deskActions :global(.iconbtn:not(.iconbtn-danger):hover) { background: rgba(255, 255, 255, 0.1); }
 .deskActions.deskActions :global(.iconbtn[aria-pressed="true"]) { background: #fff; border-color: #fff; color: var(--bar); }
 /* Hovering the one that is on keeps it white, a shade softer, rather than turning it into a ring. */
 .deskActions.deskActions :global(.iconbtn[aria-pressed="true"]:not(.iconbtn-danger):hover) { background: rgba(255, 255, 255, 0.86); border-color: transparent; box-shadow: none; }
 .deskActions.deskActions :global(.iconbtn) svg { width: 17px; height: 17px; }
 .deskActions :global(.tip)::after { bottom: auto; top: 100%; border-bottom: 0; border-top: 8px solid transparent; }
-@media (pointer: coarse) { .deskTabs button { min-height: 48px; } .deskActions :global(.iconbtn) { width: 44px; height: 44px; } }
+@media (pointer: coarse) { .deskTabs button { min-height: 48px; } .deskActions.deskActions :global(.iconbtn) { height: 44px; } }
 @media (max-width: 1240px) {
   .deskBar { flex-wrap: wrap; padding-block: 10px; }
   .deskId { flex-basis: 100%; }
@@ -1015,7 +1018,26 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stage, .section { scroll-margin-top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); }
 .section { scroll-margin-top: calc(var(--topbar-h) + var(--deskbar-h) + 16px); min-width: 0; }
 .sideRail { position: sticky; top: calc(var(--topbar-h) + var(--deskbar-h) + 14px); max-height: calc(100dvh - var(--topbar-h) - var(--deskbar-h) - 32px);
-  overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; min-width: 0; scrollbar-width: thin; }
+  overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 0; min-width: 0; scrollbar-width: thin; }
+/* The column is the bar's navy, so the chair's tools read apart from the committee beside them: one dark column, its
+   cards open on it and parted by hairlines, everything in it white. Pickers open in the page, so they keep their colours. */
+.sideRail {
+  padding: 6px 2px; border-radius: var(--radius); background: var(--bar); color: #fff; scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+  --ink: #fff; --title: #fff; --muted: rgba(255, 255, 255, 0.7); --faint: rgba(255, 255, 255, 0.5); --line: rgba(255, 255, 255, 0.14);
+  --control-line: rgba(255, 255, 255, 0.24); --accent: #fff; --on-accent: var(--bar); --accent-soft: rgba(255, 255, 255, 0.12);
+  --panel: rgba(255, 255, 255, 0.06); --wash: rgba(255, 255, 255, 0.1); --ok: #8fe0b0; --danger: #ffaaa2;
+}
+.sideRail :global(.panel) { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.sideRail.sideRail > * + * { border-top: 1px solid var(--line); }
+.sideRail :global(.button:not(.secondary)) { background: #fff; border-color: #fff; color: var(--bar); }
+.sideRail :global(.button.secondary) { background: transparent; border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+.sideRail :global(.button.secondary:not(:disabled):hover) { background: rgba(255, 255, 255, 0.1); }
+.sideRail :global(.button:disabled) { background: transparent; border-color: rgba(255, 255, 255, 0.18); color: rgba(255, 255, 255, 0.45); }
+.sideRail .seg3 { background: rgba(255, 255, 255, 0.1); }
+.sideRail .segPill { background: #fff; }
+/* The chosen side sits on a white pill, so it keeps the light page's ink and colours. */
+.sideRail .seg3 button[aria-pressed="true"] { --ink: var(--bar); --ok: #23744a; --danger: #b4232c; --warn: #8e5300; }
+.sideRail :global(.control)::placeholder { color: var(--faint); }
 .widget { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; margin: 0; }
 .wNone { margin: 0; font-size: 13.5px; color: var(--muted); }
 .addRow[data-compact] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -1070,6 +1092,12 @@ details > summary.head::-webkit-details-marker { display: none; }
 @media (max-width: 1000px) {
   .desk { grid-template-columns: minmax(0, 1fr); }
   .sideRail { order: -1; position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .sideRail.sideRail > * + * { border-top: 0; }
+  /* The column is above the console here, so the buttons go back to their own size. */
+  .deskActions { width: auto; }
+  .deskActions > :global(.tip) { flex: none; }
+  .deskActions.deskActions :global(.iconbtn) { width: 40px; }
+  .deskActions::before { margin-right: 6px; }
   .wEdit, .jump { grid-column: 1 / -1; }
   /* Above the stage on a narrow screen, the amendment copies would push the timer a screen down; the full amendments sit just under it. */
   .wWide { display: none; }
