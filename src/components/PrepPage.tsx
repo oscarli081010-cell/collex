@@ -170,7 +170,7 @@ export default function PrepPage() {
           <pre className={p.pre}>{speechStarter(country, topic)}</pre>
           <div className={h.btnRow}>
             <Copy text={speechStarter(country, topic)} label="Copy the Speech" />
-            <Link href="/practice" className="button">Practise with the Timer</Link>
+            <Link href="/practice" className="button">Practice with the Timer</Link>
           </div>
         </section>
 

@@ -58,9 +58,20 @@ export default function Motion() {
 
   // The skip link's target must be focusable for Safari to move focus there (it is not a control, so it takes no ring).
   // Set when the link is used, not on load: an attribute added before React has hydrated the page is a hydration mismatch.
+  // A link to the page you are already on (Browse Conferences on Conferences, say) glides back to the top instead of doing nothing.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if ((e.target as Element | null)?.closest?.('a.skip, a[href="#top"]')) document.getElementById("top")?.setAttribute("tabindex", "-1");
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download") || a.getAttribute("href")?.startsWith("#")) return;
+      const to = new URL(a.href, location.href);
+      if (to.origin !== location.origin || to.pathname !== location.pathname || to.search !== location.search || to.hash) return;
+      e.preventDefault();
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const lenis = (window as unknown as { __lenis?: Lenis }).__lenis;
+      if (lenis) lenis.scrollTo(0, reduce ? { immediate: true, force: true } : { duration: 0.5, easing: (k: number) => 1 - Math.pow(1 - k, 3), force: true });
+      else window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);

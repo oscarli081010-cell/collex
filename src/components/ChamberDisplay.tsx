@@ -380,6 +380,16 @@ export default function ChamberDisplay() {
   const wall = useWallClock();
   const left = c?.timer ? ch.remaining(c.timer, now) : 0;
   useChime(c ?? null, now);
+  // The display's theme is the committee's, light unless the chair chose dark, whatever this device's own theme is. The
+  // lock keeps the account's theme from taking over while it shows; leaving puts the device's own back.
+  const dark = !!c?.screen?.dark;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const was = root.dataset.theme;
+    root.dataset.themeLock = "";
+    root.dataset.theme = dark ? "dark" : "light";
+    return () => { delete root.dataset.themeLock; if (was) root.dataset.theme = was; };
+  }, [dark]);
 
   if (!mounted) return null; // the saved committee is only known in the browser
 
@@ -613,7 +623,8 @@ export default function ChamberDisplay() {
 
   // While someone speaks in a caucus (a moderated one, or the debate on an amendment), its own time left sits in the bottom strip.
   const kBottom = c?.speech && !c.reply && c.tr && k?.clock && ((k.kind === "mod" && c.step === "caucus") || c.step === "amend") ? ch.clock(kLeft) : null;
-  if (!upNext) {
+  if (c?.screen?.noNext) upNext = [];
+  else if (!upNext) {
     const listed = !!c && ch.listOpen(c);
     const order = c && listed ? ch.speakingOrder(c) : [];
     // In the order they will be called, three at most; the one the stage already names is not named again.
@@ -624,7 +635,7 @@ export default function ChamberDisplay() {
   const moment = c ? [c.step, c.reply?.by, c.reply?.to, c.speech?.who, c.speech?.phase, c.speech?.asker, c.explain?.who?.id, c.poll?.title, c.result?.title, c.amend?.stage, c.amend?.sub?.id].join("|") : status;
   const photo = c?.background ? ({ "--photo": `url("${c.background}")`, "--bgw": `${100 - c.backgroundStrength}%`, "--photo-pos": c.backgroundAt ? `${c.backgroundAt[0]}% ${c.backgroundAt[1]}%` : "center" } as React.CSSProperties) : undefined;
   const body = (
-    <div className={d.stage} data-ui="display" data-photo={photo ? "" : undefined} style={photo}>
+    <div className={d.stage} data-ui="display" data-photo={photo ? "" : undefined} data-big-clock={c?.screen?.bigClock || undefined} style={photo}>
       <header className={d.top}>
         <p className={d.ident}><b>{c?.name ?? "Committees"}</b></p>
         <p className={d.where}><span className="num">{wall}</span></p>

@@ -97,9 +97,14 @@ export function chairTip(c: Chamber): Tip | null {
     case "caucus": {
       const k = c.tr?.cauc;
       if (k?.kind === "mod") return tip(`We now move into a moderated caucus${k.topic ? ` on ${k.topic}` : ""}.`);
-      const mins = c.timer ? Math.round(c.timer.total / 60000) : 0;
+      // The length as it stands, so +15s or -15s reads out too: "a 4-minute caucus", or "a caucus of 3 minutes and 45 seconds".
+      const secs = c.timer ? Math.round(c.timer.total / 1000) : 0;
+      const mins = Math.floor(secs / 60), rest = secs % 60;
+      const unit = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
       const kind = k?.kind === "final" ? "final unmoderated " : k ? "unmoderated " : "";
-      return tip(`We now move into a ${mins ? `${mins}-minute ` : ""}${kind}caucus.`.replace(/ a (?=[aeiou]|8|11-|18-)/, " an ")
+      const what = !secs ? `${kind}caucus` : !rest ? `${mins}-minute ${kind}caucus`
+        : `${kind}caucus of ${mins ? `${unit(mins, "minute")} and ` : ""}${unit(rest, "second")}`;
+      return tip(`We now move into a ${what}.`.replace(/ a (?=[aeiou]|8|11-|18-)/, " an ")
         + (evatt ? " The negotiation chamber is recalled, and delegates may leave their seats." : " Delegates may leave their seats.")
         + " Please gather signatories for your amendments and send them in.");
     }

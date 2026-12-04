@@ -4,14 +4,14 @@ import Practice from "@/components/Practice";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/practice" },
-  title: "Practise a speech · Collex",
-  description: "Practise MUN speeches with a timer: a random topic and country, a 60-second opening, a point of information reply or a right of reply.",
+  title: "Practice a speech · Collex",
+  description: "Practice MUN speeches with a timer: a random topic and country, a 60-second opening, a point of information reply or a right of reply.",
 };
 
 export default function PracticePage() {
   return (
     <main id="top" className="container">
-      <PageBand title="Practise" accent="a speech" />
+      <PageBand title="Practice" accent="a speech" />
       <Practice />
     </main>
   );

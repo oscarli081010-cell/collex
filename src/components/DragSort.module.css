@@ -1,7 +1,7 @@
 /* The grip a row is dragged by: six dots, quiet until hovered, and the hand cursor while it is held. */
 .grip {
   flex: none; display: inline-grid; place-items: center; width: 32px; height: 36px; padding: 0;
-  border: 0; border-radius: var(--r-ctl, 6px); background: transparent; color: var(--faint);
+  border: 0; border-radius: var(--r-tile, 4px); background: transparent; color: var(--faint);
   cursor: grab; touch-action: none;
   transition: color var(--duration-quick) var(--ease-smooth-out), background-color var(--duration-quick) var(--ease-smooth-out);
 }

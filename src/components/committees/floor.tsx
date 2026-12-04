@@ -705,7 +705,7 @@ function Quietest({ c, act }: { c: Chamber; act: Act }) {
   const sided = ch.sided(c);
   const can = (id: string) => (sided ? ch.canAdd(c, id, "for") || ch.canAdd(c, id, "against") : ch.canAdd(c, id, "for"));
   const rows = ch.summary(c).filter((r) => can(r.id))
-    .sort((a, b) => a.speeches - b.speeches || a.secs - b.secs || a.name.localeCompare(b.name)).slice(0, 5);
+    .sort((a, b) => a.speeches - b.speeches || a.secs - b.secs || a.name.localeCompare(b.name)).slice(0, 4);
   if (!rows.length) return null;
   const add = (id: string, side: Side) => act((x) => ch.addToList(x, id, side));
   return (

@@ -346,7 +346,7 @@ export function DecidedAmendments({ c }: { c: Chamber }) {
                   {a.text && <p className={s.doneText}>{a.text}</p>}
                   <dl className={s.doneFacts}>
                     {a.was && <div><dt>First Read</dt><dd>{a.was}</dd></div>}
-                    {signed.length > 0 && <div><dt>{a.seconder && !a.backers.length ? "Seconded By" : "Signed By"}</dt><dd className={s.doneSigners}>{signed.map((x) => <span key={x}><Flag name={name(x)} />{name(x)}</span>)}</dd></div>}
+                    {signed.length > 0 && <div><dt>{a.seconder && !a.backers.length ? "Seconder" : "Signatories"}</dt><dd className={s.doneSigners}>{signed.map((x) => <span key={x}><Flag name={name(x)} />{name(x)}</span>)}</dd></div>}
                     {a.vote && <div><dt>Vote</dt><dd>{a.vote.yes} for, {a.vote.no} against, {a.vote.abstain} abstaining{a.vote.overruled ? " (overruled by the President)" : ""}</dd></div>}
                   </dl>
                 </div>

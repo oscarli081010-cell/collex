@@ -188,6 +188,9 @@ export type Chamber = {
   /** The display's sounds, the chair's own setting (both off unless turned on): a soft tone when a speech reaches 0:00
       and again 10 seconds over (`end`), and one 10 seconds before the end (`warn`). */
   chime?: { end?: boolean; warn?: boolean };
+  /** How the display looks, the chair's own setting like the photo: the dark theme, a larger clock, the Next strip
+      hidden. Unset, it is light, with the usual clock and the strip shown. */
+  screen?: { dark?: true; bigClock?: true; noNext?: true };
   /** Standard and Custom, in the roll-call vote on a resolution: the states that passed (asked again at the end, and then
       must vote For or Against), and the states voting with rights (counted as For or Against, then explain their vote). */
   passed?: string[];
@@ -506,10 +509,10 @@ export function goBack(c: Chamber, at: number, by?: string): Chamber {
   const overReply = !!c.reply && !prev.reply;
   const caucClock = (k: Caucus) => (overReply && c.tr?.cauc?.clock && k.clock ? c.tr.cauc.clock : stop(k.clock));
   const tr = prev.tr ? { ...prev.tr, cauc: prev.tr.cauc ? { ...prev.tr.cauc, clock: caucClock(prev.tr.cauc) } : prev.tr.cauc } : prev.tr;
-  const { scores: _scores, showJoin: _showJoin, chime: _chime, ...base } = prev;
+  const { scores: _scores, showJoin: _showJoin, chime: _chime, screen: _screen, ...base } = prev;
   return note({
     ...base, tr, timer: overReply && prev.timer ? c.timer : stop(prev.timer), ...(prev.reply ? { reply: { ...prev.reply, timer: stop(prev.reply.timer)! } } : {}), background: c.background, backgroundStrength: c.backgroundStrength, ...(c.backgroundAt ? { backgroundAt: c.backgroundAt } : {}),
-    ...(c.scores ? { scores: c.scores } : {}), ...(c.showJoin ? { showJoin: true } : {}), ...(c.chime ? { chime: c.chime } : {}), hist: hist.slice(0, -1),
+    ...(c.scores ? { scores: c.scores } : {}), ...(c.showJoin ? { showJoin: true } : {}), ...(c.chime ? { chime: c.chime } : {}), ...(c.screen ? { screen: c.screen } : {}), hist: hist.slice(0, -1),
   }, "Went back one step");
 }
 
@@ -521,12 +524,12 @@ export function goForward(c: Chamber, saved: Chamber, key: string, at: number): 
   if (redoKey(c) !== key) return c;
   const stop = (t: Timer | null) => (t && t.endsAt !== null ? { ...t, endsAt: null, left: remaining(t, at) } : t);
   const tr = saved.tr?.cauc ? { ...saved.tr, cauc: { ...saved.tr.cauc, clock: stop(saved.tr.cauc.clock) } } : saved.tr;
-  const { scores: _scores, showJoin: _showJoin, chime: _chime, ...base } = saved;
+  const { scores: _scores, showJoin: _showJoin, chime: _chime, screen: _screen, ...base } = saved;
   // No line of its own in the minutes: they read as they did before Back, so a second Redo still finds its place.
   return {
     ...base, tr, timer: stop(saved.timer), ...(saved.reply ? { reply: { ...saved.reply, timer: stop(saved.reply.timer)! } } : {}),
     background: c.background, backgroundStrength: c.backgroundStrength, ...(c.backgroundAt ? { backgroundAt: c.backgroundAt } : {}),
-    ...(c.scores ? { scores: c.scores } : {}), ...(c.showJoin ? { showJoin: true } : {}), ...(c.chime ? { chime: c.chime } : {}),
+    ...(c.scores ? { scores: c.scores } : {}), ...(c.showJoin ? { showJoin: true } : {}), ...(c.chime ? { chime: c.chime } : {}), ...(c.screen ? { screen: c.screen } : {}),
   };
 }
 
@@ -593,6 +596,15 @@ export function setChime(c: Chamber, which: "end" | "warn", on: boolean): Chambe
   if (!chime.warn) delete chime.warn;
   if (chime.end || chime.warn) return { ...c, chime };
   const { chime: _c, ...rest } = c;
+  return rest;
+}
+/** One of the display's looks on or off. With none set the setting goes, as on a committee that never had it. */
+export function setScreen(c: Chamber, which: "dark" | "bigClock" | "noNext", on: boolean): Chamber {
+  if (!!c.screen?.[which] === on) return c;
+  const screen = { ...c.screen };
+  if (on) screen[which] = true; else delete screen[which];
+  if (Object.keys(screen).length) return { ...c, screen };
+  const { screen: _s, ...rest } = c;
   return rest;
 }
 export function setBackgroundStrength(c: Chamber, n: number): Chamber {

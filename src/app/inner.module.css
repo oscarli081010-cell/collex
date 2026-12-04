@@ -118,10 +118,10 @@
 .calMenu { position: relative; display: inline-flex; }
 .calPop {
   position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; min-width: 210px; padding: 6px;
-  display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--r-ctl) + 7px);
   box-shadow: 0 16px 40px rgba(var(--shadow-rgb), 0.14);
 }
-.calPop a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; font-size: 14px; white-space: nowrap; transition: background-color var(--duration-quick); }
+.calPop a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r-ctl); font-size: 14px; white-space: nowrap; transition: background-color var(--duration-quick); }
 .calPop a:hover { background: var(--surface); }
 /* Hidden, a tooltip-less button label needs no bubble. */
 .calMenu :global(.tip[data-tip=""])::after { display: none; }

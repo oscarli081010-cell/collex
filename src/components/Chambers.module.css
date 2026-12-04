@@ -152,7 +152,7 @@
 .stageMain .dur :global(.control) { flex: none; width: 84px; height: 52px; font-size: 20px; font-variant-numeric: tabular-nums; }
 /* The message for the display fills the room left under the clock. */
 .caucNote { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-.stageMain .caucNote textarea:global(.control) { flex: 1 1 auto; height: auto; min-height: 96px; resize: none; font-size: 16px; line-height: 1.45; }
+.stageMain .caucNote textarea:global(.control) { flex: 1 1 auto; height: auto; min-height: 56px; resize: none; }
 
 .counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .counter { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -178,7 +178,7 @@
 .signField { gap: 8px; }
 .signField > label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
 .signCount { font-size: 12.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
-.signFound { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); }
+.signFound { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: calc(var(--r-ctl) + 5px); background: var(--panel); }
 .signFound button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 6px 8px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .signFound button:hover, .signFound li:first-child button { background: var(--surface); }
 .signFound button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -220,7 +220,7 @@
 .doneText { margin: 0; padding-left: 10px; border-left: 2px solid var(--accent); font-size: 14px; line-height: 1.45; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .doneFacts { display: grid; gap: 8px; margin: 0; }
 .doneFacts > div { display: grid; gap: 2px; }
-.doneFacts dt { font-size: 12px; font-weight: 500; color: var(--muted); }
+.doneFacts dt { font-size: 12.5px; font-weight: 600; color: var(--accent); }
 .doneFacts dd { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
 .doneSigners { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .doneSigners span { display: inline-flex; align-items: center; gap: 6px; }
@@ -236,8 +236,21 @@
 button.pbadge { height: 30px; padding: 0 12px; border: 1px dashed var(--line-strong); background: transparent; color: var(--faint); cursor: pointer; }
 button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); color: var(--accent); }
 /* Alphabetical lists read down each column, then on to the next, like a printed roll. */
-.ballots { columns: 380px; column-gap: 28px; }
-.ballot { break-inside: avoid; }
+/* The roll call fills the card: a tile per state, its name over the three answers, read across in alphabetical order. */
+.ballots { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 20px; margin-top: 6px; }
+.ballots > .ballot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; min-height: 0; padding: 0; border: 0; }
+.ballots > .ballot > .cname2 { display: flex; align-items: center; gap: 8px; }
+.ballots > .ballot > .ballotSeg, .ballots > .ballot > .ballotSeg.ballotSeg4 { grid-column: 1 / -1; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ballots > .ballot > .ballotSeg.ballotSeg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* With Pass as a fourth answer, three to a row, so Against and Abstain keep a gap between them. */
+.ballots:has(.ballotSeg4) { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.ballotSeg button { padding-inline: 4px; }
+.ballotSeg:has(button[aria-pressed="true"][data-v="for"]) .segPill { background: var(--ok-soft); box-shadow: none; }
+.ballotSeg:has(button[aria-pressed="true"][data-v="against"]) .segPill { background: var(--danger-soft); box-shadow: none; }
+.ballotSeg:has(button[aria-pressed="true"][data-v="abstain"]) .segPill { background: var(--warn-soft); box-shadow: none; }
+.everyone { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.everyone :global(.button) { height: 36px; padding: 0 14px; font-size: 14px; }
+@media (max-width: 720px) { .head:has(> .everyone) { flex-wrap: wrap; } .everyone { width: 100%; justify-content: stretch; } .everyone > * { flex: 1; } .everyone :global(.button) { width: 100%; padding: 0 8px; } }
 .tally { display: flex; gap: 8px; flex-wrap: wrap; }
 .banner { padding: 16px; border-radius: var(--radius); font-size: 15px; line-height: 1.5; background: var(--wash); }
 .banner[data-pass="true"] { background: var(--ok-soft); color: var(--ok); }
@@ -742,12 +755,18 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 /* Share: the chairs' and delegates' cards mirror each other (switch, code, actions, people) at one height, with the
    conference as one row across both under them. */
 .tabGrid[data-share] > :global(.panel) { padding: 20px 22px; gap: 14px; }
-.tabGrid[data-share] > :nth-child(3) { grid-column: 1 / -1; }
+/* People runs across both cards under them, then the conference. */
+.tabGrid[data-share] > [data-people] { grid-column: 1 / -1; order: 1; }
+.tabGrid[data-share] > :nth-child(4) { grid-column: 1 / -1; order: 2; }
 .accessTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .accessTop .h2 { display: flex; align-items: center; }
 /* Turn On reads navy, so a code that is off is plain to see; Turn Off is the quieter outline. */
 .accessBtn { flex: none; min-width: 112px; }
 .accessTop :global(.tip) { flex: none; }
+/* Settings, Display: a label at the left, its two choices at the right, one row each. */
+.lookRows { display: grid; gap: 10px; }
+.lookRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14.5px; }
+.lookSeg { grid-template-columns: repeat(2, minmax(96px, auto)); }
 .subH { margin: 4px 0 -2px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
 /* Seated delegates: the state with its flag, who sits in it under that, and a quiet remove, like People. */
 .seats { padding-top: 12px; border-top: 1px solid var(--line); }
@@ -916,7 +935,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .deskFacts { display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0; flex: 1 1 0; height: 30px;
   font-size: 14.5px; color: rgba(255, 255, 255, 0.9); }
 .deskFacts > div { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
-.deskFacts > div::before { content: "\00B7"; color: rgba(255, 255, 255, 0.55); font-weight: 600; }
+.deskFacts > div::before { content: ""; width: 1px; height: 18px; background: rgba(255, 255, 255, 0.4); }
 .deskFacts dd { margin: 0; white-space: nowrap; }
 .deskFacts > div:first-child dd { color: #fff; font-weight: 500; }
 /* The views as tabs on the bar itself: words in white at rest, brighter on hover, and a white rule under the one open,
@@ -941,16 +960,13 @@ details > summary.head::-webkit-details-marker { display: none; }
 @keyframes consoleDown { from { transform: translateY(calc(-1 * var(--topbar-h))); } }
 @keyframes consoleUp { to { transform: translateY(calc(-1 * var(--topbar-h))); } }
 @media (prefers-reduced-motion: reduce) { :global(html[data-bar-move]) .console, :global(html[data-bar-move]) .deskBar { animation: none; } }
-/* A view comes in with a short slide from the side of its tab and a fade; reduced motion has the fade only. */
-/* The view glides in from the side of its tab, and its cards rise into place one after another. */
-.console[data-from] > [role="tabpanel"] { animation: tabIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.console[data-from="left"] > [role="tabpanel"] { --tab-dx: -20px; }
-.console[data-from] > [role="tabpanel"]:is(.tabGrid, .desk, .manage) > * { animation: tabRise 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* The view fades in and its cards come down into place, one after another. */
+.console[data-from] > [role="tabpanel"] { animation: tabFade 260ms ease-out both; }
+.console[data-from] > [role="tabpanel"]:is(.tabGrid, .desk, .manage) > * { animation: tabDrop 480ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .console[data-from] > [role="tabpanel"] > :nth-child(2) { animation-delay: 50ms; }
 .console[data-from] > [role="tabpanel"] > :nth-child(3) { animation-delay: 100ms; }
 .console[data-from] > [role="tabpanel"] > :nth-child(n + 4) { animation-delay: 150ms; }
-@keyframes tabIn { from { opacity: 0; transform: translateX(var(--tab-dx, 20px)); } to { opacity: 1; transform: none; } }
-@keyframes tabRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes tabDrop { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .console[data-from] > [role="tabpanel"], .console[data-from] > [role="tabpanel"] > * { animation: tabFade 150ms ease-out both; animation-delay: 0ms; } }
 @keyframes tabFade { from { opacity: 0; } }
 .deskTabs button:focus-visible { outline-offset: -4px; border-radius: 6px; }
@@ -1070,9 +1086,10 @@ details > summary.head::-webkit-details-marker { display: none; }
    with it on the left; the next move (navy) at the top of the column on the right, the other moves under it; Back,
    the time bar and the time nudges along the foot. */
 .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 34%, 400px); grid-template-rows: minmax(0, 1fr) auto;
-  gap: 14px 28px; padding: 18px 22px 12px; min-height: 500px; }
-.stageMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  gap: 14px 28px; padding: 18px 22px 12px; height: 500px; }
+.stageMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 .stageChips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 26px; }
+.stageChips > [data-same] { display: none; }
 .stageTitle { color: var(--title); font-size: clamp(36px, 3.6vw, 56px); line-height: 1.04; overflow-wrap: anywhere; }
 .stageTitle[data-long] { font-size: clamp(30px, 2.8vw, 44px); }
 /* A state's name with its flag sits a size up from the step titles, so the speaker reads first. */
@@ -1086,7 +1103,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageMain .step :global(.button) { height: 38px; }
 .stageMain textarea:global(.control) { min-height: 0; height: 76px; }
 .stageMain > .resBox .resText { font-size: clamp(20px, 2vw, 28px); }
-.stageActions { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: start; }
+.stageActions { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: center; }
 /* Sized to sit beside a name and a clock this large: the next move is the biggest thing in the column, the others a step down. */
 .stageActions :global(.button) { position: relative; width: 100%; min-height: 56px; height: auto; padding: 10px 50px; font-size: 16.5px; font-weight: 500; white-space: normal; text-align: center; line-height: 1.2; border-radius: var(--r-ctl); }
 .stagePrimary :global(.button) { font-weight: 600; } /* the same size as the others: only its colour marks it as the next move */
@@ -1118,7 +1135,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .stageFoot > .nudges :global(.button) { height: 36px; padding: 0 12px; }
 .stage[data-up] .track i { background: var(--danger); }
 @media (max-width: 860px) {
-  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; min-height: 0; padding: 18px 16px 12px; }
+  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; height: auto; min-height: 0; padding: 18px 16px 12px; }
   .stageFoot { flex-wrap: wrap; }
   .stageFoot > .track { flex: 1 1 120px; }
 }
@@ -1134,10 +1151,10 @@ details > summary.head::-webkit-details-marker { display: none; }
 .pickState { position: relative; display: flex; flex-direction: column; }
 .pickState > :global(.tip) { display: flex; flex-direction: column; }
 .pickPop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px;
-  border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.16); }
+  border: 1px solid var(--line); border-radius: calc(var(--r-ctl) + 9px); background: var(--panel); box-shadow: 0 12px 32px rgba(var(--shadow-rgb), 0.16); }
 .pickPop :global(.control) { height: 40px; }
 .pickPop ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; }
-.pickPop li button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent;
+.pickPop li button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 6px 8px; border: 0; border-radius: var(--r-ctl); background: transparent;
   color: var(--ink); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
 .pickPop li[aria-selected="true"] button { background: var(--surface); }
 /* A script in pieces (a vote by placards, a roll call): each line to read out ruled at the left, what the chair does between them plain and quieter. */
@@ -1224,9 +1241,9 @@ details > summary.head::-webkit-details-marker { display: none; }
 .poiTrail li > span:last-child { min-width: 0; line-height: 1.3; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .poiTrail li .num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 650; }
 /* Spoken Least: the same rows as the list on the stage, one to a line, each with its add buttons at the end. */
-.quiet { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.quiet { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; max-width: 560px; }
 .quiet ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.quiet li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); }
+.quiet li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 5px 5px 5px 14px; border: 1px solid var(--line); border-radius: calc(var(--r-ctl) + 6px); background: var(--surface); }
 .quietName { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 15.5px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; line-height: 1.3; }
 .quietName :global(.flag) { margin-right: 0; flex: none; }
 .quietN { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }

@@ -183,14 +183,27 @@ export function Stage({ c, act, view, label, labelledBy, chips, title, titleText
       give(b, String(++n));
     });
   });
+  // A tag that only repeats the title ("Closing Speeches" over "Closing speeches", "Vote" over "Roll Call Vote") is hidden.
+  const chipBox = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const box = chipBox.current, h = head.current;
+    if (!box || !h) return;
+    const norm = (t: string) => ` ${t.toLowerCase().replace(/[’'.:,]/g, "").replace(/\s+/g, " ").trim()} `;
+    const said = norm(h.textContent ?? "");
+    for (const el of Array.from(box.children) as HTMLElement[]) {
+      const t = norm(el.textContent ?? "").trimEnd();
+      if (t.trim() && said.includes(t)) el.dataset.same = ""; else delete el.dataset.same;
+    }
+  });
   const long = (typeof title === "string" ? title : titleText ?? "").length > 24;
   const Tag = as;
   return (
     <Tag ref={box as React.RefObject<HTMLFormElement & HTMLElement>} id="ch-stage" className={`panel ${s.stage}`} data-stage={view} data-up={up || undefined}
       aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy} onSubmit={onSubmit}>
       <div className={s.stageMain} data-swap>
-        <div className={s.stageChips}>{chips}</div>
-        <h2 id={labelledBy} className={`serif ${s.stageTitle}`} data-long={long || undefined}>{title}</h2>
+        <div ref={chipBox} className={s.stageChips}>{chips}</div>
+        <h2 ref={head} id={labelledBy} className={`serif ${s.stageTitle}`} data-long={long || undefined}>{title}</h2>
         {sub ? <p className={s.stageSub}>{sub}</p> : null}
         {body}
       </div>

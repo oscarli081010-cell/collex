@@ -47,7 +47,7 @@ import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "
 import { Floor } from "./committees/floor";
 import { RollCall } from "./committees/voting";
 import { Side, Sections } from "./committees/side";
-import { Resolutions, RollPanel, Shortcuts, OfflineNote, Sounds, Times, Background, Share } from "./committees/settings";
+import { Resolutions, RollPanel, Shortcuts, OfflineNote, Sounds, Times, Background, Share, Look } from "./committees/settings";
 import { Analytics } from "./committees/analytics";
 
 export { useNow, Seg } from "./committees/shared";
@@ -390,6 +390,7 @@ export default function Chambers() {
           </div>
           <div className={s.tabCol}>
             <Sounds c={c} act={act} />
+            <Look c={c} act={act} />
             <Background c={c} act={act} say={say} userId={session?.user.id} />
           </div>
           <div className={s.tabWide}><OfflineNote st={offline} /></div>

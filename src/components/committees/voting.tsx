@@ -81,7 +81,10 @@ export function PollBallots({ c, act }: { c: Chamber; act: Act }) {
   if (!p?.ballots) return null;
   return (
     <section className={`panel ${s.list}`} aria-labelledby="pl-ballots">
-      <div className={s.head}><h2 id="pl-ballots" className={s.h2}>Ballots</h2></div>
+      <div className={s.head}>
+        <h2 id="pl-ballots" className={s.h2}>Ballots</h2>
+        <Everyone pick={(b) => act((x) => everyone(x, (y, id) => ch.pollCast(y, id, b)))} />
+      </div>
       <ul className={s.ballots}>
         {c.delegates.filter((d) => ch.isHere(c, d.id)).map((d) => (
           <li key={d.id} className={s.ballot}>
@@ -116,6 +119,8 @@ export function RollCall({ c, act }: { c: Chamber; act: Act }) {
     <section className={`panel ${s.side}`}>
       <div className={s.head}>
         <h2 className={s.h2}>Roll Call Vote</h2>
+        <Everyone off={closed && "The vote is recorded"}
+          pick={(b) => act((x) => everyone(x, (y, id) => (c.style ? ch.answer(y, id, b) : ch.cast(y, id, b))))} />
       </div>
       {closed && c.outcome && (
         <p className={s.banner} data-pass={c.outcome.passed}>
@@ -143,6 +148,19 @@ export function RollCall({ c, act }: { c: Chamber; act: Act }) {
     </section>
   );
 }
+
+/* Every state present at once: For, Against or Abstain. A state that can't abstain (Present and Voting, or one that
+   passed) keeps its vote when everyone abstains; the chair sets it by hand. */
+function Everyone({ pick, off }: { pick: (b: Ballot) => void; off?: string | false }) {
+  return (
+    <div className={s.everyone} role="group" aria-label="Every state at once">
+      {([["for", "Everyone For"], ["against", "Everyone Against"], ["abstain", "Everyone Abstains"]] as const).map(([b, l]) => (
+        <Why key={b} why={off}><button type="button" className="button secondary" disabled={!!off} onClick={() => pick(b)}>{l}</button></Why>
+      ))}
+    </div>
+  );
+}
+const everyone = (x: Chamber, set: (y: Chamber, id: string) => Chamber) => x.delegates.filter((d) => ch.isHere(x, d.id)).reduce((y, d) => set(y, d.id), x);
 
 /* Standard and Custom: each state answers For, Against, Abstain or Pass, and For or Against can be "with rights" (they
    explain their vote after the result). A state that passes is asked again at the end, and must then vote For or Against. */

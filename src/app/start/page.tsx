@@ -74,7 +74,7 @@ export default function Start() {
             <ol>
               <li>Read your committee&rsquo;s background guide. It is on the conference&rsquo;s page once it is released.</li>
               <li>Research your country with <Link href="/guides/position-paper">Research your country and write a position paper</Link>.</li>
-              <li>Write a 60-second opening speech with <Link href="/guides/public-speaking">Public speaking and your first speech</Link>, then time it on the <Link href="/practice">Practise page</Link>.</li>
+              <li>Write a 60-second opening speech with <Link href="/guides/public-speaking">Public speaking and your first speech</Link>, then time it on the <Link href="/practice">Practice page</Link>.</li>
               <li>Read <Link href="/guides/your-first-conference">Your first MUN conference</Link> and keep the <Link href="/guides/mun-glossary">MUN glossary</Link> open.</li>
               <li>Pack using <Link href="/guides/what-to-wear-bring-cost">What to wear, what to bring and what it costs</Link>.</li>
             </ol>

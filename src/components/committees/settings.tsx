@@ -13,7 +13,7 @@ import { CodeBoxes } from "../CodeInput";
 import CoverFrame from "../CoverFrame";
 import { Why } from "../RoomChair";
 import { type OfflineState } from "../Offline";
-import { COPY, SOUND_KEY, soundOn, chime, type Act, Duration, KEYHINTS } from "./shared";
+import { COPY, SOUND_KEY, soundOn, chime, type Act, Duration, KEYHINTS, Seg } from "./shared";
 
 /* The given resolutions: set when the committee is made, and here they can be added or renamed until they are debated. */
 export function Resolutions({ c, act }: { c: Chamber; act: Act }) {
@@ -115,6 +115,33 @@ export function Sounds({ c, act }: { c: Chamber; act: Act }) {
           <span>Warning tone on the display 10 seconds before the end</span>
         </label>
       </div>
+    </section>
+  );
+}
+
+/* How the display looks in the room, saved with the committee so every display shows the same: light (the usual) or
+   dark, the clock at its usual size or larger, and whether the next speakers run along the bottom. Navy stays navy. */
+export function Look({ c, act }: { c: Chamber; act: Act }) {
+  const sc = c.screen ?? {};
+  return (
+    <section className={`panel ${s.share}`} aria-labelledby="st-look">
+      <h2 id="st-look" className={s.h2}>Display</h2>
+      <div className={s.lookRows}>
+        <div className={s.lookRow}>
+          <span>Theme</span>
+          <Seg label="Display theme" value={sc.dark ? "dark" : "light"} className={s.lookSeg}
+            items={[{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }]} onPick={(v) => act((x) => ch.setScreen(x, "dark", v === "dark"), false)} />
+        </div>
+        <div className={s.lookRow}>
+          <span>Clock</span>
+          <Seg label="Clock size on the display" value={sc.bigClock ? "big" : "usual"} className={s.lookSeg}
+            items={[{ id: "usual", label: "Standard" }, { id: "big", label: "Large" }]} onPick={(v) => act((x) => ch.setScreen(x, "bigClock", v === "big"), false)} />
+        </div>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={!sc.noNext} onChange={(e) => act((x) => ch.setScreen(x, "noNext", !e.target.checked), false)} />
+        <span>Show who speaks next along the bottom</span>
+      </label>
     </section>
   );
 }
@@ -295,6 +322,7 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
   // off), what to do with it, then who has the committee and adding someone by email.
   const noCode = code === undefined ? "Loading the code\u2026" : !code && "Turn on the join code first";
   return (
+    <>
     <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
       <div className={s.accessTop}>
         <h2 id="st-share" className={s.h2}>Chairs&rsquo; Join Code</h2>
@@ -308,7 +336,10 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
         <Why why={noCode}><button type="button" className="button secondary" disabled={!code} onClick={() => code && copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button></Why>
         <Why why={noCode || (!manage && "Only the person who shared the committee can change this") || (busy && "Saving\u2026")}><button type="button" className="button secondary" data-wide disabled={!code || !manage || busy} onClick={() => codeDo("new")}>New Code</button></Why>
       </div>
-      <h3 className={s.subH}>People</h3>
+    </section>
+    {/* Who has the committee, in a card of its own across the width under both join codes. */}
+    <section className={`panel ${s.share}`} aria-labelledby="st-people" data-people>
+      <div className={s.head}><h2 id="st-people" className={s.h2}>People</h2>{team && <span className={s.wCount}>{team.length}</span>}</div>
       <ul className={s.people}>
         {(team ?? []).map((m) => {
           const r = m.role ?? (m.is_owner ? "owner" : "chair");
@@ -335,5 +366,6 @@ export function Share({ c, cloudId, manage, signedIn, meId, say, setLocal }: {
         <Why why={!manage ? "Only the person who shared the committee can add people" : busy ? "Saving\u2026" : !email.trim() && "Type their email first"}><button type="submit" className="button secondary" disabled={!manage || busy || !email.trim()}>Add</button></Why>
       </form>
     </section>
+    </>
   );
 }

@@ -129,6 +129,9 @@
   transition: color var(--duration-quick) var(--ease-smooth-out);
 }
 .clock[data-dominant] { font-size: clamp(100px, calc(var(--u) * 18), 2000px); margin-top: calc(var(--u) * -0.6); }
+/* Settings, Display, Clock: Large, for a long room or a dim projector. */
+.stage[data-big-clock] .clock { font-size: clamp(100px, calc(var(--u) * 17), 2000px); }
+.stage[data-big-clock] .clock[data-dominant] { font-size: clamp(120px, calc(var(--u) * 24), 2600px); }
 .clock[data-state="paused"] { color: var(--muted); }
 .clock[data-state="low"] { color: var(--warn); }
 .clock[data-state="up"], .clock[data-state="over"] { color: var(--danger); }

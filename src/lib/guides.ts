@@ -17,7 +17,7 @@ export const GUIDES: Guide[] = [
         "Type the committee’s name and its topic (for Evatt, its resolution), set the speaking time, and add the member states. Paste a list, or use Add a Group to add a whole group such as the G20 in one go. Press Open Committee.",
         "Under Delegates Follow, leave *On the Display* chosen for a device-free conference. Choose On Their Own Devices only if delegates will have phones or laptops in the room.",
         "Press Open Display and drag that tab to the projector. It follows the console by itself.",
-        "Want to practise first? On the Start a Committee tab, choose a procedure and press Try a Practice Committee. It opens a committee with a sample topic and 12 member states, and counts as one of your committees.",
+        "Want to practice first? On the Start a Committee tab, choose a procedure and press Try a Practice Committee. It opens a committee with a sample topic and 12 member states, and counts as one of your committees.",
       ] },
       { id: "share", title: "Share it with your co-chair", text: [
         "Every committee you start is saved to your Collex account, so nothing is lost if a laptop dies. In the Share tab, press Make a Join Code and give the code to your co-chair, or use Add by Email with the email on their Collex account. Your co-chair goes to Committees, chooses Join a Committee and types the code. Both of you can then run the console at once from your own laptops.",
@@ -387,8 +387,8 @@ export const GUIDES: Guide[] = [
         "*Answering one*: thank the delegate, answer in a sentence or two, and stop. If you don’t know, say your country will be happy to discuss it in caucus. That is a real answer, not a failure.",
         "Whether points of information are allowed, and when, depends on the procedure. In Evatt they come after a speech when the speaker yields to them.",
       ] },
-      { id: "practise", title: "Practise", text: [
-        "Time yourself out loud at least twice. Collex has a speech timer with practice topics on the Practise page, and it needs no account.",
+      { id: "practise", title: "Practice", text: [
+        "Time yourself out loud at least twice. Collex has a speech timer with practice topics on the Practice page, and it needs no account.",
       ] },
     ],
   },
