@@ -721,11 +721,11 @@ function Quietest({ c, act }: { c: Chamber; act: Act }) {
             <span className={s.quietN}>{r.speeches === 1 ? "1 speech" : `${r.speeches} speeches`}</span>
             {sided ? (
               <span className={s.quietAdd}>
-                <button type="button" className="button secondary sm" data-side="for" disabled={!ch.canAdd(c, r.id, "for")} onClick={() => add(r.id, "for")} aria-label={`Add ${r.name} in favour`}>In Favour</button>
-                <button type="button" className="button secondary sm" data-side="against" disabled={!ch.canAdd(c, r.id, "against")} onClick={() => add(r.id, "against")} aria-label={`Add ${r.name} against`}>Against</button>
+                <button type="button" className="button sm" data-side="for" disabled={!ch.canAdd(c, r.id, "for")} onClick={() => add(r.id, "for")} aria-label={`Add ${r.name} in favour`}>In Favour</button>
+                <button type="button" className="button sm" data-side="against" disabled={!ch.canAdd(c, r.id, "against")} onClick={() => add(r.id, "against")} aria-label={`Add ${r.name} against`}>Against</button>
               </span>
             ) : (
-              <span className={s.quietAdd}><button type="button" className="button secondary sm" onClick={() => add(r.id, "for")} aria-label={`Add ${r.name} to the list`}>Add</button></span>
+              <span className={s.quietAdd}><button type="button" className="button sm" onClick={() => add(r.id, "for")} aria-label={`Add ${r.name} to the list`}>Add</button></span>
             )}
           </li>
         ))}

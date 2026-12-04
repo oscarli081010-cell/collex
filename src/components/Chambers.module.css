@@ -1379,7 +1379,8 @@ details > summary.head::-webkit-details-marker { display: none; }
 .poiTrail li { display: flex; align-items: center; gap: 10px; min-width: 0; height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); font-size: 15.5px; font-weight: 500; }
 .poiTrail li > span:last-child { min-width: 0; line-height: 1.3; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .poiTrail li .num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 650; }
-/* Spoken Least: the same rows as the list on the stage, one to a line, each with its add buttons at the end. */
+/* Spoken Least: the same rows as the list on the stage, one to a line, each with its add buttons at the end, solid navy
+   so they stand out from the pale rows. */
 .quiet { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; max-width: 560px; }
 .quiet ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .quiet li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 5px 5px 5px 14px; border: 1px solid var(--line); border-radius: calc(var(--r-ctl) + 6px); background: var(--surface); }
@@ -1388,8 +1389,6 @@ details > summary.head::-webkit-details-marker { display: none; }
 .quietN { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .quietAdd { flex: none; display: flex; gap: 6px; }
 .quietAdd :global(.button) { min-width: 96px; }
-.quietAdd :global(.button[data-side="for"]:not(:disabled):hover) { border-color: var(--ok, #2f7a4b); color: var(--ok, #2f7a4b); }
-.quietAdd :global(.button[data-side="against"]:not(:disabled):hover) { border-color: var(--danger); color: var(--danger); }
 @media (max-width: 560px) { .quietN { display: none; } .quietAdd :global(.button) { min-width: 0; } }
 .poiTrail li[data-next] { border: 1.5px dashed var(--line-strong); background: transparent; color: var(--muted); font-weight: 450; }
 .poiTrail li[data-next] .num { background: var(--wash); color: var(--muted); }
