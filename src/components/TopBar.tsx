@@ -40,9 +40,10 @@ export default function TopBar() {
   const initials = who.split(/[\s@]/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  // The menu whose sheet is down, if any. The sheet is the bar itself carried further down the page, with that menu's
-  // pages laid out across it; moving to another menu swaps what is on it without lifting it.
+  // The menu whose box is down, if any. The box hangs from the bar under that menu's name, with its pages listed down it;
+  // moving to another menu slides it across and swaps what is on it without lifting it.
   const [menu, setMenu] = useState("");
+  const [menuX, setMenuX] = useState<number | null>(null);
   const headerRef = useRef<HTMLElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -62,6 +63,17 @@ export default function TopBar() {
   };
 
   useEffect(() => clear, []);
+  // Where the box hangs: the middle of the open menu's name, measured from the bar's left edge.
+  useEffect(() => {
+    if (!menu) return;
+    const place = () => {
+      const t = trigger(menu)?.getBoundingClientRect(); const h = headerRef.current?.getBoundingClientRect();
+      if (t && h) setMenuX(t.left + t.width / 2 - h.left);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [menu]);
   useEffect(() => { setOpen(false); setClosing(false); setMenu(""); }, [pathname]);
   useEffect(() => {
     if (!open) return;
@@ -169,10 +181,10 @@ export default function TopBar() {
           {open && !closing ? "Close" : "Menu"}
         </button>
       </div>
-      {/* The sheet: every menu's pages, one set showing at a time, on the bar's own navy. */}
-      <div ref={sheetRef} className="navSheet" data-open={menu ? "" : undefined} aria-hidden={!menu || undefined}>
+      {/* The box: every menu's pages, one set showing at a time, on the bar's own navy. */}
+      <div ref={sheetRef} className="navSheet" data-open={menu ? "" : undefined} aria-hidden={!menu || undefined} style={menuX === null ? undefined : ({ "--menu-x": `${menuX}px` } as React.CSSProperties)}>
         <div className="navSheetPanel">
-        <div className="container navSheetInner">
+        <div className="navSheetInner">
           {NAV_GROUPS.map((g) => (
             <div key={g.label} id={groupId(g)} className="navSheetGroup" data-group={g.label} data-on={menu === g.label || undefined} role="group" aria-label={g.label} inert={menu !== g.label} onKeyDown={onSheetKey(g.label)}>
               {g.items.map((n, i) => (
@@ -185,7 +197,6 @@ export default function TopBar() {
         </div>
         </div>
       </div>
-      <div className="navScrim" aria-hidden="true" />
       <nav
         id="mobile-nav"
         className={`mobileNav t-dropdown${open && !closing ? " is-open" : closing ? " is-closing" : ""}`}
