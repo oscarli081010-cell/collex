@@ -38,12 +38,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? { url: c.cover, alt: `${c.name} cover photo` }
     : { url: `/conferences/${c.slug}/share.png`, width: 1200, height: 630, alt: `${c.name} on Collex` };
   return {
-    title: `${c.name} · Collex`,
+    title: searchTitle(c),
     description: describe(c),
     alternates: { canonical: `/conferences/${c.slug}` },
     openGraph: { title: c.name, description: shareLine(c), siteName: "Collex", locale: "en_AU", type: "website", url: `/conferences/${c.slug}`, images: [image] },
     twitter: { card: "summary_large_image", title: c.name, description: shareLine(c), images: [image] },
   };
+}
+
+// The title in search results: the name, then what and where it is (the searches people make), unless the name says so.
+function searchTitle(c: Conference) {
+  const where = /sydney/i.test(c.name) ? "Model UN conference" : "Model UN conference in Sydney";
+  return `${c.name} · ${where} · Collex`;
+}
+
+// The fee as a schema.org offer: a dollar figure, or free. Any other wording gives no offer.
+function offer(c: Conference) {
+  if (c.fee === NA) return null;
+  const m = c.fee.match(/\$\s*(\d+(?:\.\d+)?)/);
+  const price = m ? m[1] : /\bfree\b/i.test(c.fee) ? "0" : null;
+  if (price === null) return null;
+  return { "@type": "Offer", price, priceCurrency: "AUD", url: `https://collex.au/conferences/${c.slug}`, availability: "https://schema.org/InStock" };
 }
 
 // The line under a shared link's title: when and where.
@@ -93,6 +108,7 @@ function eventSchema(c: Conference) {
     ...(c.host !== NA && { organizer: { "@type": "Organization", name: c.host } }),
     description: describe(c),
     url: `https://collex.au/conferences/${c.slug}`,
+    ...(offer(c) && { offers: offer(c) }),
   };
 }
 

@@ -753,6 +753,12 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .people :global(.iconbtn) svg { width: 14px; height: 14px; }
 .peopleGap { flex: none; width: 32px; }
 .roleSel { flex: none; width: 150px; }
+/* On a phone a row with a role dropdown wraps: the name on one line, the dropdown and the remove under it, in from the letter. */
+@media (max-width: 560px) {
+  .people li:has(.roleSel) { flex-wrap: wrap; row-gap: 8px; }
+  .people li:has(.roleSel) .person { flex-basis: calc(100% - 48px); }
+  .people li .roleSel { flex: 1; width: auto; margin-left: 48px; }
+}
 @media (pointer: coarse) { .people :global(.iconbtn) { width: 44px; height: 44px; } .peopleGap { width: 44px; } }
 .codeActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .codeActions :global(.button) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-width: 0; padding-inline: 12px; white-space: nowrap; }

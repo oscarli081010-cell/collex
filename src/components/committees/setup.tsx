@@ -52,7 +52,7 @@ function Join({ signedIn, initial }: { signedIn: boolean; initial: string }) {
               <span id="cs-join-l">Join Code</span>
               <CodeInput letters stretch initial={initial} label="Join code" errors={wrong} disabled={busy}
                 onChange={(v) => { setCode(v); if (v) setErr(""); }} onComplete={(v) => void join(v)} />
-              <small className={s.codeNote}><span className={s.req} aria-hidden="true">*</span> Chairs and delegates each have their own code.</small>
+              <small className={s.codeNote}><span className={s.req} aria-hidden="true">*</span> Chairs and delegates each have their own code. The chairs' code makes you a Notepasser; a Head Chair can change your role.</small>
             </div>
             <Why why={busy ? "Joining…" : code.length !== 6 && "Type the 6-character code"}><button type="submit" className="button lg block" disabled={busy || code.length !== 6}>{busy ? "Joining…" : "Join Committee"}</button></Why>
           </form>

@@ -306,7 +306,8 @@ export default function Chambers() {
   const remove = () => {
     if (!cloudId) { setLocal(null); return; }
     if (!supabase) return;
-    return owner ? finish(() => supabase!.rpc("delete_chamber", { cid: cloudId })) : leave();
+    // A Head Chair deletes the committee (the database allows any of them to); everyone else leaves it.
+    return rank === "head" ? finish(() => supabase!.rpc("delete_chamber", { cid: cloudId })) : leave();
   };
 
   // A Notepasser has the committee's name, the display, and a way out: nothing on the console is theirs to press.
@@ -353,8 +354,8 @@ export default function Chambers() {
           <span className="tip" data-tip="Committees"><Link className="button secondary iconbtn" href="/chambers?tab=yours" aria-label="Committees">{LEFT}</Link></span>
           <span className="tip" data-tip="Open Display"><a className="button secondary iconbtn" href={display} target="_blank" rel="noopener" aria-label="Open Display">{MONITOR}</a></span>
           <span className="tip" data-tip={barShown ? "Hide Collex Bar" : "Show Collex Bar"}><button type="button" className="button secondary iconbtn" onClick={flipBar} aria-pressed={!!barShown} aria-label="Collex Bar">{BAR}</button></span>
-          <ConfirmIconButton label={cloudId && !owner ? "Leave this committee" : cloudId ? "Delete this committee" : "Close this committee"}
-            confirm="Click again to confirm" icon={cloudId && !owner ? ICONS.leave : ICONS.trash} onConfirm={() => void remove()} />
+          <ConfirmIconButton label={cloudId && rank !== "head" ? "Leave this committee" : cloudId ? "Delete this committee" : "Close this committee"}
+            confirm="Click again to confirm" icon={cloudId && rank !== "head" ? ICONS.leave : ICONS.trash} onConfirm={() => void remove()} />
         </div>
       </header>
       {notice && (
