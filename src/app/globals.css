@@ -362,8 +362,8 @@ html[data-console="on"] .siteFooter { display: none; }
   transition: transform 180ms var(--sheet-ease);
 }
 .navSheet[data-open] .navSheetPanel { transform: none; transition-duration: 280ms; }
-.navSheetInner { display: grid; padding-block: 16px; }
-/* Set from the left, in line with the logo and the page below, rather than centred under the centred menu. */
+.navSheetInner { display: grid; padding-block: 16px; padding-left: var(--menu-x, 0px); }
+/* Set from the menu's own left edge (--menu-x, measured by the bar), so the pages sit right under the menu that was opened. */
 .navSheetGroup { grid-area: 1 / 1; display: flex; justify-content: flex-start; align-items: center; gap: clamp(20px, 3vw, 40px); }
 .navSheetGroup:not([data-on]) { visibility: hidden; }
 .navSheetGroup a {

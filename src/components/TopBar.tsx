@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { Logo } from "@/lib/brand";
 import CommandBar from "./CommandBar";
@@ -45,6 +45,19 @@ export default function TopBar() {
   const [menu, setMenu] = useState("");
   const headerRef = useRef<HTMLElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  // The open menu's pages start under the menu itself, not at the page's edge: the sheet is told how far in the menu sits.
+  const navRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const nav = navRef.current, sheet = sheetRef.current;
+      if (!nav || !sheet) return;
+      const inner = sheet.querySelector<HTMLElement>(".navSheetInner");
+      if (inner) inner.style.setProperty("--menu-x", `${Math.max(0, nav.getBoundingClientRect().left - inner.getBoundingClientRect().left)}px`);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [menu]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Opened just by the pointer resting on it: the click that follows keeps it open rather than closing it.
   const byHover = useRef(false);
@@ -123,7 +136,7 @@ export default function TopBar() {
     >
       <div className="container topbarInner">
         <Link href="/" className="wordmark" aria-label="Collex home"><Logo /></Link>
-        <nav className="navlinks" aria-label="Main">
+        <nav ref={navRef} className="navlinks" aria-label="Main">
           {NAV_GROUPS.map((g) => (
             <button
               key={g.label}
