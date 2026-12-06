@@ -363,10 +363,11 @@ html[data-console="on"] .siteFooter { display: none; }
 }
 .navSheet[data-open] .navSheetPanel { transform: none; transition-duration: 280ms; }
 .navSheetInner { display: grid; padding-block: 16px; }
-.navSheetGroup { grid-area: 1 / 1; display: flex; justify-content: center; align-items: center; gap: clamp(20px, 3vw, 40px); }
+/* Set from the left, in line with the logo and the page below, rather than centred under the centred menu. */
+.navSheetGroup { grid-area: 1 / 1; display: flex; justify-content: flex-start; align-items: center; gap: clamp(20px, 3vw, 40px); }
 .navSheetGroup:not([data-on]) { visibility: hidden; }
 .navSheetGroup a {
-  position: relative; padding: 8px 2px;
+  position: relative; padding: 8px 0;
   font-size: 16px; font-weight: 500; line-height: 1.2; color: var(--on-bar-muted);
   transition: color var(--duration-fast) var(--ease-smooth-out);
 }
