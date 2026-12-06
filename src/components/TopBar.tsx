@@ -7,23 +7,24 @@ import { useAuth } from "./AuthProvider";
 import { Logo } from "@/lib/brand";
 import CommandBar from "./CommandBar";
 
-type NavLink = { href: string; label: string };
+type NavLink = { href: string; label: string; note?: string };
 type NavGroup = { label: string; items: NavLink[] };
-// Three menus: the home page and what Collex is, browsing, and the tools for running a conference.
+// Three menus: the home page and what Collex is, browsing, and the tools for running a conference. Each page has one
+// line saying what it is, shown under its name in the menu's panel.
 export const NAV_GROUPS: NavGroup[] = [
   { label: "Home", items: [
-    { href: "/", label: "Home" },
-    { href: "/about", label: "About us" },
+    { href: "/", label: "Home", note: "The season at a glance" },
+    { href: "/about", label: "About us", note: "Who runs Collex, and why" },
   ] },
   { label: "Browse", items: [
-    { href: "/conferences", label: "Conferences" },
-    { href: "/calendar", label: "Calendar" },
-    { href: "/guides", label: "Guides" },
+    { href: "/conferences", label: "Conferences", note: "Every Sydney conference coming up" },
+    { href: "/calendar", label: "Calendar", note: "The season by month" },
+    { href: "/guides", label: "Guides", note: "How to delegate, chair and run one" },
   ] },
   { label: "Organisers", items: [
-    { href: "/list", label: "List a conference" },
-    { href: "/listings", label: "Your conferences" },
-    { href: "/chambers", label: "Committees" },
+    { href: "/list", label: "List a conference", note: "Put yours on the calendar" },
+    { href: "/listings", label: "Your conferences", note: "Applications, registrations and emails" },
+    { href: "/chambers", label: "Committees", note: "Run a committee live" },
   ] },
 ];
 
@@ -45,19 +46,18 @@ export default function TopBar() {
   const [menu, setMenu] = useState("");
   const headerRef = useRef<HTMLElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  // The open menu's pages start under the menu itself, not at the page's edge: the sheet is told how far in the menu sits.
-  const navRef = useRef<HTMLElement>(null);
+  // The panel hangs under the middle of the open menu's name: the bar measures where that is and tells the panel.
   useLayoutEffect(() => {
     const place = () => {
-      const nav = navRef.current, sheet = sheetRef.current;
-      if (!nav || !sheet) return;
-      const inner = sheet.querySelector<HTMLElement>(".navSheetInner");
-      if (inner) inner.style.setProperty("--menu-x", `${Math.max(0, nav.getBoundingClientRect().left - inner.getBoundingClientRect().left)}px`);
+      const t = menu ? trigger(menu) : null, sheet = sheetRef.current, head = headerRef.current;
+      if (!t || !sheet || !head) return;
+      const r = t.getBoundingClientRect(), h = head.getBoundingClientRect();
+      sheet.style.setProperty("--menu-x", `${r.left + r.width / 2 - h.left}px`);
     };
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [menu]);
+  }); // eslint-disable-line react-hooks/exhaustive-deps -- `trigger` reads the DOM, so this runs after every render
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Opened just by the pointer resting on it: the click that follows keeps it open rather than closing it.
   const byHover = useRef(false);
@@ -136,7 +136,7 @@ export default function TopBar() {
     >
       <div className="container topbarInner">
         <Link href="/" className="wordmark" aria-label="Collex home"><Logo /></Link>
-        <nav ref={navRef} className="navlinks" aria-label="Main">
+        <nav className="navlinks" aria-label="Main">
           {NAV_GROUPS.map((g) => (
             <button
               key={g.label}
@@ -183,22 +183,21 @@ export default function TopBar() {
         </button>
       </div>
       {/* The sheet: every menu's pages, one set showing at a time, on the bar's own navy. */}
+      {/* The panel: the open menu's pages, one under another with a line each, hanging from the menu's name. */}
       <div ref={sheetRef} className="navSheet" data-open={menu ? "" : undefined} aria-hidden={!menu || undefined}>
         <div className="navSheetPanel">
-        <div className="container navSheetInner">
           {NAV_GROUPS.map((g) => (
             <div key={g.label} id={groupId(g)} className="navSheetGroup" data-group={g.label} data-on={menu === g.label || undefined} role="group" aria-label={g.label} inert={menu !== g.label} onKeyDown={onSheetKey(g.label)}>
               {g.items.map((n, i) => (
                 <Link key={n.href} href={n.href} aria-current={here(n) ? "page" : undefined} onClick={() => setMenu("")} style={{ "--i": i } as React.CSSProperties}>
-                  {n.label}
+                  <span className="navSheetName">{n.label}</span>
+                  {n.note && <span className="navSheetNote">{n.note}</span>}
                 </Link>
               ))}
             </div>
           ))}
         </div>
-        </div>
       </div>
-      <div className="navScrim" aria-hidden="true" />
       <nav
         id="mobile-nav"
         className={`mobileNav t-dropdown${open && !closing ? " is-open" : closing ? " is-closing" : ""}`}

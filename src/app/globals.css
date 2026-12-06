@@ -299,7 +299,7 @@ select.control {
   /* What sits on the bar is white: full for what's chosen, softer for the rest. */
   --on-bar: #ffffff; --on-bar-muted: rgba(255, 255, 255, 0.74); --on-bar-soft: rgba(255, 255, 255, 0.14); --on-bar-line: rgba(255, 255, 255, 0.24);
 }
-.topbarInner > :not(.navlinks) :focus-visible, .topbarInner > :focus-visible, .navTrigger:focus-visible, .navSheet :focus-visible { outline-color: var(--on-bar); }
+.topbarInner > :not(.navlinks) :focus-visible, .topbarInner > :focus-visible, .navTrigger:focus-visible { outline-color: var(--on-bar); }
 /* The bar's height, for anything that fills the window below it. */
 :root { --topbar-h: 72px; }
 @media (max-width: 820px) { :root { --topbar-h: 64px; } }
@@ -343,53 +343,52 @@ html[data-console="on"] .siteFooter { display: none; }
 .navlinks:hover .navTrigger[data-here]:not(:hover):not([aria-expanded="true"]),
 .topbar[data-sheet] .navTrigger[data-here]:not([aria-expanded="true"]) { color: var(--on-bar-muted); }
 .navTrigger[data-here] { font-weight: 500; }
-/* The sheet: the bar carried on down the page, with the open menu's pages set across it in the bar's own type, a size up. It slides
-   down from under the bar's foot and back up (a transform, so the browser only moves it rather than redrawing it), on the
-   curve iOS uses for its sheets: quick off the mark and settling softly. Down is a touch longer than up, so leaving is
-   never in the way. The frame around it clips it at the bar's foot and leaves room below for its shadow. */
+/* The menu's panel: a small card hanging from the middle of the open menu's name, with that menu's pages one under
+   another and a line under each saying what it is. It grows out from its top on the curve iOS uses for its sheets, and
+   moving along the menus slides it across to the next name rather than closing and reopening it. The scrim under it is
+   gone: a card this size needs no dimming. */
 .navSheet {
   --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  position: absolute; left: 0; right: 0; top: 100%; z-index: 1;
-  overflow: hidden; padding-bottom: 40px; pointer-events: none;
-  visibility: hidden; transition: visibility 0s linear 180ms;
+  position: absolute; left: var(--menu-x, 50%); top: calc(100% - 6px); z-index: 1;
+  transform: translateX(-50%); padding-top: 10px; pointer-events: none;
+  visibility: hidden; transition: visibility 0s linear 160ms, left 220ms var(--sheet-ease);
 }
-.navSheet[data-open] { visibility: visible; transition: visibility 0s; }
+.navSheet[data-open] { visibility: visible; transition: visibility 0s, left 220ms var(--sheet-ease); }
 .navSheetPanel {
-  pointer-events: auto;
-  background: var(--bar); color: var(--on-bar); border-top: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 18px 32px -18px rgba(var(--shadow-rgb), 0.45);
-  transform: translateY(calc(-100% - 1px));
-  transition: transform 180ms var(--sheet-ease);
+  position: relative; pointer-events: auto; display: grid; width: 300px; max-width: calc(100vw - 32px);
+  padding: 8px; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: calc(var(--r-ctl) + 8px);
+  box-shadow: 0 18px 40px -12px rgba(var(--shadow-rgb), 0.28), 0 2px 6px rgba(var(--shadow-rgb), 0.06);
+  transform: translateY(-6px) scale(0.97); transform-origin: top center; opacity: 0;
+  transition: transform 160ms var(--sheet-ease), opacity 120ms var(--ease-smooth-out);
 }
-.navSheet[data-open] .navSheetPanel { transform: none; transition-duration: 280ms; }
-.navSheetInner { display: grid; padding-block: 16px; padding-left: var(--menu-x, 0px); }
-/* Set from the menu's own left edge (--menu-x, measured by the bar), so the pages sit right under the menu that was opened. */
-.navSheetGroup { grid-area: 1 / 1; display: flex; justify-content: flex-start; align-items: center; gap: clamp(20px, 3vw, 40px); }
+/* The small point at the top, under the menu's name. */
+.navSheetPanel::before {
+  content: ""; position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg);
+  background: var(--panel); border-left: 1px solid var(--line); border-top: 1px solid var(--line); border-top-left-radius: 2px;
+}
+.navSheet[data-open] .navSheetPanel { transform: none; opacity: 1; transition-duration: 240ms, 160ms; }
+.navSheetGroup { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 2px; }
 .navSheetGroup:not([data-on]) { visibility: hidden; }
 .navSheetGroup a {
-  position: relative; padding: 8px 0;
-  font-size: 16px; font-weight: 500; line-height: 1.2; color: var(--on-bar-muted);
-  transition: color var(--duration-fast) var(--ease-smooth-out);
+  display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: var(--r-ctl);
+  color: var(--ink); text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-smooth-out);
 }
-.navSheetGroup a::after {
-  content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 1.5px; border-radius: 1px;
-  background: currentColor; transform: scaleX(0); transform-origin: center;
-  transition: transform var(--duration-fast) var(--ease-smooth-out);
-}
-.navSheetGroup a:hover, .navSheetGroup a:focus-visible, .navSheetGroup a[aria-current="page"] { color: var(--on-bar); }
-.navSheetGroup a:hover::after, .navSheetGroup a:focus-visible::after, .navSheetGroup a[aria-current="page"]::after { transform: scaleX(1); }
-.navSheetGroup a:focus-visible { outline: none; }
+.navSheetName { font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+.navSheetNote { font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.navSheetGroup a:hover, .navSheetGroup a:focus-visible { background: var(--surface); }
+.navSheetGroup a[aria-current="page"] { background: var(--accent-soft); }
+.navSheetGroup a[aria-current="page"] .navSheetName { color: var(--accent); }
+.navSheetGroup a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.navSheet :focus-visible { outline-color: var(--accent); }
 /* The pages come in one after another, rising a touch, each time a menu's set is shown. */
-.navSheetGroup[data-on] a { animation: navSheetIn 240ms var(--sheet-ease) both; animation-delay: calc(40ms + var(--i, 0) * 30ms); }
-@keyframes navSheetIn { from { opacity: 0; transform: translateY(-6px); } }
-.navScrim {
-  position: fixed; inset: var(--topbar-h) 0 0; z-index: 0; pointer-events: none;
-  background: rgba(var(--shadow-rgb), 0.16); opacity: 0;
-  transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.topbar[data-sheet] .navScrim { opacity: 1; transition-duration: 280ms; }
+.navSheetGroup[data-on] a { animation: navSheetIn 220ms var(--sheet-ease) both; animation-delay: calc(30ms + var(--i, 0) * 30ms); }
+@keyframes navSheetIn { from { opacity: 0; transform: translateY(-4px); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .navSheet, .navSheet[data-open], .navSheetPanel, .navSheet[data-open] .navSheetPanel { transition: visibility 0s; }
+  .navSheet, .navSheet[data-open] { transition: visibility 0s; }
+  .navSheetPanel, .navSheet[data-open] .navSheetPanel { transition: none; }
   .navSheetGroup[data-on] a { animation: none; }
 }
 .mobileNav {
@@ -455,7 +454,7 @@ html[data-auth="in"] .topbarRight[data-ready="false"] .topbarAccount::after { co
 /* The five links and the account buttons need about 920px; below that they fold into the menu. */
 @media (max-width: 940px) {
   .topbarInner { display: flex; gap: 12px; }
-  .navlinks, .navSheet, .navScrim { display: none; }
+  .navlinks, .navSheet { display: none; }
   .topbarRight { display: none; }
   .topbarEnd { margin-left: auto; }
   .mobileNav { display: flex; top: 72px; }
