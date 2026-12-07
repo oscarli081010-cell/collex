@@ -62,7 +62,8 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([SITE, ORGANIZATION]) }} />
       <ScrollFx />
 
-      {/* The first screen: the admin's notice if there is one, the line, the search, and the two devices underneath. */}
+      {/* The first screen, on the deep navy stage: the admin's notice if there is one, the line, the search and the links. */}
+      <div className={s.heroBand}>
       <section className={`container ${s.hero}`}>
         {notice && <div className={s.noticeRow}><SiteNotice notice={notice} /></div>}
         <HeroTitle />
@@ -80,6 +81,7 @@ export default async function Home() {
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </a>
       </section>
+      </div>
 
       <div id="devices" className={`container ${s.stage}`}>
         <div className={s.stageInner}>

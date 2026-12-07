@@ -115,6 +115,23 @@
 .screenInner { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 0.45cqw; background: var(--bg); }
 
 /* ---------- Hero ---------- */
+/* The first screen sits on the deep navy stage the footer and the dark bands use, full width under the top bar, with a
+   lighter glow behind the globe, so the headline has weight under it. The search stays white on it. */
+.heroBand {
+  color: var(--stage-ink);
+  background: radial-gradient(60% 70% at 50% 45%, var(--stage-2), transparent 75%), var(--stage);
+}
+.heroBand .title { --accent: var(--stage-accent); --bg: var(--stage); color: var(--stage-ink); }
+.heroBand .heroLinks { color: var(--stage-muted); }
+.heroBand .heroLinks :global(.link) { color: var(--stage-ink); }
+.heroBand .scrollCue { color: var(--stage-muted); }
+.heroBand .scrollCue:hover { color: var(--stage-ink); }
+.heroBand .searchInput { border-color: transparent; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55); }
+.heroBand .searchGo { background: var(--accent); }
+.heroBand .hero::after { background: var(--stage-accent); opacity: 0.22; }
+/* Clear room between the band's foot and the laptop. */
+.heroBand + .stage { margin-top: clamp(48px, 6vw, 96px); }
+.heroBand .hero::before { background: radial-gradient(closest-side, color-mix(in srgb, #5b7fd1 22%, transparent), transparent); }
 /* The first screen is the hero alone, its block centred in the window, with the scroll cue at the bottom. */
 /* The first screen. Equal rows above and below hold the title, search and links in the middle of the window under the
    top bar; the notice, if there is one, sits in the top row a third of the way down from the bar. */
