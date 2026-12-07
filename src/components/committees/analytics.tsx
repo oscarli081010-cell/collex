@@ -133,7 +133,7 @@ function WarningsLog({ c, act }: { c: Chamber; act: Act }) {
     <div id="cha-panel-warnings" role="tabpanel" aria-labelledby="cha-tab-warnings" className={s.panelBody}>
       <form className={s.warnForm} onSubmit={(e) => { e.preventDefault(); if (pick) { act((x) => ch.warn(x, pick, why)); setWho(""); setWhy(""); } }}>
         <label htmlFor="an-warn-who" className="sr-only">State to warn</label>
-        <Select id="an-warn-who" className="control" value={pick} onChange={(e) => setWho(e.target.value)}>
+        <Select flags id="an-warn-who" className="control" value={pick} onChange={(e) => setWho(e.target.value)}>
           <option value="">Choose a state…</option>
           {c.delegates.map((d) => <option key={d.id} value={d.id}>{d.name}{count.get(d.id) ? ` · ${count.get(d.id)} so far` : ""}</option>)}
         </Select>

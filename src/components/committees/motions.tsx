@@ -51,7 +51,7 @@ export function Motions({ c, act }: { c: Chamber; act: Act }) {
           </div>
           <div className="field">
             <label htmlFor="mo-by" className="sr-only">From Which State</label>
-            <Select id="mo-by" className="control" value={by} onChange={(e) => setBy(e.target.value)}>
+            <Select flags id="mo-by" className="control" value={by} onChange={(e) => setBy(e.target.value)}>
               <option value="">From which state?</option>
               {c.delegates.filter((d) => !ch.observing(c, d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Select>
@@ -72,7 +72,7 @@ export function Motions({ c, act }: { c: Chamber; act: Act }) {
         {kind === "amend" && (
           <div className="field">
             <label htmlFor="mo-ref" className="sr-only">Amendment</label>
-            <Select id="mo-ref" className="control" value={ref} onChange={(e) => setRef(e.target.value)}>
+            <Select flags id="mo-ref" className="control" value={ref} onChange={(e) => setRef(e.target.value)}>
               <option value="">{amendments.length ? "Which amendment?" : "No amendment is waiting"}</option>
               {amendments.map((a) => <option key={a.id} value={a.id}>{ch.nameOf(c, a.by)}{a.clause && ` · ${a.clause}`}</option>)}
             </Select>

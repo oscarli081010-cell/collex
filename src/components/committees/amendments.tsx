@@ -33,7 +33,7 @@ export function AddToList({ c, act, id, compact }: { c: Chamber; act: Act; id: s
   return (
     <form className={s.addRow} data-compact={compact || undefined} onSubmit={(e) => { e.preventDefault(); if (pick) { act((x) => ch.addToList(x, pick, stance === "against" ? "against" : plain ? "for" : side, plain && stance !== "none")); setWho(""); } }}>
       <label htmlFor={id} className="sr-only">Add a State to the List</label>
-      <Select id={id} className={`control ${s.addWho}`} value={pick} onChange={(e) => setWho(e.target.value)}>
+      <Select flags id={id} className={`control ${s.addWho}`} value={pick} onChange={(e) => setWho(e.target.value)}>
         <option value="">{options.length ? "Add a state…" : "No one else can join this side"}</option>
         {options.map((d) => <option key={d.id} value={d.id}>{d.name}{spokeN[d.id] ? ` · spoken ${spokeN[d.id]} ${spokeN[d.id] === 1 ? "time" : "times"}` : ""}</option>)}
       </Select>
@@ -166,7 +166,7 @@ export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; id
         <div className={s.two}>
           <div className="field">
             <label htmlFor={`${idp}-by`} className="sr-only">Amendment from</label>
-            <Select id={`${idp}-by`} className="control" value={by} onChange={(e) => { setBy(e.target.value); setBackers((b) => b.filter((x) => x !== e.target.value)); if (second === e.target.value) setSecond(""); }}>
+            <Select flags id={`${idp}-by`} className="control" value={by} onChange={(e) => { setBy(e.target.value); setBackers((b) => b.filter((x) => x !== e.target.value)); if (second === e.target.value) setSecond(""); }}>
               <option value="">From which state?</option>
               {free.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Select>
@@ -179,7 +179,7 @@ export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; id
         {t && (
           <div className="field">
             <label htmlFor={`${idp}-sec`} className="sr-only">Seconder</label>
-            <Select id={`${idp}-sec`} className="control" value={second} onChange={(e) => { setSecond(e.target.value); setBackers((b) => b.filter((x) => x !== e.target.value)); }}>
+            <Select flags id={`${idp}-sec`} className="control" value={second} onChange={(e) => { setSecond(e.target.value); setBackers((b) => b.filter((x) => x !== e.target.value)); }}>
               <option value="">Seconder (optional)</option>
               {free.filter((d) => d.id !== by).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </Select>
@@ -237,7 +237,7 @@ export function SubAmend({ c, act, parent }: { c: Chamber; act: Act; parent: ch.
     <form className={s.anyBox} onSubmit={(e) => { e.preventDefault(); if (why) return; act((x) => ch.moveSubAmendment(x, uid(), by, text)); setOpen(false); setBy(""); }}>
       <div className="field">
         <label htmlFor="fl-sub-by">From</label>
-        <Select id="fl-sub-by" className="control" value={by} onChange={(e) => setBy(e.target.value)}>
+        <Select flags id="fl-sub-by" className="control" value={by} onChange={(e) => setBy(e.target.value)}>
           <option value="">Choose a state</option>
           {free.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>

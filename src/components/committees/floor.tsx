@@ -66,7 +66,7 @@ function ReplyPicker({ c, act, close }: { c: Chamber; act: Act; close: () => voi
       <div className={s.two}>
         <div className="field">
           <label htmlFor="rp-to">Replying To</label>
-          <Select id="rp-to" className="control" value={toId} onChange={(e) => setTo(e.target.value)}>
+          <Select flags id="rp-to" className="control" value={toId} onChange={(e) => setTo(e.target.value)}>
             <option value="">No one in particular</option>
             {c.delegates.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </Select>
@@ -577,7 +577,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
                 <div className={s.anyBox}>
                   <div className={s.pickRow}>
                     <label htmlFor="fl-any" className="sr-only">State</label>
-                    <Select id="fl-any" className="control" value={anyWho} onChange={(e) => setAnyWho(e.target.value)}>
+                    <Select flags id="fl-any" className="control" value={anyWho} onChange={(e) => setAnyWho(e.target.value)}>
                       <option value="">Choose a state</option>
                       {c.delegates.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </Select>

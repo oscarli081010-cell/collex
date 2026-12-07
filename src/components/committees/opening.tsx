@@ -158,7 +158,7 @@ export function Pick({ c, act }: { c: Chamber; act: Act }) {
             return (
               <div key={role} className="field">
                 <label htmlFor={`pk-${role}`}>{line}</label>
-                <Select id={`pk-${role}`} className="control" value={c.roles[role] ?? ""} onChange={(e) => act((x) => ch.pickRole(x, role, e.target.value || null))}>
+                <Select flags id={`pk-${role}`} className="control" value={c.roles[role] ?? ""} onChange={(e) => act((x) => ch.pickRole(x, role, e.target.value || null))}>
                   <option value="">{empty}</option>
                   {pool.filter((d) => !taken.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </Select>
@@ -192,14 +192,14 @@ export function TrinityPick({ c, act }: { c: Chamber; act: Act }) {
             <>
               <div className="field">
                 <label htmlFor="pk-proposer">Proposer</label>
-                <Select id="pk-proposer" className="control" value={c.roles.proposer ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "proposer", e.target.value || null))}>
+                <Select flags id="pk-proposer" className="control" value={c.roles.proposer ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "proposer", e.target.value || null))}>
                   <option value="">Which state?</option>
                   {c.delegates.filter((x) => here.some((h) => h.id === x.id) && x.id !== c.roles.seconder && x.id !== c.roles.opposer).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </Select>
               </div>
               <div className="field">
                 <label htmlFor="pk-second">{ch.roleName(c, "seconder")}</label>
-                <Select id="pk-second" className="control" value={c.roles.seconder ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "seconder", e.target.value || null))}>
+                <Select flags id="pk-second" className="control" value={c.roles.seconder ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "seconder", e.target.value || null))}>
                   <option value="">Which state?</option>
                   {c.delegates.filter((x) => here.some((h) => h.id === x.id) && x.id !== c.roles.proposer && x.id !== c.roles.opposer).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </Select>
@@ -213,7 +213,7 @@ export function TrinityPick({ c, act }: { c: Chamber; act: Act }) {
           )}
           <div className="field">
             <label htmlFor="pk-opposer">Opposer (optional)</label>
-            <Select id="pk-opposer" className="control" value={c.roles.opposer ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "opposer", e.target.value || null))}>
+            <Select flags id="pk-opposer" className="control" value={c.roles.opposer ?? ""} onChange={(e) => act((x) => ch.pickRole(x, "opposer", e.target.value || null))}>
               <option value="">No opposer</option>
               {pool.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </Select>

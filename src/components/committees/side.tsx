@@ -128,7 +128,7 @@ function Warnings({ c, act }: { c: Chamber; act: Act }) {
     <>
       <form className={s.wWarnAdd} onSubmit={(e) => { e.preventDefault(); if (pick) { act((x) => ch.warn(x, pick)); setWho(""); } }}>
         <label htmlFor="w-warn-who" className="sr-only">State to warn</label>
-        <Select id="w-warn-who" className="control" value={pick} onChange={(e) => setWho(e.target.value)}>
+        <Select flags id="w-warn-who" className="control" value={pick} onChange={(e) => setWho(e.target.value)}>
           <option value="">Choose a state…</option>
           {c.delegates.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>

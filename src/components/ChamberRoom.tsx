@@ -297,7 +297,7 @@ function Requests({ c, cid, me, asks, say, refresh }: { c: Chamber; cid: string;
           {c.tr && (
             <div className="field">
               <label htmlFor="rq-as">Seconded By (Optional)</label>
-              <Select id="rq-as" className="control" value={second} onChange={(e) => setSecond(e.target.value)}>
+              <Select flags id="rq-as" className="control" value={second} onChange={(e) => setSecond(e.target.value)}>
                 <option value="">Choose a state…</option>
                 {c.delegates.filter((d) => d.id !== me).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </Select>

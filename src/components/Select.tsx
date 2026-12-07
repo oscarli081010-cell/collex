@@ -2,6 +2,7 @@
 
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import Flag from "./Flag";
 
 
 type Opt = { value: string; label: string; disabled: boolean };
@@ -15,6 +16,8 @@ type Props = {
   name?: string;
   className?: string;
   disabled?: boolean;
+  /** The options are member states: each shows its flag before its name, in the list and in the field. */
+  flags?: boolean;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
   "aria-describedby"?: string;
@@ -42,7 +45,7 @@ function optionsOf(children: React.ReactNode): Opt[] {
  * `<option>` children), so it drops in. It opens a list under the button, moves with the arrow keys, picks with Enter or a click,
  * jumps to a letter you type, and closes on Escape or a click elsewhere.
  */
-export default function Select({ value, defaultValue, onChange, children, id, name, className = "", disabled, ...aria }: Props) {
+export default function Select({ value, defaultValue, onChange, children, id, name, className = "", disabled, flags, ...aria }: Props) {
   const opts = optionsOf(children);
   const [inner, setInner] = useState(defaultValue ?? opts[0]?.value ?? "");
   const current = value ?? inner;
@@ -57,6 +60,8 @@ export default function Select({ value, defaultValue, onChange, children, id, na
   // The highlighted row is only scrolled into view when the keyboard moved it, so a wheel scrolling the list under the pointer isn't pulled back.
   const viaKey = useRef(false);
   const listId = useId();
+  // A state's flag, from the part of the label before any " · " (an option can add "· 2 so far"); none for the empty choice.
+  const flagOf = (o?: Opt) => (flags && o && o.value ? <Flag name={o.label.split(" \u00b7 ")[0]} size={20} /> : null);
 
   const place = () => {
     const b = btn.current?.getBoundingClientRect();
@@ -141,7 +146,7 @@ export default function Select({ value, defaultValue, onChange, children, id, na
       <button ref={btn} type="button" id={id} className={`control selectBtn ${className}`} role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${active}` : undefined} disabled={disabled} data-empty={current === "" || undefined}
         onClick={() => setOpen((o) => !o)} onKeyDown={onKey} {...aria}>
-        <span className="selectText">{shown?.label ?? ""}</span>
+        {flags ? <span className="selectName">{flagOf(shown)}<span className="selectText">{shown?.label ?? ""}</span></span> : <span className="selectText">{shown?.label ?? ""}</span>}
       </button>
       {name && <input type="hidden" name={name} value={current} />}
       {open && pos && createPortal(
@@ -150,7 +155,7 @@ export default function Select({ value, defaultValue, onChange, children, id, na
           {opts.map((o, i) => (
             <li key={`${o.value}-${i}`} id={`${listId}-${i}`} role="option" aria-selected={i === at} aria-disabled={o.disabled || undefined} data-active={i === active || undefined}
               className="selectOpt" onMouseEnter={() => { if (!o.disabled) { viaKey.current = false; setActive(i); } }} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)}>
-              <span>{o.label}</span>
+              {flags ? <span className="selectName">{flagOf(o) ?? <span className="selectNoFlag" aria-hidden="true" />}<span>{o.label}</span></span> : <span>{o.label}</span>}
               {i === at && <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg>}
             </li>
           ))}
