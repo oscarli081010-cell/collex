@@ -286,9 +286,10 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const toList = () => { window.dispatchEvent(new Event("chambers:list")); };
 
 
-  // Whoever has the floor (a speech or statement, the answer to a point, a reply, an explanation of vote) has the chairs'
-  // private notes on them open under it, and it stays open after they sit down until someone else has the floor, so a thought can be finished.
-  const holder = rp?.by ?? sp?.who ?? ex?.id ?? null;
+  // Whoever has the floor (a speech or statement, a state asking a point, the answer to it, a reply, an explanation of vote)
+  // has the chairs' private notes on them open under it, and it stays open after they sit down until someone else has the
+  // floor, so a thought can be finished. While a point is being asked the notes are on the state asking it.
+  const holder = rp?.by ?? (sp?.phase === "ask" && sp.asker ? sp.asker : sp?.who) ?? ex?.id ?? null;
   // Who last held it comes from the committee's own record, so Undo and Redo (and another chair's console) move the notes too.
   const lastHolder = c.stats.at(-1)?.who ?? null;
   // A state named on the stage before it is called (Call Bahrain to Propose, the next on the list) has its notes open already.
