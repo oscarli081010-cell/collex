@@ -50,6 +50,9 @@ const config: NextConfig = {
     return [
       { source: "/guides/chairing-with-chambers", destination: "/guides/chairing-with-committees", permanent: true },
       { source: "/compare", destination: "/conferences", permanent: false },
+      // The tool is called Committees everywhere people read it, but lives at /chambers.
+      { source: "/committees", destination: "/chambers", permanent: false },
+      { source: "/committees/:path*", destination: "/chambers/:path*", permanent: false },
       // Open Roles is switched off for now: old emails and links land on the conference list.
       { source: "/roles", destination: "/conferences", permanent: false },
       // The school permission sheet is retired: printed copies that link to it land on the conference page.

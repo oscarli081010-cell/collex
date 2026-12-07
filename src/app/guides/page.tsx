@@ -28,11 +28,11 @@ export default function GuidesPage() {
       <div className={s.wrap}>
         {GROUPS.map((g) => (
           <section key={g} aria-labelledby={`g-${g}`}>
-            <h2 id={`g-${g}`} className={s.group}>For <em>{g}</em></h2>
+            <h2 id={`g-${g}`} className={s.group}>For {g}</h2>
             <div className={`t-stagger ${s.grid}`}>
               {GUIDES.filter((x) => x.for === g).map((x) => (
                 <Link key={x.slug} href={`/guides/${x.slug}`} className={`panel ${s.card}`} style={rise(x.slug)}>
-                  <span className={s.title}>{x.title} <em>{x.accent}</em></span>
+                  <span className={s.title}>{x.title} {x.accent}</span>
                   <span className={s.lead}>{x.lead}</span>
                   <span className={s.meta}>{x.minutes} min read</span>
                 </Link>

@@ -91,7 +91,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
               {[...(next ? [{ g: next, label: "Next guide" }] : []), ...related.map((r) => ({ g: r, label: "Related" }))].map(({ g: x, label }) => (
                 <Link key={x.slug} href={`/guides/${x.slug}`} className={`panel ${gs.card}`}>
                   <span className={gs.meta}>{label}</span>
-                  <span className={gs.title}>{x.title} <em>{x.accent}</em></span>
+                  <span className={gs.title}>{x.title} {x.accent}</span>
                   <span className={gs.lead}>{x.lead}</span>
                   <span className={gs.meta}>{x.minutes} min read</span>
                 </Link>

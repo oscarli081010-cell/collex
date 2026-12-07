@@ -18,8 +18,9 @@
 .line { font-size: clamp(40px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
 .line em { font-style: italic; color: var(--stage-accent); }
 /* An outlined button in the band's own ink, filling in on hover. */
-.cta.cta { background: transparent; color: var(--stage-ink); border-color: rgba(243, 242, 238, 0.5); min-width: 220px; }
-.cta.cta:hover { background: var(--stage-ink); border-color: var(--stage-ink); color: var(--stage); }
+/* A filled button like every other page button; on the navy it is the light one, as on the home page's Committees band. */
+.cta.cta { background: var(--stage-ink); color: #0f1830; border-color: var(--stage-ink); min-width: 220px; }
+.cta.cta:hover { background: #fff; border-color: #fff; }
 
 .brand {
   display: flex; align-items: center; gap: 18px; margin-top: clamp(80px, 9vw, 120px);

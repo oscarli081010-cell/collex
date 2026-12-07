@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { useState, ViewTransition } from "react";
 import { formatRange, MONTHS, shown, type ConferenceSummary } from "@/lib/conferences";
 import { shortOpens } from "@/lib/schedule";
 import Photo from "@/components/Photo";
 import { useOpen } from "@/components/useOpen";
-import inner from "@/app/inner.module.css";
 import g from "./conferences.module.css";
 
 const mon = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3);
@@ -29,7 +28,7 @@ function dateBlock(c: ConferenceSummary): { days: string; suffix?: string; month
   };
 }
 
-// The name as it fits on one line of a card: the long phrases shortened, and the year dropped when the date block shows it.
+// The card's name: the long phrases shortened, and the year dropped when the date block shows it. It wraps to two lines.
 // "UN Youth New South Wales State Conference 2027" → "UN Youth NSW State Conference".
 const shorten = (s: string) => s.replace(/Model United Nations/gi, "MUN").replace(/New South Wales/gi, "NSW").replace(/\s+/g, " ").trim();
 function cardName(c: ConferenceSummary): string {
@@ -59,8 +58,25 @@ function useStatus(c: ConferenceSummary, today: string): Status | null {
   if ((regLive && reg === "unknown") || (chairLive && chair === "unknown")) return null;
   if (regLive && c.delegationOpensAt) return { open: false, text: `Registration opens ${shortOpens(c.delegationOpensAt)}` };
   if (chairLive && c.chairOpensAt) return { open: false, text: `Chair applications open ${shortOpens(c.chairOpensAt)}` };
-  // No link and no opening date posted: nothing is known about applications, so the strip just leads to the page.
-  return { open: false, text: "View conference \u2192" };
+  // No link and no opening date posted: nothing is known about applications yet.
+  return { open: false, text: "Applications not posted", short: "Not posted yet" };
+}
+
+// A logo rather than a photo: all four corners are white or see-through. Such a picture is shown whole on white instead
+// of cropped to fill the card. (An image the canvas may not read, from another site, is treated as a photo.)
+function looksLikeLogo(img: HTMLImageElement): boolean {
+  try {
+    const n = 24, cv = document.createElement("canvas");
+    cv.width = cv.height = n;
+    const cx = cv.getContext("2d", { willReadFrequently: true });
+    if (!cx) return false;
+    cx.drawImage(img, 0, 0, n, n);
+    return [[0, 0], [n - 2, 0], [0, n - 2], [n - 2, n - 2]].every(([x, y]) => {
+      const d = cx.getImageData(x, y, 2, 2).data;
+      for (let i = 0; i < d.length; i += 4) if (!(d[i + 3] < 24 || (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232))) return false;
+      return true;
+    });
+  } catch { return false; }
 }
 
 // A square-ish card: the photo with the date on it, the name and host, and a strip saying whether applications are open.
@@ -70,17 +86,19 @@ export default function ConferenceCard({ c, today, past = false }: { c: Conferen
   const page = `/conferences/${c.slug}`;
   const { days, suffix, month } = dateBlock(c);
   const live = useStatus(c, today);
-  const status: Status | null = past ? { open: false, text: "View conference \u2192" } : live;
+  const status: Status | null = past ? { open: false, text: "Finished" } : live;
+  const [logo, setLogo] = useState(false);
   const name = cardName(c);
   const src = c.cover ?? c.thumb;
   const pos = c.cover ? c.coverPos : c.thumbPos;
 
-  // No photo: the same striped wash a conference page's cover shows, without the initials.
+  // No photo: the navy and the globe, as on the footer.
   const media = (
-    <span className={g.media} aria-hidden="true">
+    <span className={g.media} data-logo={logo || undefined} aria-hidden="true">
       {src
-        ? <Photo src={src} alt="" fill sizes="(max-width: 720px) 50vw, 320px" style={pos ? { objectPosition: pos, objectFit: "cover" } : { objectFit: "cover" }} />
-        : <span className={inner.coverMark} />}
+        ? <Photo src={src} alt="" fill sizes="(max-width: 720px) 50vw, 320px" onLoad={(img) => setLogo(looksLikeLogo(img))}
+            style={logo ? { objectFit: "contain" } : pos ? { objectPosition: pos, objectFit: "cover" } : { objectFit: "cover" }} />
+        : <span className={g.blank} />}
     </span>
   );
 
@@ -111,7 +129,7 @@ export default function ConferenceCard({ c, today, past = false }: { c: Conferen
         </p>
       </div>
       <p className={g.strip} data-open={status?.open || undefined}>
-        {status?.open && <span className={g.dot} aria-hidden="true" />}
+        <span className={g.dot} aria-hidden="true" />
         {status?.short ? (
           <span className={g.stripText} title={status.text}>
             <span className={g.long}>{status.text}</span>

@@ -1,6 +1,5 @@
 .wrap { padding-block: 0 64px; display: flex; flex-direction: column; gap: 28px; }
 .group { font-family: var(--serif); font-size: 28px; line-height: 1.1; font-weight: 400; margin-bottom: var(--title-gap); }
-.group em { font-style: italic; color: var(--accent); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 /* Each guide a white card with a hairline; on hover the line turns navy and the card lifts a touch. */
 .card.card {
@@ -13,7 +12,6 @@
 .card .title { transition: color 150ms; }
 .card:hover .title { color: var(--accent); }
 .card .meta { border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto; }
-.title em { font-style: italic; color: var(--accent); }
 /* Card titles are plain bold Inter, like the rest of the site's card headings; the serif stays in the band. */
 .title { font-family: var(--sans); font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
 .lead { font-size: 14.5px; line-height: 1.5; color: var(--muted); }
