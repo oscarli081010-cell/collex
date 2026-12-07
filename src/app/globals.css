@@ -299,7 +299,7 @@ select.control {
   /* What sits on the bar is white: full for what's chosen, softer for the rest. */
   --on-bar: #ffffff; --on-bar-muted: rgba(255, 255, 255, 0.74); --on-bar-soft: rgba(255, 255, 255, 0.14); --on-bar-line: rgba(255, 255, 255, 0.24);
 }
-.topbarInner > :not(.navlinks) :focus-visible, .topbarInner > :focus-visible, .navTrigger:focus-visible, .navSheet :focus-visible { outline-color: var(--on-bar); }
+.topbarInner > :not(.navlinks) :focus-visible, .topbarInner > :focus-visible, .navTrigger:focus-visible { outline-color: var(--on-bar); }
 /* The bar's height, for anything that fills the window below it. */
 :root { --topbar-h: 72px; }
 @media (max-width: 820px) { :root { --topbar-h: 64px; } }
@@ -339,54 +339,30 @@ html[data-console="on"] .siteFooter { display: none; }
 /* Only one line at a time: while you're on the menus, the section you're in gives its line up to the one under the pointer
    or the one that is open, and takes it back after. */
 .navlinks:hover .navTrigger[data-here]:not(:hover):not([aria-expanded="true"])::after,
-.topbar[data-sheet] .navTrigger[data-here]:not([aria-expanded="true"])::after { transform: scaleX(0); }
+.navlinks:has([aria-expanded="true"]) .navTrigger[data-here]:not([aria-expanded="true"])::after { transform: scaleX(0); }
 .navlinks:hover .navTrigger[data-here]:not(:hover):not([aria-expanded="true"]),
-.topbar[data-sheet] .navTrigger[data-here]:not([aria-expanded="true"]) { color: var(--on-bar-muted); }
+.navlinks:has([aria-expanded="true"]) .navTrigger[data-here]:not([aria-expanded="true"]) { color: var(--on-bar-muted); }
 .navTrigger[data-here] { font-weight: 500; }
-/* The menu's box: a piece of the bar hanging down under the open menu's name, with that menu's pages listed down its
-   middle in the display serif. It slides down from under the bar's foot on the curve iOS uses for its sheets, and moving
-   along the menus slides it across to the next name rather than lifting it. The frame around it clips it at the bar's foot
-   and leaves room for its shadow. */
-.navSheet {
-  --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  position: absolute; left: var(--menu-x, 50%); top: 100%; z-index: 1;
-  transform: translateX(-50%);
-  overflow: hidden; padding: 0 28px 36px; pointer-events: none;
-  visibility: hidden; transition: visibility 0s linear 180ms, left 240ms var(--sheet-ease);
+.navMenu { position: relative; display: inline-flex; }
+/* The gap between the button and the panel belongs to the menu, so moving the pointer down to the panel doesn't close it. */
+.navMenu:has([aria-expanded="true"])::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 32px; }
+/* A plain white list under the menu's name, hanging clear of the bar's bottom line. */
+.navDrop {
+  position: absolute; top: calc(100% + 30px); left: 0; z-index: 40; min-width: 208px;
+  display: flex; flex-direction: column; gap: 1px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: calc(var(--r-ctl) + 7px); color: var(--ink);
+  box-shadow: 0 14px 34px -10px rgba(var(--shadow-rgb), 0.18);
 }
-.navSheet[data-open] { visibility: visible; transition: visibility 0s, left 240ms var(--sheet-ease); }
-.navSheetPanel {
-  pointer-events: auto; min-width: 220px;
-  background: var(--bar); color: var(--on-bar); border-top: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0 0 var(--r-float) var(--r-float);
-  box-shadow: 0 18px 32px -16px rgba(var(--shadow-rgb), 0.5);
-  transform: translateY(calc(-100% - 1px));
-  transition: transform 180ms var(--sheet-ease);
+/* It eases down a few pixels as it fades in, rather than scaling. */
+.navDrop.t-dropdown { transform: translateY(-4px); }
+.navDrop.t-dropdown.is-open { transform: none; }
+.navDrop a {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 38px; padding: 8px 12px; border-radius: var(--r-ctl);
+  color: var(--muted); font-size: 14px; transition: background-color var(--duration-quick), color var(--duration-quick);
 }
-.navSheet[data-open] .navSheetPanel { transform: none; transition-duration: 280ms; }
-.navSheetInner { display: grid; padding: 12px 36px 20px; }
-.navSheetGroup { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.navSheetGroup:not([data-on]) { display: none; }
-.navSheetGroup a {
-  position: relative; padding: 6px 2px 8px; white-space: nowrap;
-  font-family: var(--serif); font-size: 24px; line-height: 1.15; letter-spacing: -0.01em; color: var(--on-bar-muted);
-  transition: color var(--duration-fast) var(--ease-smooth-out);
-}
-.navSheetGroup a::after {
-  content: ""; position: absolute; left: 2px; right: 2px; bottom: 2px; height: 1.5px; border-radius: 1px;
-  background: currentColor; transform: scaleX(0); transform-origin: center;
-  transition: transform var(--duration-fast) var(--ease-smooth-out);
-}
-.navSheetGroup a:hover, .navSheetGroup a:focus-visible, .navSheetGroup a[aria-current="page"] { color: var(--on-bar); }
-.navSheetGroup a:hover::after, .navSheetGroup a:focus-visible::after, .navSheetGroup a[aria-current="page"]::after { transform: scaleX(1); }
-.navSheetGroup a:focus-visible { outline: none; }
-/* The pages come in one after another, rising a touch, each time a menu's set is shown. */
-.navSheetGroup[data-on] a { animation: navSheetIn 240ms var(--sheet-ease) both; animation-delay: calc(40ms + var(--i, 0) * 30ms); }
-@keyframes navSheetIn { from { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) {
-  .navSheet, .navSheet[data-open], .navSheetPanel, .navSheet[data-open] .navSheetPanel { transition: visibility 0s; }
-  .navSheetGroup[data-on] a { animation: none; }
-}
+.navDrop a:hover, .navDrop a:focus-visible { background: var(--surface); color: var(--ink); }
+.navDrop a[aria-current="page"] { color: var(--ink); font-weight: 500; }
+.navDrop a[aria-current="page"]::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .mobileNav {
   position: absolute; top: 64px; right: var(--margin); z-index: 40;
   display: none; flex-direction: column; gap: 2px; min-width: 220px;
@@ -450,7 +426,7 @@ html[data-auth="in"] .topbarRight[data-ready="false"] .topbarAccount::after { co
 /* The five links and the account buttons need about 920px; below that they fold into the menu. */
 @media (max-width: 940px) {
   .topbarInner { display: flex; gap: 12px; }
-  .navlinks, .navSheet { display: none; }
+  .navlinks { display: none; }
   .topbarRight { display: none; }
   .topbarEnd { margin-left: auto; }
   .mobileNav { display: flex; top: 72px; }

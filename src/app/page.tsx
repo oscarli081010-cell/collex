@@ -62,7 +62,7 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([SITE, ORGANIZATION]) }} />
       <ScrollFx />
 
-      {/* The first screen: the admin's notice if there is one, the line, the search, and the next conferences under it. */}
+      {/* The first screen: the admin's notice if there is one, the line, the search, and the two devices underneath. */}
       <section className={`container ${s.hero}`}>
         {notice && <div className={s.noticeRow}><SiteNotice notice={notice} /></div>}
         <HeroTitle />
@@ -74,15 +74,11 @@ export default async function Home() {
           <span aria-hidden="true">·</span>
           <a href="https://www.instagram.com/collex.au/" className="link" target="_blank" rel="noopener noreferrer">Instagram</a>
         </p>
-      </section>
-
-      {/* The next conferences, straight under the search, as the cards on Browse. */}
-      <section className={`container ${s.nextSection}`} aria-labelledby="next-h">
-        <div className={s.nextHead}>
-          <h2 id="next-h" className={`serif ${s.h2}`}>Coming <em>up.</em></h2>
-          <Link href="/calendar" className="link">Open Calendar →</Link>
-        </div>
-        <NextUp />
+        {/* A quiet nudge that there is more below; it fades as soon as the page moves. */}
+        <a href="#devices" className={s.scrollCue}>
+          Scroll
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </a>
       </section>
 
       <div id="devices" className={`container ${s.stage}`}>
@@ -109,6 +105,14 @@ export default async function Home() {
             <Tour />
           </div>
         </div>
+      </section>
+
+      <section className={`container ${s.section} ${s.nextSection}`} aria-labelledby="next-h">
+        <div className={s.nextHead} data-rise>
+          <h2 id="next-h" className={`serif ${s.h2}`}>Coming <em>up.</em></h2>
+          <Link href="/calendar" className="link">Open Calendar →</Link>
+        </div>
+        <NextUp />
       </section>
 
       {/* Committees: the one dark band, a laptop at the front and the room's display behind it. */}

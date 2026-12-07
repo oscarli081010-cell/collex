@@ -120,7 +120,7 @@
    top bar; the notice, if there is one, sits in the top row a third of the way down from the bar. */
 .hero {
   position: relative; display: grid; grid-template-rows: 1fr auto auto auto 1fr; justify-items: center; row-gap: 22px;
-  text-align: center; padding-block: clamp(64px, 11vh, 128px) 0;
+  text-align: center; min-height: calc(100svh - var(--topbar-h, 72px)); padding-block: 0;
 }
 /* Stretchy space around the block keeps it centred. With a notice, the notice sits a third of the way from the top bar
    to the headline: one share of space above it, two below it (the notice's row takes those two, the pill at its top),
@@ -152,6 +152,14 @@
 .word { white-space: nowrap; }
 .ch { display: inline-block; }
 .title em, .h2 em, .stepTitle em { font-style: italic; color: var(--accent); }
+/* The scroll cue: small and quiet under the links; it nudges twice once the page has arrived, and fades out as soon as
+   the page moves (where the browser can tie it to the scroll). */
+.scrollCue {
+  position: absolute; left: 0; right: 0; bottom: clamp(24px, 4vh, 40px); width: max-content; margin-inline: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 13px; color: var(--faint); transition: color var(--duration-quick);
+}
+.scrollCue:hover { color: var(--ink); }
 .heroSearch { display: flex; justify-content: center; width: min(100%, 520px); margin-top: 28px; }
 .heroLinks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; align-items: center; font-size: 14px; color: var(--faint); margin-top: -4px; }
 
@@ -190,7 +198,7 @@
 .searchIcon { position: absolute; z-index: 2; left: 18px; color: var(--faint); pointer-events: none; transition: color 300ms var(--ease-smooth-out), transform 600ms var(--ease-out); }
 .searchGo {
   position: absolute; z-index: 2; right: 9px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 11px;
-  background: var(--accent); color: var(--on-accent); cursor: pointer;
+  background: var(--ink); color: var(--on-ink); cursor: pointer;
   transition: background-color 300ms var(--ease-smooth-out), transform 400ms var(--ease-out);
 }
 .searchGo svg { transition: transform 400ms var(--ease-out); }
@@ -201,17 +209,17 @@
 .search:focus-within::before { opacity: 1; transform: none; }
 .search:focus-within::after { opacity: 0.16; transform: none; }
 .search:focus-within .searchIcon { color: var(--accent); transform: scale(1.1); }
-.searchGo:hover, .search:focus-within .searchGo:hover { background: color-mix(in oklab, var(--accent) 86%, var(--ink)); }
+.search:focus-within .searchGo { background: var(--accent); }
 .search:focus-within .searchGo svg { transform: translateX(2px); }
 
-/* The laptop and phone: under the next conferences, with clear room before the statement's first line. */
-.stage { margin-top: clamp(96px, 10vw, 160px); margin-bottom: clamp(72px, 10vw, 160px); view-timeline: --stage block; scroll-margin-top: 88px; }
+/* The laptop and phone: a little up under the search, with clear room before the statement's first line. */
+.stage { margin-top: clamp(24px, 3vw, 40px); margin-bottom: clamp(72px, 10vw, 160px); view-timeline: --stage block; scroll-margin-top: 88px; }
 .stageInner { position: relative; width: min(100%, 1000px); margin: 0 auto; }
 .stagePhone { position: absolute; right: 2%; bottom: 4%; width: 19%; }
 
 /* ---------- Statement ---------- */
-/* One sentence, shown whole, with the two old hunting grounds struck out. */
-.statement { padding-block: clamp(120px, 16vw, 220px) 0; }
+/* The page holds still while the words light up one after another; the two old hunting grounds are struck out as it moves on. */
+.statement { padding-block: clamp(120px, 16vw, 220px) 0; view-timeline: --st block; }
 .statementText {
   max-width: 23ch; margin: 0 auto; text-align: center;
   font-size: clamp(34px, 5.2vw, 76px); line-height: 1.12; letter-spacing: -0.02em;
@@ -219,6 +227,7 @@
 .line { display: block; }
 .line + .line { margin-top: 0.5em; }
 .statementText em { font-style: italic; color: var(--accent); }
+.w { display: inline-block; }
 .chip {
   position: relative; display: inline-flex; align-items: center; gap: 0.45em; vertical-align: 0.18em;
   padding: 0.5em 1em 0.5em 0.85em; margin-inline: 0.04em; border: 1px solid var(--line-strong); border-radius: 999px;
@@ -293,13 +302,19 @@
 }
 .ringOn { opacity: 1; transform: none; }
 
-/* ---------- Coming up: the next conferences, as the cards on Browse, straight under the search ---------- */
-.nextSection { padding-top: clamp(48px, 6vw, 72px); }
-.nextSection .nextHead { padding-bottom: 20px; margin-bottom: 20px; }
-.nextSection .h2 { font-size: clamp(30px, 3.4vw, 44px); }
+/* ---------- Coming up ---------- */
 .nextHead { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
 .nextHead > a { font-size: clamp(16px, 1.4vw, 19px); white-space: nowrap; }
 .nextHead .h2 { max-width: none; }
+.nextRow {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: baseline; gap: 24px;
+  padding: 28px 0; border-bottom: 1px solid var(--line);
+}
+.nextName { font-size: clamp(26px, 3vw, 40px); line-height: 1.05; transition: color var(--duration-fast) var(--ease-smooth-out); }
+.nextWhen { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.nextArrow { align-self: center; color: var(--faint); transition: transform var(--duration-fast) var(--ease-smooth-out), color var(--duration-fast); }
+.nextRow:hover .nextName, .nextRow:focus-visible .nextName { color: var(--accent); }
+.nextRow:hover .nextArrow { transform: translateX(4px); color: var(--accent); }
 
 /* ---------- Committees: the dark band ---------- */
 .pro { padding-top: clamp(120px, 14vw, 200px); }
@@ -377,6 +392,10 @@
 @keyframes heroTurn { from { transform: rotateX(-38deg) rotateY(-42deg) translateY(6%); } to { transform: rotateX(-11deg) rotateY(-4deg) translateY(-3%); } }
 @keyframes lidOpen { from { transform: rotateX(-26deg); } to { transform: rotateX(8deg); } }
 @keyframes phoneUp { from { transform: translateY(34%); } to { transform: translateY(-8%); } }
+@keyframes wordGlint { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@keyframes wordLit { from { opacity: 0.12; transform: translateY(0.14em); } to { opacity: 1; transform: none; } }
+@keyframes strike { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes chipDim { from { opacity: 1; } to { opacity: 0.45; } }
 @keyframes panelIn { from { transform: scale(0.93); } to { transform: none; } }
 @keyframes screenIn { from { transform: translateY(10%) scale(0.92); opacity: 0.4; } 60% { opacity: 1; } to { transform: translateY(-4%) scale(1.01); opacity: 1; } }
 @keyframes laptopIn { from { transform: translateY(26%); } to { transform: translateY(-5%); } }
@@ -388,6 +407,8 @@
    brighten as it passes. */
 @keyframes chWave { 0%, 100% { transform: none; } 40% { transform: translateY(-0.09em) rotate(-2deg); } }
 @keyframes chGlow { 40% { color: color-mix(in oklab, var(--accent) 72%, var(--bg)); text-shadow: 0 0.06em 0.3em var(--accent-soft); } }
+@keyframes cueNudge { 50% { transform: translateY(4px); } }
+@keyframes cueOut { to { opacity: 0; } }
 @keyframes displayGlint {
   0% { opacity: 0; background-position: 100% 0; }
   18%, 80% { opacity: 1; }
@@ -409,6 +430,7 @@
   .hero > :nth-child(6) { animation-delay: 450ms; }
   .title[data-wave] .ch { animation: chWave 720ms var(--ease-smooth-out) calc(var(--i) * 26ms); }
   .title[data-wave] em .ch { animation-name: chWave, chGlow; animation-duration: 720ms, 720ms; }
+  .scrollCue svg { animation: cueNudge 1.8s var(--ease-in-out, ease-in-out) 1.6s 2; }
 
   @supports (animation-timeline: view()) {
     /* Every device moves for the whole time it is on screen, so none of them stops dead partway: the motion runs from the
@@ -419,6 +441,28 @@
     .stageBody { animation: heroTurn var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 100%; }
     .stageLid { animation: lidOpen var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 70%; }
     .stagePhone { animation: phoneUp var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 100%; }
+    /* The statement holds the screen while it lights up (each word's range is set on the word itself). */
+    .statement { height: 170svh; padding: 0; }
+    .statementHold { position: sticky; top: var(--topbar-h, 72px); height: calc(100svh - var(--topbar-h, 72px)); display: grid; place-items: center; } /* centred in what the bar leaves showing */
+    .w { animation: wordLit linear both; animation-timeline: --st; }
+    /* "every conference," : a light runs through the letters once they are lit. The text is painted by its background, so
+       the padding (taken back by the margin) leaves room for the italic's overhang and the descenders. */
+    .w.glint {
+      color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
+      background-image: linear-gradient(105deg, var(--accent) 0 36%, color-mix(in oklab, var(--accent) 28%, #fff) 50%, var(--accent) 64% 100%);
+      background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat;
+      padding: 0.08em 0.14em 0.24em; margin: -0.08em -0.14em -0.24em;
+    }
+    /* The sweep itself runs on a clock once the words are lit (StatementGlint sets data-glint): "every" first, then
+       "conference," straight after, each for its share of the pass. Once played it rests on the plain accent. */
+    .statement[data-glint="play"] .w.glint {
+      animation: wordLit linear both, wordGlint var(--glint-ms, 600ms) linear var(--glint-delay, 0ms) both; animation-timeline: --st, auto;
+    }
+    .statement[data-glint="done"] .w.glint { background-position: 0% 0; }
+    /* The strikes are drawn once the hold lets go, while the sentence scrolls on up, so the page never sits still at the end
+       looking like its bottom. */
+    .strike { animation: strike linear both; animation-timeline: --st; animation-range: exit 0% exit 28%; }
+    .chipIcon, .chipText { animation: chipDim linear both; animation-timeline: --st; animation-range: exit 0% exit 32%; }
     /* Headings, rows and tiles rise in as they enter. */
     .page [data-rise] { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     /* The dark band grows to full width as it arrives, and its two screens come together. */
@@ -440,6 +484,7 @@
       animation-timeline: --tour, --tour;
       animation-range: entry 0% entry 55%, exit 0% exit 45%;
     }
+    .scrollCue { animation: cueOut linear both; animation-timeline: scroll(root); animation-range: 0px 160px; }
   }
   @supports not (animation-timeline: view()) {
     .stageInner { animation: up 1100ms var(--ease-smooth-out) 300ms backwards; }
@@ -478,6 +523,9 @@
   .stagePhone { width: 27%; right: -1%; bottom: 2%; }
   .l3Body { width: 80%; }
   .stageBody { margin-left: 0; }
+  .nextRow { grid-template-columns: minmax(0, 1fr) 18px; gap: 6px 16px; padding: 22px 0; }
+  .nextWhen { grid-row: 2; }
+  .nextArrow { grid-row: 1 / 3; grid-column: 2; }
   .bento { grid-template-columns: 1fr; }
   .tileWide { grid-column: auto; }
   .tile { min-height: 0; padding: 22px; }

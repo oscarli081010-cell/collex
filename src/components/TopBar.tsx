@@ -27,8 +27,59 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
 ];
 
-const groupId = (g: NavGroup) => `nav-${g.label.toLowerCase().replace(/\W+/g, "-")}`;
-const links = (el: HTMLElement | null) => [...(el?.querySelectorAll<HTMLElement>("a") ?? [])];
+// A menu in the bar: a plain white dropdown under its name. It opens on hover (with a pointer that can hover) or on click
+// or Enter, and closes on Escape, a click elsewhere or leaving it.
+function NavMenu({ group, current, open, setOpen, onPick, here }: { group: NavGroup; current: boolean; open: boolean; setOpen: (o: boolean) => void; onPick: () => void; here: (n: NavLink) => boolean }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Opened just by the pointer resting on it: the click that follows keeps it open rather than closing it.
+  const byHover = useRef(false);
+  const id = `nav-${group.label.toLowerCase().replace(/\W+/g, "-")}`;
+  const hovers = () => window.matchMedia("(hover: hover)").matches;
+  const clear = () => clearTimeout(timer.current);
+  const links = () => [...(box.current?.querySelectorAll<HTMLElement>(`#${id} a`) ?? [])];
+  useEffect(() => clear, []);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open, setOpen]);
+
+  return (
+    <span
+      ref={box}
+      className="navMenu"
+      onPointerEnter={(e) => { if (e.pointerType === "mouse" && hovers()) { clear(); if (!open) byHover.current = true; setOpen(true); } }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") { clear(); byHover.current = false; timer.current = setTimeout(() => setOpen(false), 140); } }}
+      onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); trigger.current?.focus(); }
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setOpen(true);
+          const all = links(), i = all.indexOf(document.activeElement as HTMLElement);
+          setTimeout(() => links()[(i + 1) % all.length]?.focus(), 0);
+        }
+        if (e.key === "ArrowUp" && open) {
+          e.preventDefault();
+          const all = links(), i = all.indexOf(document.activeElement as HTMLElement);
+          all[(i <= 0 ? all.length : i) - 1]?.focus();
+        }
+      }}
+    >
+      <button ref={trigger} type="button" className="navTrigger" data-here={current || undefined} aria-expanded={open} aria-controls={id} onClick={() => { if (byHover.current) byHover.current = false; else setOpen(!open); }}>
+        {group.label}
+      </button>
+      <div id={id} className={`navDrop t-dropdown${open ? " is-open" : ""}`} role="group" aria-label={group.label} inert={!open}>
+        {group.items.map((n) => (
+          <Link key={n.href} href={n.href} aria-current={here(n) ? "page" : undefined} onClick={onPick}>{n.label}</Link>
+        ))}
+      </div>
+    </span>
+  );
+}
 
 export default function TopBar() {
   // When Vercel refreshes the home page in the background it renders it as "/index", which would leave Home unmarked
@@ -40,21 +91,9 @@ export default function TopBar() {
   const initials = who.split(/[\s@]/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  // The menu whose box is down, if any. The box hangs from the bar under that menu's name, with its pages listed down it;
-  // moving to another menu slides it across and swaps what is on it without lifting it.
   const [menu, setMenu] = useState("");
-  const [menuX, setMenuX] = useState<number | null>(null);
-  const headerRef = useRef<HTMLElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Opened just by the pointer resting on it: the click that follows keeps it open rather than closing it.
-  const byHover = useRef(false);
   const here = (n: NavLink) => pathname === n.href;
   const current = NAV_GROUPS.find((g) => g.items.some(here))?.label ?? "";
-  const hovers = () => window.matchMedia("(hover: hover)").matches;
-  const clear = () => clearTimeout(timer.current);
-  const trigger = (label: string) => headerRef.current?.querySelector<HTMLElement>(`[data-menu="${label}"]`);
-  const sheetLinks = (label: string) => links(sheetRef.current?.querySelector<HTMLElement>(`[data-group="${label}"]`) ?? null);
 
   const close = () => {
     if (!open || closing) return;
@@ -62,18 +101,6 @@ export default function TopBar() {
     setTimeout(() => { setOpen(false); setClosing(false); }, 150);
   };
 
-  useEffect(() => clear, []);
-  // Where the box hangs: the middle of the open menu's name, measured from the bar's left edge.
-  useEffect(() => {
-    if (!menu) return;
-    const place = () => {
-      const t = trigger(menu)?.getBoundingClientRect(); const h = headerRef.current?.getBoundingClientRect();
-      if (t && h) setMenuX(t.left + t.width / 2 - h.left);
-    };
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [menu]);
   useEffect(() => { setOpen(false); setClosing(false); setMenu(""); }, [pathname]);
   useEffect(() => {
     if (!open) return;
@@ -81,76 +108,14 @@ export default function TopBar() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-  // A sheet that is down goes back up on Escape or a click anywhere below the bar.
-  useEffect(() => {
-    if (!menu) return;
-    const onDown = (e: PointerEvent) => { if (!headerRef.current?.contains(e.target as Node)) setMenu(""); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { const t = trigger(menu); setMenu(""); t?.focus(); } };
-    document.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("pointerdown", onDown); window.removeEventListener("keydown", onKey); };
-  }, [menu]);
-
-  // Resting on a menu opens it after a beat, so a pointer crossing the bar on its way somewhere else doesn't pull the
-  // sheet down; once a sheet is down, moving along the menus swaps it at once.
-  const enter = (label: string) => {
-    clear();
-    if (menu === label) return;
-    if (menu) { setMenu(label); return; }
-    timer.current = setTimeout(() => { byHover.current = true; setMenu(label); }, 50);
-  };
-  const leave = () => { clear(); byHover.current = false; timer.current = setTimeout(() => setMenu(""), 120); };
-
-  const onTriggerKey = (label: string) => (e: React.KeyboardEvent) => {
-    // The sheet comes after the whole bar in the page, so Tab and the arrows hop straight into it from its menu.
-    if (e.key === "ArrowDown" || (e.key === "Tab" && !e.shiftKey && menu === label)) {
-      e.preventDefault();
-      setMenu(label);
-      setTimeout(() => sheetLinks(label)[0]?.focus(), 0);
-    }
-  };
-  const onSheetKey = (label: string) => (e: React.KeyboardEvent) => {
-    const all = sheetLinks(label);
-    const i = all.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); all[(i + 1) % all.length]?.focus(); }
-    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); all[(i <= 0 ? all.length : i) - 1]?.focus(); }
-    if (e.key === "Tab" && e.shiftKey && i === 0) { e.preventDefault(); trigger(label)?.focus(); }
-    if (e.key === "Tab" && !e.shiftKey && i === all.length - 1) {
-      // On from the last page to the next menu along (or whatever follows the menus).
-      const next = NAV_GROUPS[NAV_GROUPS.findIndex((g) => g.label === label) + 1];
-      e.preventDefault();
-      setMenu("");
-      (next ? trigger(next.label) : headerRef.current?.querySelector<HTMLElement>(".topbarEnd a, .topbarEnd button"))?.focus();
-    }
-  };
 
   return (
-    <header
-      ref={headerRef}
-      className="topbar"
-      data-sheet={menu || undefined}
-      onPointerEnter={(e) => { if (e.pointerType === "mouse" && menu) clear(); }}
-      onPointerLeave={(e) => { if (e.pointerType === "mouse") leave(); }}
-      onBlur={(e) => { if (menu && !headerRef.current?.contains(e.relatedTarget as Node)) setMenu(""); }}
-    >
+    <header className="topbar">
       <div className="container topbarInner">
         <Link href="/" className="wordmark" aria-label="Collex home"><Logo /></Link>
         <nav className="navlinks" aria-label="Main">
           {NAV_GROUPS.map((g) => (
-            <button
-              key={g.label}
-              type="button"
-              className="navTrigger"
-              data-menu={g.label}
-              data-here={current === g.label || undefined}
-              aria-expanded={menu === g.label}
-              aria-controls={groupId(g)}
-              onPointerEnter={(e) => { if (e.pointerType === "mouse" && hovers()) enter(g.label); }}
-              onClick={() => { clear(); if (byHover.current && menu === g.label) byHover.current = false; else setMenu(menu === g.label ? "" : g.label); }}
-              onKeyDown={onTriggerKey(g.label)}
-            >
-              {g.label}
-            </button>
+            <NavMenu key={g.label} group={g} here={here} current={current === g.label} open={menu === g.label} setOpen={(o) => setMenu((m) => (o ? g.label : m === g.label ? "" : m))} onPick={() => setMenu("")} />
           ))}
         </nav>
         <div className="topbarEnd">
@@ -180,22 +145,6 @@ export default function TopBar() {
         >
           {open && !closing ? "Close" : "Menu"}
         </button>
-      </div>
-      {/* The box: every menu's pages, one set showing at a time, on the bar's own navy. */}
-      <div ref={sheetRef} className="navSheet" data-open={menu ? "" : undefined} aria-hidden={!menu || undefined} style={menuX === null ? undefined : ({ "--menu-x": `${menuX}px` } as React.CSSProperties)}>
-        <div className="navSheetPanel">
-        <div className="navSheetInner">
-          {NAV_GROUPS.map((g) => (
-            <div key={g.label} id={groupId(g)} className="navSheetGroup" data-group={g.label} data-on={menu === g.label || undefined} role="group" aria-label={g.label} inert={menu !== g.label} onKeyDown={onSheetKey(g.label)}>
-              {g.items.map((n, i) => (
-                <Link key={n.href} href={n.href} aria-current={here(n) ? "page" : undefined} onClick={() => setMenu("")} style={{ "--i": i } as React.CSSProperties}>
-                  {n.label}
-                </Link>
-              ))}
-            </div>
-          ))}
-        </div>
-        </div>
       </div>
       <nav
         id="mobile-nav"
