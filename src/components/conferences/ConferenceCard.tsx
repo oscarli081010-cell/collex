@@ -5,6 +5,7 @@ import { useState, ViewTransition } from "react";
 import { formatRange, MONTHS, shown, type ConferenceSummary, photoStyle } from "@/lib/conferences";
 import { shortOpens } from "@/lib/schedule";
 import Photo from "@/components/Photo";
+import { Mark } from "@/lib/brand";
 import { useOpen } from "@/components/useOpen";
 import g from "./conferences.module.css";
 
@@ -104,13 +105,13 @@ export default function ConferenceCard({ c, today, past = false }: { c: Conferen
   const pos = c.thumb ? c.thumbPos : c.coverPos;
   const zoom = c.thumb ? c.thumbZoom : c.coverZoom;
 
-  // No photo: the navy and the globe, as on the footer.
+  // No photo: the navy, with the Collex mark in the middle.
   const media = (
     <span className={g.media} data-logo={logo ? "" : undefined} style={logo ? { background: logo } : undefined} aria-hidden="true">
       {src
         ? <Photo src={src} alt="" fill sizes="(max-width: 720px) 50vw, 320px" onLoad={(img) => setLogo(logoGround(img))}
             style={logo ? { objectFit: "contain" } : { ...photoStyle(pos, zoom), objectFit: "cover" }} />
-        : <span className={g.blank} />}
+        : <span className={g.blank}><Mark size={64} /></span>}
     </span>
   );
 

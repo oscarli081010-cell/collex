@@ -24,12 +24,9 @@
 /* A logo sits whole on white, with room round it. */
 .media[data-logo] { background: #fff; }
 .media[data-logo] img { padding: 14% 16%; }
-/* No photo at all: the footer's navy with its globe. */
-.blank { position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 0%, var(--stage-2), transparent 72%), var(--stage); }
-.blank::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; translate: -38% -46%;
-  background: var(--stage-accent); opacity: 0.35; -webkit-mask: var(--globe-mark) center / contain no-repeat; mask: var(--globe-mark) center / contain no-repeat;
-}
+/* No photo at all: the footer's navy, with the Collex mark in the middle. */
+.blank { position: absolute; inset: 0; display: grid; place-items: center; color: var(--stage-accent); background: radial-gradient(70% 60% at 50% 0%, var(--stage-2), transparent 72%), var(--stage); }
+.blank svg { width: auto; height: 42%; opacity: 0.5; }
 .card:hover .media img { transform: scale(1.03); }
 :global(:root[data-theme="dark"]) .media img { filter: brightness(0.9); }
 @media (prefers-color-scheme: dark) { :global(:root[data-theme="system"]) .media img { filter: brightness(0.9); } }

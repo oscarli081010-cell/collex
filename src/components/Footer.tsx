@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mark, Wordmark } from "@/lib/brand";
+import { Mark } from "@/lib/brand";
 import FooterBrand from "./FooterBrand";
 import styles from "./Footer.module.css";
 
@@ -30,12 +30,12 @@ const COLUMNS: { head: string; links: { href: string; label: string; mail?: bool
   ] },
 ];
 
-// The foot of every page: the dark navy band, with the Collex mark sitting in the globe, the name and the links, all centred.
+// The foot of every page: the dark navy band, with the name and the links, all centred, and the Collex mark large behind them.
 export default function Footer() {
   return (
     <footer className={`${styles.footer} siteFooter`}>
       <div className={`container ${styles.inner}`}>
-        {/* Collex itself: the mark at the centre of the globe, the name under it. */}
+        {/* Collex itself: the name and the line under it. */}
         <FooterBrand />
 
         <nav className={styles.cols} aria-label="Footer">
@@ -70,8 +70,8 @@ export default function Footer() {
           via Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, resized and cropped
         </p>
       </div>
-      {/* Collex again, as large as the band is wide and barely there, along its foot. */}
-      <div className={styles.giant} aria-hidden="true"><Mark size={100} /><Wordmark size={100} /></div>
+      {/* The mark, large and barely there, behind the name and the links. */}
+      <div className={styles.giant} aria-hidden="true"><Mark size={100} /></div>
     </footer>
   );
 }
