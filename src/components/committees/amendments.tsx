@@ -162,7 +162,7 @@ export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; id
       <div className={s.head}>
         <h2 id={`${idp}-h`} className={s.h2}>Add an Amendment</h2>
       </div>
-      <form className={s.panelBody} onSubmit={(e) => { e.preventDefault(); if (!ready) return; act((x) => ch.submitAmendment(x, uid(), by, clause, text, backers, t ? second || null : null, consensus, how)); setText(""); setClause(""); setBackers([]); setSecond(""); setConsensus(false); setFind(""); }}>
+      <form className={s.panelBody} onSubmit={(e) => { e.preventDefault(); if (!ready) return; act((x) => ch.submitAmendment(x, uid(), by, clause, text, backers, t ? second || null : null, consensus, how)); setBy(""); setText(""); setClause(""); setBackers([]); setSecond(""); setConsensus(false); setFind(""); }}>
         <div className={s.two}>
           <div className="field">
             <label htmlFor={`${idp}-by`} className="sr-only">Amendment from</label>
