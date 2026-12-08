@@ -85,7 +85,7 @@
 .empty .emptyTitle {
   max-width: 22ch; font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.03em; word-spacing: 0.1em; color: var(--ink); text-wrap: balance;
 }
-.empty .emptyTitle em { font-style: italic; color: var(--accent); }
+.empty .emptyTitle em { font-style: normal; color: var(--accent); }
 .pastLink { margin-top: 32px; font-size: 14.5px; }
 
 /* Mini calendar: the heading and the answer on the left, the month on the right. On a phone they stack, with

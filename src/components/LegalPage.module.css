@@ -6,16 +6,6 @@
 .afterBand { padding-top: 0; }
 .afterBand .body > section:first-child { padding-top: 0; }
 .contact { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
-/* The plain side menu still used by Start here and For teachers (the others use SectionNav). */
-.side { position: sticky; top: 112px; align-self: start; display: flex; flex-direction: column; gap: 28px; }
-.side ul { display: flex; flex-direction: column; gap: 2px; }
-.side a:not(:global(.link)) {
-  display: block; padding: 8px 12px; margin-left: -12px; border-radius: 8px;
-  font-size: 14px; color: var(--muted);
-  transition: background-color var(--duration-quick), color var(--duration-quick);
-}
-.side a:not(:global(.link)):hover { color: var(--ink); background: var(--surface); }
-.side a[aria-current="page"] { color: var(--ink); font-weight: 500; background: var(--surface); }
 .updated { font-size: 13px; color: var(--muted); }
 
 .body { font-size: 16px; line-height: 1.7; }
@@ -49,10 +39,6 @@
 /* Below the width where the side menu becomes a column, one column: the menu's chips, then the text. */
 @media (max-width: 1039px) {
   .page { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .side { position: static; margin-bottom: 32px; }
-  .side ul { flex-direction: row; flex-wrap: wrap; gap: 6px; }
-  .side a:not(:global(.link)) { margin-left: 0; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
-  .side .contact { display: none; }
 }
 @media (max-width: 860px) {
   .table thead { display: none; }

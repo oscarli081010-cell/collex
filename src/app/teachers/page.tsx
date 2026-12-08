@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACT } from "@/components/Footer";
 import PageBand from "@/components/PageBand";
+import SectionNav from "@/components/SectionNav";
 import s from "@/components/LegalPage.module.css";
 import x from "@/components/InfoPages.module.css";
 
@@ -27,18 +28,13 @@ export default function Teachers() {
     <main id="top" className="container">
       <PageBand title="For teachers" accent="and parents" />
       <div className={`${s.page} ${s.afterBand}`}>
-        <nav className={s.side} aria-label="For teachers and parents">
-          <ul>
-            <li><a href="#who">Who runs Collex</a></li>
-            <li><a href="#checked">How listings are checked</a></li>
-            <li><a href="#data">Student information</a></li>
-            <li><a href="#remove">Removing information</a></li>
-            <li><a href="#day">A conference day</a></li>
-            <li><a href="#checklist">Before you say yes</a></li>
-            <li><a href="#contact">Contact</a></li>
-          </ul>
-          <p className={s.contact}>Questions <a href={`mailto:${CONTACT}`} className="link">{CONTACT}</a></p>
-        </nav>
+        <SectionNav
+          sections={[
+            { id: "who", label: "Who runs Collex" }, { id: "checked", label: "How listings are checked" }, { id: "data", label: "Student information" },
+            { id: "remove", label: "Removing information" }, { id: "day", label: "A conference day" }, { id: "checklist", label: "Before you say yes" }, { id: "contact", label: "Contact" },
+          ]}
+          foot={<p className={s.contact}>Questions <a href={`mailto:${CONTACT}`} className="link">{CONTACT}</a></p>}
+        />
         <article className={s.body}>
           <section id="who">
             <h2>Who runs Collex</h2>

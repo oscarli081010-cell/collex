@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PageBand from "@/components/PageBand";
+import SectionNav from "@/components/SectionNav";
 import s from "@/components/LegalPage.module.css";
 import x from "@/components/InfoPages.module.css";
 
@@ -21,15 +22,10 @@ export default function Start() {
     <main id="top" className="container">
       <PageBand title="Start" accent="here" />
       <div className={`${s.page} ${s.afterBand}`}>
-        <nav className={s.side} aria-label="Start here">
-          <ul>
-            <li><a href="#what">What Model UN is</a></li>
-            <li><a href="#day">A conference day</a></li>
-            <li><a href="#choose">Choosing a conference</a></li>
-            <li><a href="#week">The week before</a></li>
-            <li><Link href="/teachers">For teachers and parents</Link></li>
-          </ul>
-        </nav>
+        <SectionNav
+          sections={[{ id: "what", label: "What Model UN is" }, { id: "day", label: "A conference day" }, { id: "choose", label: "Choosing a conference" }, { id: "week", label: "The week before" }]}
+          links={[{ href: "/teachers", label: "For teachers and parents" }]}
+        />
         <article className={s.body}>
           <section id="what">
             <h2>What Model UN is</h2>

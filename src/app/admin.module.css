@@ -159,7 +159,7 @@
 .empty::before { content: ""; width: 40px; height: 40px; margin-bottom: 6px; background: var(--accent); mask: var(--globe-mark) center / contain no-repeat; }
 .empty :global(.drawing) { display: none; }
 .empty p { max-width: 22ch; font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.03em; word-spacing: 0.1em; color: var(--ink); text-wrap: balance; }
-.empty p em { font-style: italic; color: var(--accent); }
+.empty p em { font-style: normal; color: var(--accent); }
 .empty span { max-width: 46ch; text-wrap: pretty; }
 .empty :global(.button) { margin-top: 16px; width: min(100%, 440px); }
 

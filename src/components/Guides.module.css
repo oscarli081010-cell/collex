@@ -21,8 +21,8 @@
 /* The line that used to sit in the band, now the page's opening line under it. */
 .intro { font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 62ch; text-wrap: pretty; }
 .guide .intro { margin-bottom: 8px; }
-/* The words a guide marks as the ones not to miss, in the band's accent italic. */
-.guide em { font-style: italic; color: var(--accent); }
+/* The words a guide marks as the ones not to miss, in the band’s accent colour. */
+.guide em { font-style: normal; color: var(--accent); }
 
 /* The guide as a PDF, under its opening line. */
 .pdf { margin-block: 4px 8px; }

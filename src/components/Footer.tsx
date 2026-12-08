@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mark, Wordmark } from "@/lib/brand";
+import FooterBrand from "./FooterBrand";
 import styles from "./Footer.module.css";
 
 export const CONTACT = "hello@collex.au";
@@ -35,11 +36,7 @@ export default function Footer() {
     <footer className={`${styles.footer} siteFooter`}>
       <div className={`container ${styles.inner}`}>
         {/* Collex itself: the mark at the centre of the globe, the name under it. */}
-        <Link href="/" className={styles.brand} aria-label="Collex home">
-          <span className={styles.mark}><Mark size={76} /></span>
-          <Wordmark size={46} />
-          <span className={styles.tagline}>Sydney Model UN, in one place</span>
-        </Link>
+        <FooterBrand />
 
         <nav className={styles.cols} aria-label="Footer">
           {COLUMNS.map((c) => (
@@ -73,6 +70,8 @@ export default function Footer() {
           via Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, resized and cropped
         </p>
       </div>
+      {/* Collex again, as large as the band is wide and barely there, along its foot. */}
+      <div className={styles.giant} aria-hidden="true"><Mark size={100} /><Wordmark size={100} /></div>
     </footer>
   );
 }

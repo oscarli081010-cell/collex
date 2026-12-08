@@ -161,7 +161,7 @@
 }
 em.lit { --from: var(--accent); --glow: color-mix(in oklab, var(--accent) 30%, #fff); }
 @keyframes litSweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-.title em, .h2 em, .stepTitle em { font-style: italic; color: var(--accent); }
+.title em, .h2 em, .stepTitle em { font-style: normal; color: var(--accent); }
 /* The scroll cue: small and quiet under the links; it nudges twice once the page has arrived, and fades out as soon as
    the page moves (where the browser can tie it to the scroll). */
 .scrollCue {
