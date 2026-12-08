@@ -80,6 +80,12 @@ export default function Chambers() {
     if (v !== view) setFrom(order.indexOf(v) > order.indexOf(view) ? "right" : "left");
     setView(v);
   };
+  // The ended stage's See the Report opens Analytics.
+  useEffect(() => {
+    const open = () => { setFrom("right"); setView("analytics"); };
+    window.addEventListener("chambers:report", open);
+    return () => window.removeEventListener("chambers:report", open);
+  }, []);
   // Delegates' devices, for a shared committee. Asked for often while they are on; otherwise only now and then.
   const [devOn, setDevOn] = useState(false);
   const rm = useChairRoom(cloudId && session && status !== "denied" && status !== "signin" ? cloudId : null, devOn);

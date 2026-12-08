@@ -524,6 +524,8 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         </>,
       };
       case "ended": return {
+        // The committee is over: the one next move is its report, in Analytics (By State, Activity, Scores, Export PDF).
+        p: <button type="button" className="button" onClick={() => window.dispatchEvent(new Event("chambers:report"))}>See the Report</button>,
         b: <VoteStats c={c} grid />,
         m: <button type="button" className="button secondary" onClick={() => act(ch.reopenCommittee)}>Reopen the Committee</button>,
       };

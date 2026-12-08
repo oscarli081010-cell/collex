@@ -134,6 +134,8 @@ export type Report = {
   minutesCut: boolean;
   /** More than one day: the minutes and activity say which day each line is from. */
   days: boolean;
+  /** The organisers' copy: no chairs' marks or notes, and no votes or minutes (the secretariat's wall holds neither). */
+  lean?: boolean;
 };
 
 const ATTEND: Record<ch.Attend, string> = { absent: "Absent", present: "Present", voting: "Present and voting" };
@@ -146,7 +148,7 @@ export function hasActivity(c: Chamber): boolean {
     || Object.values(c.scores ?? {}).some((sc) => String(sc?.note ?? "").trim() || String(sc?.memo ?? "").trim() || ch.SCORE_KEYS.some((k) => Number(sc?.[k]) > 0));
 }
 
-export function reportData(c: Chamber, opts: { conference?: string | null } = {}): Report {
+export function reportData(c: Chamber, opts: { conference?: string | null; /** The organisers' copy, built from what their wall holds. */ lean?: boolean } = {}): Report {
   const name = (id: string | null | undefined) => (id ? ch.nameOf(c, id) || "A removed state" : "");
   const t = c.tr;
   const replies = repliesOf(c);
@@ -181,7 +183,7 @@ export function reportData(c: Chamber, opts: { conference?: string | null } = {}
   const motions = t?.motions ?? [];
   const docs = t?.docs ?? [];
   const resVotes = votes.filter((v) => v.question.startsWith("Resolution") && !v.reopened);
-  const figures: { label: string; value: string }[] = [
+  const all: { label: string; value: string }[] = [
     { label: "States", value: String(c.delegates.length) },
     { label: "Speeches", value: String(speeches) },
     { label: "Speaking Time", value: ch.clock(secs * 1000) },
@@ -200,6 +202,10 @@ export function reportData(c: Chamber, opts: { conference?: string | null } = {}
     ] : []),
   ];
 
+  // The organisers' copy leaves out the figures counted from the minutes, which their wall doesn't hold.
+  const fromMinutes = t ? ["Votes Taken"] : ["Votes Taken", "Resolutions Passed", "Resolutions Failed"];
+  const figures = opts.lean ? all.filter((f) => !fromMinutes.includes(f.label)) : all;
+
   return {
     title: c.name.trim() || "Committee",
     procedure: ch.procedureName(c),
@@ -208,6 +214,7 @@ export function reportData(c: Chamber, opts: { conference?: string | null } = {}
     dates: times.length ? dateRange(from, to) : "",
     resolutions: docs.map((d) => ({ title: d.title, result: d.result === "passed" ? "Passed" : d.result === "failed" ? "Failed" : "Not voted on" })),
     figures, rollHeads, roll,
+    ...(opts.lean ? { lean: true } : {}),
     marks: ch.SCORE_KEYS.map((k) => ch.SCORE_LABEL[k]),
     states,
     notes: states.filter((r) => r.memo || r.feedback).map((r) => ({ name: r.name, total: r.total, memo: r.memo, feedback: r.feedback })), // in the table's order
@@ -300,13 +307,13 @@ export function reportHtml(r: Report): string {
 
   const mk = r.marks.length;
   const states = section("By State", r.states.length ? `<table><thead>`
-    + `<tr class="grp"><th></th><th colspan="7">Activity</th><th colspan="${mk + 1}" class="sep">Chairs&rsquo; Marks</th></tr>`
+    + (r.lean ? "" : `<tr class="grp"><th></th><th colspan="7">Activity</th><th colspan="${mk + 1}" class="sep">Chairs&rsquo; Marks</th></tr>`)
     + `<tr><th>State</th><th class="n">Speeches</th><th class="n">Speaking Time</th><th class="n">POIs Asked</th><th class="n">POIs Answered</th><th class="n">Rights of Reply</th><th class="n">Amendments</th><th class="n">Signed</th>`
-    + r.marks.map((m, i) => `<th class="n${i === 0 ? " sep" : ""}">${esc(m)}</th>`).join("") + `<th class="n">Total</th></tr></thead><tbody>`
+    + (r.lean ? "" : r.marks.map((m, i) => `<th class="n${i === 0 ? " sep" : ""}">${esc(m)}</th>`).join("") + `<th class="n">Total</th>`) + `</tr></thead><tbody>`
     + r.states.map((s) => `<tr><td class="st">${esc(s.name)}${s.roles.map((x) => `<span class="role">${esc(x)}</span>`).join("")}</td>`
       + `<td class="n">${s.speeches}</td><td class="n">${ch.clock(s.secs * 1000)}</td><td class="n">${s.asked}</td><td class="n">${s.answered}</td><td class="n">${s.replies}</td><td class="n">${s.amendments}</td><td class="n">${s.signed}</td>`
-      + s.marks.map((m, i) => `<td class="n${i === 0 ? " sep" : ""}">${Number(m) || 0}</td>`).join("") + `<td class="n tot">${Number(s.total) || 0}&thinsp;/&thinsp;${mk * 10}</td></tr>`).join("")
-    + `</tbody></table><p class="fine">Sorted by speaking time. Each mark is out of 10.</p>` : none("No states in this committee."));
+      + (r.lean ? "" : s.marks.map((m, i) => `<td class="n${i === 0 ? " sep" : ""}">${Number(m) || 0}</td>`).join("") + `<td class="n tot">${Number(s.total) || 0}&thinsp;/&thinsp;${mk * 10}</td>`) + `</tr>`).join("")
+    + `</tbody></table><p class="fine">${r.lean ? "Sorted by speaking time. The chairs&rsquo; marks and notes, the votes and the minutes stay with the chairs." : "Sorted by speaking time. Each mark is out of 10."}</p>` : none("No states in this committee."));
 
   // Two kinds of writing, each under its own name: only the feedback is ever sent to a delegate.
   const written = (title: string, text: string) => (text ? `<h4>${esc(title)}</h4><p>${esc(text)}</p>` : "");
@@ -339,6 +346,7 @@ export function reportHtml(r: Report): string {
     + timed(r.minutes, r.days, 2, (x) => `<tr><td class="t">${esc(timeOf(x.at))}</td><td>${esc(x.text)}</td></tr>`) + `</table>`
     + (r.minutesCut ? `<p class="fine">The minutes keep their latest ${ch.LOG_MAX} entries; earlier ones, and any votes in them, are no longer held.</p>` : "") : none("No minutes yet."));
 
+  if (r.lean) return head + figures + states + roll + motions + replies + activity;
   return head + figures + states + notes + roll + votes + motions + replies + activity + minutes;
 }
 

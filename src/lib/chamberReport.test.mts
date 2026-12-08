@@ -241,4 +241,14 @@ ok(html.includes("are never released"), "and the page says which is which");
   ok(reportData(x).activity.some((a) => a.who === "A removed state"), "a removed state is named as one");
   ok(!/content:"[^"]*<[^"]*"/.test(reportCss({ title: "a</style><script>" })) && reportCss({ title: 'x" ; } body{display:none' }).includes('x\\" ; }'), "the title is safe in the page's style");
 }
+// The organisers' copy: even given a committee with marks and notes in it, none of them, the votes or the minutes are printed.
+{
+  const lean = reportHtml(reportData(c, { conference: "A Conference", lean: true }));
+  const count = (t: string, x: string) => t.split(x).length - 1;
+  ok(!lean.includes("Marks") && !lean.includes("Private Notes") && !lean.includes("Feedback for the Delegate"), "no marks or notes headings");
+  ok(!lean.includes("Clear and well researched") && !lean.includes("Quiet in the first session") && !lean.includes("thoughtful speech"), "no feedback or private notes");
+  ok(!lean.includes("<h2>Votes") && !lean.includes("<h2>Minutes") && !lean.includes("Votes Taken"), "no votes or minutes");
+  ok(lean.includes("<h2>By State") && lean.includes("<h2>Attendance") && lean.includes("<h2>Activity"), "what happened is there");
+  ok(count(lean, "<tr") === count(lean, "</tr>") && count(lean, "<table") === count(lean, "</table>"), "every table is closed");
+}
 console.log(`chamberReport: ${checks} checks passed`);

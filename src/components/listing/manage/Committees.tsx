@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import { STEP, ago } from "@/lib/chamberLabels";
+import { hasActivity, reportCss, reportData, reportHtml } from "@/lib/chamberReport";
+import { printHtml } from "@/lib/printables";
 import { supabase } from "@/lib/supabase";
 import { Gavel } from "../../Drawings";
 import Section from "../Section";
@@ -75,6 +77,9 @@ export default function Committees({ ctx }: { ctx: ListingCtx }) {
                     </>
                   ) : null}
                   <span className={h.note}>Chaired by {r.chairs.join(", ") || "nobody yet"}</span>
+                  {/* The organisers' copy of the committee's report: who spoke and for how long, attendance, motions and replies.
+                      The chairs' marks and notes, the votes and the minutes are not in it: the wall never holds them. */}
+                  {s && hasActivity(s) && <button type="button" className="button secondary sm block" onClick={() => { const rep = reportData(s, { conference: c.name, lean: true }); void printHtml(`${rep.title} Report`, reportCss(rep), reportHtml(rep)); }}>Report</button>}
                 </div>
               );
             })}
