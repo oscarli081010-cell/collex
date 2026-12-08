@@ -181,7 +181,7 @@ function StageMarks({ c, act, who }: { c: Chamber; act: Act; who: string }) {
         <label key={k} htmlFor={`fl-mk-${k}`}>
           <span>{ch.SCORE_LABEL[k]}</span>
           <input id={`fl-mk-${k}`} className="control num" type="number" inputMode="numeric" min={0} max={10} step={1} value={sc[k]}
-            onFocus={(e) => e.currentTarget.select()}
+            onFocus={(e) => e.currentTarget.select()} onClick={(e) => e.currentTarget.select()}
             onChange={(e) => { const n = Math.max(0, Math.min(10, Math.round(Number(e.target.value) || 0))); if (n !== sc[k]) void act((x) => ch.setScore(x, who, { [k]: n }), false); }} />
         </label>
       ))}
