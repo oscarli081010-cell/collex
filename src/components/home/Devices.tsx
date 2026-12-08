@@ -12,8 +12,8 @@ export function Shot({ name, alt, kind, sizes, priority }: { name: string; alt: 
   const { w, h } = kind === "laptop" ? LAPTOP : PHONE;
   return (
     <>
-      <Image className={`${s.shot} ${s.onLight}`} src={`/img/home/${name}-light.webp`} alt={alt} width={w} height={h} sizes={sizes} fetchPriority={priority ? "high" : undefined} />
-      <Image className={`${s.shot} ${s.onDark}`} src={`/img/home/${name}-dark.webp`} alt={alt} width={w} height={h} sizes={sizes} fetchPriority={priority ? "high" : undefined} />
+      <Image className={`${s.shot} ${s.onLight}`} src={`/img/home2/${name}-light.webp`} alt={alt} width={w} height={h} sizes={sizes} fetchPriority={priority ? "high" : undefined} />
+      <Image className={`${s.shot} ${s.onDark}`} src={`/img/home2/${name}-dark.webp`} alt={alt} width={w} height={h} sizes={sizes} fetchPriority={priority ? "high" : undefined} />
     </>
   );
 }
@@ -62,6 +62,18 @@ export function Screen({ children, className }: { children: React.ReactNode; cla
   return (
     <div className={`${s.device} ${className ?? ""}`}>
       <div className={s.screen}><div className={s.screenInner}>{children}</div></div>
+    </div>
+  );
+}
+
+/** A plain browser window: a bar with the address, and the page under it. */
+export function Browser({ children, className, address }: { children: React.ReactNode; className?: string; address: string }) {
+  return (
+    <div className={`${s.device} ${className ?? ""}`}>
+      <div className={s.browser}>
+        <div className={s.browserBar} aria-hidden="true"><i /><i /><i /><span>{address}</span></div>
+        <div className={s.browserView}>{children}</div>
+      </div>
     </div>
   );
 }

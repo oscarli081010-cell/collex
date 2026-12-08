@@ -119,7 +119,7 @@
 /* The first screen. Equal rows above and below hold the title, search and links in the middle of the window under the
    top bar; the notice, if there is one, sits in the top row a third of the way down from the bar. */
 .hero {
-  position: relative; display: grid; grid-template-rows: 1fr auto auto auto 1fr; justify-items: center; row-gap: 22px;
+  position: relative; display: grid; grid-template-rows: 1fr auto auto auto auto 1fr; justify-items: center; row-gap: 22px;
   text-align: center; min-height: calc(100svh - var(--topbar-h, 72px)); padding-block: 0;
 }
 /* Stretchy space around the block keeps it centred. With a notice, the notice sits a third of the way from the top bar
@@ -142,9 +142,13 @@
 }
 @keyframes globeIn { from { opacity: 0; scale: 0.96; } }
 @media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } }
-.hero > .title { grid-row: 2; }
-.hero > .heroSearch { grid-row: 3; }
-.hero > .heroLinks { grid-row: 4; }
+.hero > .heroMark { grid-row: 2; }
+.hero > .title { grid-row: 3; }
+.hero > .heroSearch { grid-row: 4; }
+.hero > .heroLinks { grid-row: 5; }
+/* The C over the headline, in the accent. Its two blades are separate shapes, so they can move apart. */
+.heroMark { display: block; height: clamp(64px, 7.4vw, 108px); width: auto; overflow: visible; color: var(--accent); margin-bottom: clamp(2px, 0.6vw, 10px); }
+.bladeTop, .bladeBottom { transform-box: fill-box; transform-origin: 50% 50%; }
 .noticeRow { grid-row: 1; align-self: stretch; max-width: 100%; margin-bottom: -22px; display: flex; flex-direction: column; }
 .noticeRow::before { content: ""; flex: 1 0 0; }
 .noticeRow::after { content: ""; flex: 2 0 0; }
@@ -212,34 +216,53 @@
 .search:focus-within .searchGo { background: var(--accent); }
 .search:focus-within .searchGo svg { transform: translateX(2px); }
 
-/* The laptop and phone: a little up under the search, with clear room before the statement's first line. */
+/* Under the first screen the C opens: its blades part, and the site comes out between them as a browser window with
+   the phone beside it. At rest the blades sit large and faint behind the window, one past each far corner. */
 .stage { margin-top: clamp(24px, 3vw, 40px); margin-bottom: clamp(72px, 10vw, 160px); view-timeline: --stage block; scroll-margin-top: 88px; }
-.stageInner { position: relative; width: min(100%, 1000px); margin: 0 auto; }
-.stagePhone { position: absolute; right: 2%; bottom: 4%; width: 19%; }
+.stageInner { position: relative; width: min(100%, 1000px); margin: 0 auto; padding-block: clamp(36px, 7vw, 96px); }
+.stageMark {
+  position: absolute; z-index: 0; left: 50%; top: 50%; height: 100%; width: auto; overflow: visible;
+  translate: -50% -50%; color: var(--accent); opacity: 0.16; pointer-events: none;
+}
+.stageMark .bladeTop { transform: translate(34%, -6%); }
+.stageMark .bladeBottom { transform: translate(-30%, 6%); }
+.stageBrowser { position: relative; z-index: 1; transform-origin: 50% 8%; }
+.stagePhone { position: absolute; z-index: 2; right: -3%; bottom: clamp(4px, 2vw, 28px); width: 19%; }
+.browser {
+  overflow: hidden; border: 1px solid var(--line-strong); border-radius: 1.5cqw; background: var(--panel);
+  box-shadow: 0 1px 2px rgba(var(--shadow-rgb), 0.05), 0 5cqw 9cqw -4cqw rgba(var(--shadow-rgb), 0.4);
+}
+.browserBar {
+  position: relative; display: flex; align-items: center; gap: 0.75cqw; height: 4.2cqw; padding-inline: 1.7cqw;
+  border-bottom: 1px solid var(--line); background: var(--bg);
+}
+.browserBar i { width: 1.1cqw; height: 1.1cqw; border-radius: 50%; background: var(--line-strong); }
+.browserBar span {
+  position: absolute; left: 50%; translate: -50% 0; min-width: 34%; padding: 0.55cqw 2cqw; border-radius: 99px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--muted); font: 500 1.25cqw/1 var(--sans); text-align: center;
+}
+.browserView { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--bg); }
 
-/* ---------- Statement ---------- */
-/* The page holds still while the words light up one after another; the two old hunting grounds are struck out as it moves on. */
-.statement { padding-block: clamp(120px, 16vw, 220px) 0; view-timeline: --st block; }
-.statementText {
-  max-width: 23ch; margin: 0 auto; text-align: center;
-  font-size: clamp(34px, 5.2vw, 76px); line-height: 1.12; letter-spacing: -0.02em;
+/* ---------- Gather ---------- */
+/* Where the details used to be, drawn into the C. Without scroll motion this is the finished section: the old places
+   in a row, crossed out, then the C, the line and what every page carries. */
+.gather { padding-top: clamp(120px, 14vw, 200px); view-timeline: --st block; --ux: min(1vw, 12px); --uy: min(1.25svh, 12px); }
+.gatherInner { display: flex; flex-direction: column; align-items: center; gap: clamp(16px, 2.4svh, 26px); text-align: center; }
+.gatherCore { display: flex; flex-direction: column; align-items: center; gap: clamp(20px, 3svh, 32px); }
+.sources { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 560px; }
+.source {
+  padding: 9px 15px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel);
+  color: var(--muted); font-size: clamp(13px, 1.1vw, 15px); font-weight: 500; line-height: 1; white-space: nowrap;
+  text-decoration: line-through; box-shadow: 0 10px 24px -16px rgba(var(--shadow-rgb), 0.35);
 }
-.line { display: block; }
-.line + .line { margin-top: 0.5em; }
-.statementText em { font-style: italic; color: var(--accent); }
-.w { display: inline-block; }
-.chip {
-  position: relative; display: inline-flex; align-items: center; gap: 0.45em; vertical-align: 0.18em;
-  padding: 0.5em 1em 0.5em 0.85em; margin-inline: 0.04em; border: 1px solid var(--line-strong); border-radius: 999px;
-  background: var(--panel); color: var(--ink); font: 500 0.38em/1 var(--sans); letter-spacing: 0; white-space: nowrap;
-  box-shadow: 0 10px 24px -16px rgba(var(--shadow-rgb), 0.35);
+.gatherMark { display: block; height: clamp(64px, 9svh, 96px); width: auto; overflow: visible; color: var(--accent); }
+.gatherTitle { max-width: 12ch; }
+.facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.fact {
+  display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 999px;
+  background: var(--accent); color: #fff; font-size: 15px; font-weight: 500; line-height: 1;
 }
-.chipIcon { display: inline-flex; color: var(--faint); font-size: 1.15em; }
-.chipIcon, .chipText { opacity: 0.45; }
-.strike {
-  position: absolute; left: 0.7em; right: 0.7em; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px;
-  background: var(--ink); transform-origin: 0 50%;
-}
+.fact::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.7; }
 
 /* ---------- Sections ---------- */
 .section { padding-top: clamp(120px, 14vw, 200px); }
@@ -389,13 +412,19 @@
 @keyframes up { from { opacity: 0; transform: translateY(24px); } }
 @keyframes upNow { from { transform: translateY(14px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
-@keyframes heroTurn { from { transform: rotateX(-38deg) rotateY(-42deg) translateY(6%); } to { transform: rotateX(-11deg) rotateY(-4deg) translateY(-3%); } }
-@keyframes lidOpen { from { transform: rotateX(-26deg); } to { transform: rotateX(8deg); } }
+@keyframes bladeTopIn { from { opacity: 0; transform: translate(46%, -34%) rotate(16deg); } }
+@keyframes bladeBottomIn { from { opacity: 0; transform: translate(-46%, 34%) rotate(16deg); } }
+@keyframes heroPart { to { scale: 1.18; opacity: 0; } }
+@keyframes heroTopPart { to { transform: translate(30%, -10%); } }
+@keyframes heroBottomPart { to { transform: translate(-30%, 10%); } }
+@keyframes stageMarkIn { from { scale: 0.14; translate: -50% -90%; opacity: 1; } 40% { scale: 0.26; translate: -50% -82%; opacity: 1; } }
+@keyframes stageBladeIn { from { transform: none; } }
+@keyframes browserIn { from { opacity: 0; transform: scale(0.42); } 55% { opacity: 1; } }
+@keyframes sourceIn { from { translate: calc(-50% + var(--x) * var(--ux)) calc(-50% + var(--y) * var(--uy)); rotate: var(--r); scale: 1; opacity: 1; } 70% { opacity: 1; } to { translate: -50% -50%; rotate: 0deg; scale: 0.25; opacity: 0; } }
+@keyframes markBeat { from { scale: 1; } 55% { scale: 1.5; } to { scale: 1.32; } }
+@keyframes titleLit { from { opacity: 0.14; transform: translateY(0.18em); } }
+@keyframes factIn { from { opacity: 0; transform: translateY(18px) scale(0.92); } }
 @keyframes phoneUp { from { transform: translateY(34%); } to { transform: translateY(-8%); } }
-@keyframes wordGlint { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-@keyframes wordLit { from { opacity: 0.12; transform: translateY(0.14em); } to { opacity: 1; transform: none; } }
-@keyframes strike { from { transform: scaleX(0); } to { transform: none; } }
-@keyframes chipDim { from { opacity: 1; } to { opacity: 0.45; } }
 @keyframes panelIn { from { transform: scale(0.93); } to { transform: none; } }
 @keyframes screenIn { from { transform: translateY(10%) scale(0.92); opacity: 0.4; } 60% { opacity: 1; } to { transform: translateY(-4%) scale(1.01); opacity: 1; } }
 @keyframes laptopIn { from { transform: translateY(26%); } to { transform: translateY(-5%); } }
@@ -428,6 +457,11 @@
   .hero > :nth-child(4) { animation-delay: 270ms; }
   .hero > :nth-child(5) { animation-delay: 360ms; }
   .hero > :nth-child(6) { animation-delay: 450ms; }
+  .hero > :nth-child(7) { animation-delay: 540ms; }
+  /* The C is put together from its two blades as the page arrives. */
+  .hero > .heroMark { animation: none; }
+  .heroMark .bladeTop { animation: bladeTopIn 1200ms var(--ease-smooth-out) 120ms backwards; }
+  .heroMark .bladeBottom { animation: bladeBottomIn 1200ms var(--ease-smooth-out) 120ms backwards; }
   .title[data-wave] .ch { animation: chWave 720ms var(--ease-smooth-out) calc(var(--i) * 26ms); }
   .title[data-wave] em .ch { animation-name: chWave, chGlow; animation-duration: 720ms, 720ms; }
   .scrollCue svg { animation: cueNudge 1.8s var(--ease-in-out, ease-in-out) 1.6s 2; }
@@ -436,33 +470,27 @@
     /* Every device moves for the whole time it is on screen, so none of them stops dead partway: the motion runs from the
        moment it enters to the moment it leaves, eased so most of it happens on the way in and the rest is a slow drift
        on the way out. Halfway through, each is about where it used to come to rest. */
-    .stageBody, .stageLid, .stagePhone, .duoScreen, .duoLaptop, .duoBody, .tourSticky { --drift: cubic-bezier(0.22, 0.6, 0.3, 1); }
-    /* The laptop turns towards you and its lid opens as the stage scrolls up; the phone rises past it. */
-    .stageBody { animation: heroTurn var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 100%; }
-    .stageLid { animation: lidOpen var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 70%; }
+    .stagePhone, .duoScreen, .duoLaptop, .duoBody, .tourSticky { --drift: cubic-bezier(0.22, 0.6, 0.3, 1); }
+    /* Leaving the first screen, the C over the headline starts to part and fades… */
+    .hero > .heroMark { animation: heroPart linear both; animation-timeline: scroll(root); animation-range: 40px 420px; }
+    .heroMark .bladeTop { animation: bladeTopIn 1200ms var(--ease-smooth-out) 120ms backwards, heroTopPart linear both; animation-timeline: auto, scroll(root); animation-range: normal, 40px 420px; }
+    .heroMark .bladeBottom { animation: bladeBottomIn 1200ms var(--ease-smooth-out) 120ms backwards, heroBottomPart linear both; animation-timeline: auto, scroll(root); animation-range: normal, 40px 420px; }
+    /* …and below it the C arrives whole, then opens: the blades move out to the corners as the window grows from the
+       gap between them, and the phone rises past. */
+    .stageMark { animation: stageMarkIn linear both; animation-timeline: --stage; animation-range: entry 0% entry 88%; }
+    .stageMark .bladeTop, .stageMark .bladeBottom { animation: stageBladeIn var(--ease-smooth-out, ease-out) both; animation-timeline: --stage; animation-range: entry 34% entry 88%; }
+    .stageBrowser { animation: browserIn var(--ease-smooth-out, ease-out) both; animation-timeline: --stage; animation-range: entry 34% entry 88%; }
     .stagePhone { animation: phoneUp var(--drift) both; animation-timeline: --stage; animation-range: cover 0% cover 100%; }
-    /* The statement holds the screen while it lights up (each word's range is set on the word itself). */
-    .statement { height: 170svh; padding: 0; }
-    .statementHold { position: sticky; top: var(--topbar-h, 72px); height: calc(100svh - var(--topbar-h, 72px)); display: grid; place-items: center; } /* centred in what the bar leaves showing */
-    .w { animation: wordLit linear both; animation-timeline: --st; }
-    /* "every conference," : a light runs through the letters once they are lit. The text is painted by its background, so
-       the padding (taken back by the margin) leaves room for the italic's overhang and the descenders. */
-    .w.glint {
-      color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
-      background-image: linear-gradient(105deg, var(--accent) 0 36%, color-mix(in oklab, var(--accent) 28%, #fff) 50%, var(--accent) 64% 100%);
-      background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat;
-      padding: 0.08em 0.14em 0.24em; margin: -0.08em -0.14em -0.24em;
-    }
-    /* The sweep itself runs on a clock once the words are lit (StatementGlint sets data-glint): "every" first, then
-       "conference," straight after, each for its share of the pass. Once played it rests on the plain accent. */
-    .statement[data-glint="play"] .w.glint {
-      animation: wordLit linear both, wordGlint var(--glint-ms, 600ms) linear var(--glint-delay, 0ms) both; animation-timeline: --st, auto;
-    }
-    .statement[data-glint="done"] .w.glint { background-position: 0% 0; }
-    /* The strikes are drawn once the hold lets go, while the sentence scrolls on up, so the page never sits still at the end
-       looking like its bottom. */
-    .strike { animation: strike linear both; animation-timeline: --st; animation-range: exit 0% exit 28%; }
-    .chipIcon, .chipText { animation: chipDim linear both; animation-timeline: --st; animation-range: exit 0% exit 32%; }
+    /* The gather holds the screen. The old places start scattered around the C and are drawn into it one after
+       another (each one's range is set on it); the C beats once, the line lights and the three facts come up. */
+    .gather { height: 220svh; padding: 0; }
+    .gatherHold { position: sticky; top: var(--topbar-h, 72px); height: calc(100svh - var(--topbar-h, 72px)); display: grid; place-items: center; }
+    .gatherCore { position: relative; padding-block: calc(var(--uy) * 12); }
+    .sources { position: absolute; inset: 0; display: block; max-width: none; }
+    .source { position: absolute; left: 50%; top: 50%; text-decoration: none; color: var(--ink); animation: sourceIn cubic-bezier(0.5, 0, 0.75, 0.4) both; animation-timeline: --st; }
+    .gatherMark { animation: markBeat ease-in-out both; animation-timeline: --st; animation-range: contain 56% contain 68%; }
+    .gatherTitle { animation: titleLit linear both; animation-timeline: --st; animation-range: contain 54% contain 70%; }
+    .fact { animation: factIn var(--ease-smooth-out, ease-out) both; animation-timeline: --st; }
     /* Headings, rows and tiles rise in as they enter. */
     .page [data-rise] { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     /* The dark band grows to full width as it arrives, and its two screens come together. */
@@ -487,7 +515,6 @@
     .scrollCue { animation: cueOut linear both; animation-timeline: scroll(root); animation-range: 0px 160px; }
   }
   @supports not (animation-timeline: view()) {
-    .stageInner { animation: up 1100ms var(--ease-smooth-out) 300ms backwards; }
     :global(html.pfx) .page [data-rise] { transition: opacity 900ms var(--ease-smooth-out), transform 900ms var(--ease-smooth-out); }
     :global(html.pfx) .page [data-wait]:not([data-in]) { opacity: 0; transform: translateY(32px); }
   }
@@ -520,9 +547,8 @@
   .duoLaptop figcaption { display: none; }
 }
 @media (max-width: 640px) {
-  .stagePhone { width: 27%; right: -1%; bottom: 2%; }
+  .stagePhone { width: 26%; right: -1%; }
   .l3Body { width: 80%; }
-  .stageBody { margin-left: 0; }
   .nextRow { grid-template-columns: minmax(0, 1fr) 18px; gap: 6px 16px; padding: 22px 0; }
   .nextWhen { grid-row: 2; }
   .nextArrow { grid-row: 1 / 3; grid-column: 2; }

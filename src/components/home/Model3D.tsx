@@ -633,7 +633,7 @@ function start(m: Mods, gltf: GLTF, canvas: HTMLCanvasElement, device: HTMLEleme
     const key = `${w.shot}|${w.ring ? 1 : 0}|${dark ? "d" : "l"}`;
     if (shown?.key === key || pending === key) return;
     pending = key;
-    loadImage(`/img/home/${w.shot}-${dark ? "dark" : "light"}.webp`).then((img) => {
+    loadImage(`/img/home2/${w.shot}-${dark ? "dark" : "light"}.webp`).then((img) => {
       if (pending !== key) return;
       pending = "";
       const sameShot = shown && shown.key.split("|")[0] === w.shot; // a ring or a theme change swaps at once
