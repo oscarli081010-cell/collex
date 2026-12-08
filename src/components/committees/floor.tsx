@@ -170,6 +170,26 @@ function AmendCard({ c, a, by = true, short = false }: { c: Chamber; a: ch.Amend
 }
 
 /* The floor: who has it, the time, and the one thing the chair does next. */
+
+/** The chairs' four marks out of 10 for the state the notes are on, under the notes, so a speech can be marked while it
+ *  is fresh. They are the same marks Analytics' Scores tab keeps; typing in a box never works the console's keys. */
+function StageMarks({ c, act, who }: { c: Chamber; act: Act; who: string }) {
+  const sc = ch.scoreOf(c, who);
+  return (
+    <div className={s.stageMarks} role="group" aria-label={`Marks for ${ch.nameOf(c, who)}`}>
+      {ch.SCORE_KEYS.map((k) => (
+        <label key={k} htmlFor={`fl-mk-${k}`}>
+          <span>{ch.SCORE_LABEL[k]}</span>
+          <input id={`fl-mk-${k}`} className="control num" type="number" inputMode="numeric" min={0} max={10} step={1} value={sc[k]}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => { const n = Math.max(0, Math.min(10, Math.round(Number(e.target.value) || 0))); if (n !== sc[k]) void act((x) => ch.setScore(x, who, { [k]: n }), false); }} />
+        </label>
+      ))}
+      <p className={s.stageMarksTotal}><strong>{ch.scoreTotal(sc)}</strong> / 40</p>
+    </div>
+  );
+}
+
 export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: Act; left: number; now: number; state: string; toggle: () => void }) {
   const rank = useContext(RankCtx);
   const sp = c.speech;
@@ -700,7 +720,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         </>} />
       {slots.under}
       {replyOpen && !replyWhy && <section className={`panel ${s.floorMore}`} aria-label="Right of reply"><ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} /></section>}
-      {noteWho && <section className={`panel ${s.floorMore} ${s.floorNotes}`} aria-label="Speaker notes"><NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" /></section>}
+      {noteWho && <section className={`panel ${s.floorMore} ${s.floorNotes}`} aria-label="Speaker notes"><NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" /><StageMarks c={c} act={act} who={noteWho} /></section>}
     </div>
   );
 }
