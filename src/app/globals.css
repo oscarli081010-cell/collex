@@ -311,11 +311,11 @@ select.control {
 @media (max-width: 820px) { :root { --topbar-h: 64px; } }
 /* The committee console puts the site bar away, for room (a button in its header brings it back). */
 html[data-bar="off"] { --topbar-h: 0px; }
-/* Committees (the chairs' page: starting one, the console and its tabs) at 90%, as with the browser zoomed out, on a
-   laptop or wider. The site's bar above it and the display stay at full size. Inside, lengths shrink with the zoom, so
+/* A running committee (the console and its tabs) at 90%, as with the browser zoomed out, on a laptop or wider. Starting,
+   joining and listing committees stay at full size, as do the site's bar and the display. Inside, lengths shrink with the zoom, so
    the bar's height and the window's height are given back at screen size for the parts that stick under the bar. */
 @media (min-width: 1024px) {
-  .committeesZoom { zoom: 0.9; --topbar-h: calc(72px / 0.9); --vh100: calc(100dvh / 0.9); }
+  html[data-console="on"] .committeesZoom { zoom: 0.9; --topbar-h: calc(72px / 0.9); --vh100: calc(100dvh / 0.9); }
   html[data-bar="off"] .committeesZoom { --topbar-h: 0px; }
 }
 html[data-bar="off"] .topbar { display: none; }
