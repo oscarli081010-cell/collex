@@ -12,8 +12,8 @@ export function Shot({ name, alt, kind, sizes, priority }: { name: string; alt: 
   const { w, h } = kind === "laptop" ? LAPTOP : PHONE;
   return (
     <>
-      <Image className={`${s.shot} ${s.onLight}`} src={`/img/home2/${name}-light.webp`} alt={alt} width={w} height={h} sizes={sizes} fetchPriority={priority ? "high" : undefined} />
-      <Image className={`${s.shot} ${s.onDark}`} src={`/img/home2/${name}-dark.webp`} alt={alt} width={w} height={h} sizes={sizes} fetchPriority={priority ? "high" : undefined} />
+      <Image className={`${s.shot} ${s.onLight}`} src={`/img/home3/${name}-light.webp`} alt={alt} width={w} height={h} sizes={sizes} fetchPriority={priority ? "high" : undefined} />
+      <Image className={`${s.shot} ${s.onDark}`} src={`/img/home3/${name}-dark.webp`} alt={alt} width={w} height={h} sizes={sizes} fetchPriority={priority ? "high" : undefined} />
     </>
   );
 }

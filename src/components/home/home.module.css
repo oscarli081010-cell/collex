@@ -148,8 +148,19 @@
 .noticeRow::before { content: ""; flex: 1 0 0; }
 .noticeRow::after { content: ""; flex: 2 0 0; }
 .title { font-size: clamp(48px, 7.6vw, 116px); line-height: 0.95; letter-spacing: -0.025em; max-width: 15ch; cursor: default; }
-.word { white-space: nowrap; }
-.ch { display: inline-block; }
+/* Each part of the headline is painted by its background, so a band of light can cross the letters. At rest the band
+   is parked off the end and the words are their plain colour. The padding (taken back by the margin) leaves room for
+   the italic's overhang and the descenders. */
+.lit {
+  --from: var(--ink); --glow: color-mix(in oklab, var(--ink) 38%, #9db4ee);
+  color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(100deg, var(--from) 0 40%, var(--glow) 50%, var(--from) 60% 100%);
+  background-size: 300% 100%; background-position: 100% 0; background-repeat: no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  padding: 0.08em 0.12em 0.22em; margin: -0.08em -0.12em -0.22em;
+}
+em.lit { --from: var(--accent); --glow: color-mix(in oklab, var(--accent) 30%, #fff); }
+@keyframes litSweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 .title em, .h2 em, .stepTitle em { font-style: italic; color: var(--accent); }
 /* The scroll cue: small and quiet under the links; it nudges twice once the page has arrived, and fades out as soon as
    the page moves (where the browser can tie it to the scroll). */
@@ -228,28 +239,32 @@
 .browserView { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--bg); }
 
 /* ---------- Gather ---------- */
-/* The old places drift past, crossed out, in two rows that run against each other and fade at the window's edges. */
+/* The old places drift past in the heading face, faint and crossed out in the accent, in two rows that run against each
+   other and fade at the window's edges: the same type as the line under them, so it reads as one statement. */
 .gather { padding-top: clamp(110px, 13vw, 190px); scroll-margin-top: 72px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .rows {
-  width: 100%; margin-top: clamp(22px, 2.6vw, 34px); display: flex; flex-direction: column; gap: clamp(10px, 1.2vw, 16px); overflow: hidden; padding-block: 6px;
-  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  width: 100%; margin-top: clamp(18px, 2.2vw, 30px); display: flex; flex-direction: column; gap: clamp(4px, 0.6vw, 10px); overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
 }
 .row { display: flex; width: max-content; }
-.sources { display: flex; flex: none; gap: clamp(10px, 1.2vw, 16px); padding-right: clamp(10px, 1.2vw, 16px); }
+.sources { display: flex; flex: none; align-items: center; }
 .source {
-  padding: clamp(10px, 1vw, 14px) clamp(16px, 1.6vw, 24px); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel);
-  color: var(--muted); font-size: clamp(15px, 1.5vw, 21px); font-weight: 500; line-height: 1; white-space: nowrap;
-  text-decoration: line-through; text-decoration-color: var(--faint);
+  display: inline-flex; align-items: center; white-space: nowrap;
+  font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 3.6vw, 52px); line-height: 1.25; letter-spacing: -0.03em; word-spacing: 0.1em;
+  color: color-mix(in oklab, var(--ink) 26%, var(--bg));
+  text-decoration: line-through; text-decoration-thickness: 0.07em; text-decoration-color: color-mix(in oklab, var(--accent) 55%, var(--bg));
 }
-.gather .gatherTitle { max-width: 17ch; margin-top: clamp(40px, 5vw, 72px); font-size: clamp(46px, 7.4vw, 108px); }
+.source::after { content: ""; width: 0.2em; height: 0.2em; margin-inline: 0.7em; border-radius: 50%; background: color-mix(in oklab, var(--accent) 40%, var(--bg)); }
+.gather .gatherTitle { max-width: 17ch; margin-top: clamp(28px, 3.4vw, 52px); font-size: clamp(46px, 7.4vw, 108px); }
 @keyframes drift { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: no-preference) {
-  .row { animation: drift 46s linear infinite; }
-  .row[data-back] { animation-direction: reverse; animation-duration: 54s; }
+  .row { animation: drift 60s linear infinite; }
+  .row[data-back] { animation-direction: reverse; animation-duration: 72s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .row { width: auto; justify-content: center; }
   .sources { flex-wrap: wrap; justify-content: center; padding: 0 16px; }
+  .source { font-size: clamp(20px, 2.4vw, 30px); }
   .sources[aria-hidden] { display: none; }
 }
 
@@ -413,10 +428,6 @@
 @property --lid-close { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes tourLidOpen { from { --lid-open: -80deg; } to { --lid-open: 0deg; } }
 @keyframes tourLidClose { from { --lid-close: 0deg; } to { --lid-close: -80deg; } }
-/* Hovering the headline sends a wave through it, letter by letter: each one lifts and settles, and the accented words
-   brighten as it passes. */
-@keyframes chWave { 0%, 100% { transform: none; } 40% { transform: translateY(-0.09em) rotate(-2deg); } }
-@keyframes chGlow { 40% { color: color-mix(in oklab, var(--accent) 72%, var(--bg)); text-shadow: 0 0.06em 0.3em var(--accent-soft); } }
 @keyframes cueNudge { 50% { transform: translateY(4px); } }
 @keyframes cueOut { to { opacity: 0; } }
 @keyframes displayGlint {
@@ -443,8 +454,8 @@
   .hero > .heroMark { animation: none; }
   .heroMark .bladeTop { animation: bladeTopIn 1200ms var(--ease-smooth-out) 120ms backwards; }
   .heroMark .bladeBottom { animation: bladeBottomIn 1200ms var(--ease-smooth-out) 120ms backwards; }
-  .title[data-wave] .ch { animation: chWave 720ms var(--ease-smooth-out) calc(var(--i) * 26ms); }
-  .title[data-wave] em .ch { animation-name: chWave, chGlow; animation-duration: 720ms, 720ms; }
+  .title[data-sheen] .lit { animation: litSweep 1100ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .title[data-sheen] em.lit { animation-delay: 420ms; }
   .scrollCue svg { animation: cueNudge 1.8s var(--ease-in-out, ease-in-out) 1.6s 2; }
 
   @supports (animation-timeline: view()) {
