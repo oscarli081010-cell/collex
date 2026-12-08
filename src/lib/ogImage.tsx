@@ -12,9 +12,8 @@ export async function ogImage({ title, italic, lines, footer, photo, pill }: {
   /** The date as on the conference page: the month in the accent colour, then the day. */
   pill?: { month: string; rest: string };
 }) {
-  const [serif, serifItalic, sans] = await Promise.all([
+  const [serif, sans] = await Promise.all([
     readFile(new URL("../assets/fonts/InstrumentSerif-Regular.ttf", import.meta.url)),
-    readFile(new URL("../assets/fonts/InstrumentSerif-Italic.ttf", import.meta.url)),
     readFile(new URL("../assets/fonts/Inter-Medium.ttf", import.meta.url)),
   ]);
   const img = photo ? `data:image/jpeg;base64,${(await readFile(new URL("../../public/img/general-assembly.jpg", import.meta.url))).toString("base64")}` : null;
@@ -38,7 +37,7 @@ export async function ogImage({ title, italic, lines, footer, photo, pill }: {
             )}
             <div style={{ display: "flex", flexDirection: "column", fontFamily: "Instrument Serif", fontSize: size, lineHeight: 1.02, letterSpacing: "-0.02em" }}>
               <span>{title}</span>
-              {italic && <span style={{ fontStyle: "italic", color: "#213a73" }}>{italic}</span>}
+              {italic && <span style={{ color: "#213a73" }}>{italic}</span>}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{lines.map((l) => <div key={l} style={{ fontSize: 28, color: "#6b6e76" }}>{l}</div>)}</div>
           </div>
@@ -54,7 +53,6 @@ export async function ogImage({ title, italic, lines, footer, photo, pill }: {
       ...OG_SIZE,
       fonts: [
         { name: "Instrument Serif", data: serif, style: "normal", weight: 400 },
-        { name: "Instrument Serif", data: serifItalic, style: "italic", weight: 400 },
         { name: "Inter", data: sans, style: "normal", weight: 500 },
       ],
     },

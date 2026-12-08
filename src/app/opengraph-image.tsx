@@ -7,7 +7,7 @@ export const contentType = "image/png";
 export default function Image() {
   return ogImage({
     title: "Sydney Model UN,",
-    italic: "in one place.",
+    italic: "in one place",
     lines: ["Upcoming conferences, dates and links."],
     footer: "collex.au",
   });

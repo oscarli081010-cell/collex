@@ -34,7 +34,7 @@ async function coverData(url: string): Promise<string | null> {
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   let c: Conference | null = null;
   try { c = await getBySlug((await params).slug); } catch { c = null; }
-  if (!c || c.isTemplate) return ogImage({ title: "Sydney Model UN,", italic: "in one place.", lines: ["Upcoming conferences, dates and links."], footer: "collex.au" });
+  if (!c || c.isTemplate) return ogImage({ title: "Sydney Model UN,", italic: "in one place", lines: ["Upcoming conferences, dates and links."], footer: "collex.au" });
 
   const photo = c.cover ? await coverData(c.cover) : null;
   if (photo) {
