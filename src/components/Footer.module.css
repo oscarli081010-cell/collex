@@ -6,22 +6,25 @@
 }
 .inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: clamp(56px, 6vw, 80px) 40px; }
 
-/* Collex itself: the mark at the centre of the faint globe, the name and the line under it. */
-.brand { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--stage-ink); text-decoration: none; }
-.mark { position: relative; display: grid; place-items: center; width: clamp(168px, 18vw, 208px); aspect-ratio: 1; margin-bottom: 10px; color: var(--stage-ink); }
-/* --gx and --gy (each -1 to 1) are where the pointer is from the globe's centre, set by FooterBrand while it is over it. */
-.brand { --gx: 0; --gy: 0; }
-.mark { perspective: 520px; }
-.mark::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--stage-accent); opacity: 0.3; mask: var(--globe) center / contain no-repeat;
-  transform: translate(calc(var(--gx) * 14px), calc(var(--gy) * 14px)) rotateY(calc(var(--gx) * 34deg)) rotateX(calc(var(--gy) * -34deg)) rotate(calc(var(--gx) * 10deg));
-  transition: transform 700ms var(--ease-smooth-out), opacity 600ms var(--ease-smooth-out);
+/* Collex itself: the turning globe, the name and the line under it. */
+.brand { --gx: 0; --gy: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--stage-ink); text-decoration: none; }
+/* A wireframe globe built in 3D: six meridians turned about the axis and five parallels, each a ring. It turns slowly on
+   a tilted axis, and the whole of it leans toward the pointer (--gx, --gy, from -1 to 1, set by FooterBrand). */
+.globe { position: relative; display: block; width: clamp(150px, 16vw, 188px); aspect-ratio: 1; margin-bottom: 18px; perspective: 700px; container-type: inline-size; }
+.globeLean, .globeSpin { position: absolute; inset: 0; transform-style: preserve-3d; }
+.globeLean {
+  transform: rotateX(calc(var(--gy) * -38deg)) rotateY(calc(var(--gx) * 38deg)) rotateZ(-16deg) rotateX(-12deg);
+  transition: transform 900ms var(--ease-smooth-out);
 }
-.mark svg { transform: translate(calc(var(--gx) * 6px), calc(var(--gy) * 6px)); transition: transform 900ms var(--ease-smooth-out), scale 600ms var(--ease-smooth-out); }
-.brand:hover .mark::before { opacity: 0.5; }
-.brand:hover .mark svg { scale: 1.05; }
-@media (prefers-reduced-motion: reduce) { .mark::before, .mark svg { transform: none; transition: none; } }
+.globeSpin { animation: globeSpin 48s linear infinite; }
+.globeSpin i {
+  position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--stage-accent) 55%, transparent);
+}
+.globeSpin i[data-eq] { border-color: color-mix(in oklab, var(--stage-accent) 80%, transparent); }
+.brand:hover .globeSpin i { border-color: color-mix(in oklab, var(--stage-accent) 80%, transparent); }
+@keyframes globeSpin { to { transform: rotateY(360deg); } }
+@media (prefers-reduced-motion: reduce) { .globeSpin { animation: none; } .globeLean { transition: none; } }
 .tagline { margin-top: 6px; font-size: 15px; font-weight: 500; letter-spacing: 0.005em; color: var(--stage-muted); }
 
 .cols {
@@ -55,11 +58,11 @@
 .credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .credit a:hover { color: var(--stage-ink); }
 
-/* The giant Collex along the foot of the band: as wide as the page, faint, its lower edge just running off the bottom. */
+/* The giant Collex behind the top of the band, centred on the globe and the name: as wide as the page, and faint. */
 .giant {
-  display: flex; align-items: center; justify-content: center; gap: 0.08em;
-  margin: clamp(8px, 2vw, 24px) auto -0.16em; padding-inline: 2vw;
-  font-size: min(29vw, 440px); line-height: 1; color: var(--stage-ink); opacity: 0.06;
+  position: absolute; z-index: -1; top: clamp(40px, 6vw, 96px); left: 50%; translate: -50% 0;
+  display: flex; align-items: center; justify-content: center; gap: 0.08em; white-space: nowrap;
+  font-size: min(29vw, 440px); line-height: 1; color: var(--stage-ink); opacity: 0.045;
   pointer-events: none; user-select: none;
 }
 .giant > * { font-size: inherit !important; }
