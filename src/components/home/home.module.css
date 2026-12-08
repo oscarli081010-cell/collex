@@ -260,7 +260,7 @@
 .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .fact {
   display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 999px;
-  background: var(--accent); color: #fff; font-size: 15px; font-weight: 500; line-height: 1;
+  background: var(--accent); color: var(--on-accent, #fff); font-size: 15px; font-weight: 500; line-height: 1;
 }
 .fact::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.7; }
 
@@ -472,9 +472,9 @@
        on the way out. Halfway through, each is about where it used to come to rest. */
     .stagePhone, .duoScreen, .duoLaptop, .duoBody, .tourSticky { --drift: cubic-bezier(0.22, 0.6, 0.3, 1); }
     /* Leaving the first screen, the C over the headline starts to part and fades… */
-    .hero > .heroMark { animation: heroPart linear both; animation-timeline: scroll(root); animation-range: 40px 420px; }
-    .heroMark .bladeTop { animation: bladeTopIn 1200ms var(--ease-smooth-out) 120ms backwards, heroTopPart linear both; animation-timeline: auto, scroll(root); animation-range: normal, 40px 420px; }
-    .heroMark .bladeBottom { animation: bladeBottomIn 1200ms var(--ease-smooth-out) 120ms backwards, heroBottomPart linear both; animation-timeline: auto, scroll(root); animation-range: normal, 40px 420px; }
+    .hero > .heroMark { animation: heroPart linear both; animation-timeline: scroll(root); animation-range: 20px 240px; }
+    .heroMark .bladeTop { animation: bladeTopIn 1200ms var(--ease-smooth-out) 120ms backwards, heroTopPart linear both; animation-timeline: auto, scroll(root); animation-range: normal, 20px 240px; }
+    .heroMark .bladeBottom { animation: bladeBottomIn 1200ms var(--ease-smooth-out) 120ms backwards, heroBottomPart linear both; animation-timeline: auto, scroll(root); animation-range: normal, 20px 240px; }
     /* …and below it the C arrives whole, then opens: the blades move out to the corners as the window grows from the
        gap between them, and the phone rises past. */
     .stageMark { animation: stageMarkIn linear both; animation-timeline: --stage; animation-range: entry 0% entry 88%; }
