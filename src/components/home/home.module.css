@@ -423,7 +423,7 @@ em.lit { --from: var(--accent); --glow: color-mix(in oklab, var(--accent) 30%, #
 @keyframes heroTopPart { to { transform: translate(30%, -10%); } }
 @keyframes heroBottomPart { to { transform: translate(-30%, 10%); } }
 @keyframes kickerIn { from { opacity: 0; transform: translateY(14px); letter-spacing: 0.08em; } }
-@keyframes titleIn { from { opacity: 0; transform: translateY(0.4em) scale(0.97); filter: blur(14px); clip-path: inset(0 0 100% 0); } 70% { filter: blur(0); } to { opacity: 1; transform: none; filter: none; clip-path: inset(-0.2em -0.2em -0.3em -0.2em); } }
+@keyframes titleIn { from { opacity: 0; transform: translateY(0.35em); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes accentIn { from { opacity: 0.15; filter: blur(8px); color: var(--stage-ink); } to { opacity: 1; filter: none; color: var(--stage-accent); } }
 @keyframes panelIn { from { transform: scale(0.93); } to { transform: none; } }
 @keyframes screenIn { from { transform: translateY(10%) scale(0.92); opacity: 0.4; } 60% { opacity: 1; } to { transform: translateY(-4%) scale(1.01); opacity: 1; } }
@@ -461,6 +461,14 @@ em.lit { --from: var(--accent); --glow: color-mix(in oklab, var(--accent) 30%, #
   .title[data-sheen] .lit { animation: litSweep 1100ms cubic-bezier(0.4, 0, 0.2, 1) both; }
   .title[data-sheen] em.lit { animation-delay: 420ms; }
   .scrollCue svg { animation: cueNudge 1.8s var(--ease-in-out, ease-in-out) 1.6s 2; }
+  /* A dark band's heading plays in once, in full, as it comes into view (ScrollFx sets data-in), so it never sits
+     half-done while scrolling: the kicker lifts, the title rises out of a soft blur, then its accent words light up
+     from white to the band's blue. Hidden only once ScrollFx has claimed it (data-wait). */
+  .proHead[data-wait]:not([data-in]) > * { opacity: 0; }
+  .proHead[data-in] .kicker { animation: kickerIn 700ms var(--ease-smooth-out) both; }
+  .proHead[data-in] .h2 { animation: titleIn 900ms var(--ease-smooth-out) 120ms both; }
+  .proHead[data-in] .h2 em { animation: accentIn 800ms var(--ease-smooth-out) 620ms both; }
+  .proHead[data-in] .proLead { animation: up 900ms var(--ease-smooth-out) 260ms both; }
 
   @supports (animation-timeline: view()) {
     /* Every device moves for the whole time it is on screen, so none of them stops dead partway: the motion runs from the
@@ -475,13 +483,6 @@ em.lit { --from: var(--accent); --glow: color-mix(in oklab, var(--accent) 30%, #
     .page [data-rise] { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     /* The dark band grows to full width as it arrives, and its two screens come together. */
     .proPanel { animation: panelIn linear both; animation-timeline: view(); animation-range: entry 0px entry 520px; }
-    /* A dark band's heading comes in line by line: the kicker lifts, the title rises out of a soft blur from under a
-       clip, and its accent words light up last, from the title's white to the band's blue. */
-    .page .proHead[data-rise] { animation: none; }
-    .proHead .kicker { animation: kickerIn linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
-    .proHead .h2 { animation: titleIn linear both; animation-timeline: view(); animation-range: entry 10% cover 38%; }
-    .proHead .h2 em { animation: accentIn linear both; animation-timeline: view(); animation-range: entry 60% cover 48%; }
-    .proHead .proLead { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
     .duoScreen { animation: screenIn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
     .duoLaptop { animation: laptopIn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }
     .duoBody { animation: duoTurn var(--drift) both; animation-timeline: --duo; animation-range: cover 0% cover 100%; }

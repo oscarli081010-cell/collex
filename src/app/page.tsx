@@ -99,7 +99,7 @@ export default async function Home() {
       <section className={s.pro} aria-labelledby="find-h">
         <div className={`${s.proPanel} ${s.tourPanel}`}>
           <div className="container">
-            <header className={`${s.head} ${s.proHead}`} data-rise>
+            <header className={`${s.head} ${s.proHead}`} data-play>
               <p className={s.kicker}>For delegates and teachers</p>
               <h2 id="find-h" className={`serif ${s.h2}`}>Know what’s on, <em>and when</em></h2>
             </header>
@@ -120,7 +120,7 @@ export default async function Home() {
       <section className={s.pro} aria-labelledby="committees-h">
         <div className={s.proPanel}>
           <div className={`container ${s.proInner}`}>
-            <header className={`${s.head} ${s.proHead}`} data-rise>
+            <header className={`${s.head} ${s.proHead}`} data-play>
               <p className={s.kicker}>Committees</p>
               <h2 id="committees-h" className={`serif ${s.h2}`}>Run the room <em>from one laptop</em></h2>
               <p className={s.proLead}>A free console for chairs, with a display for the projector. Delegates’ devices are optional.</p>
