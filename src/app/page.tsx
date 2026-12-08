@@ -7,9 +7,10 @@ import Tour from "@/components/home/Tour";
 import NextUp from "@/components/home/NextUp";
 import Search from "@/components/home/Search";
 import HeroTitle from "@/components/home/HeroTitle";
+import Model3D from "@/components/home/Model3D";
 import Gather from "@/components/home/Gather";
 import HeroMark from "@/components/home/HeroMark";
-import { Browser, Screen, Shot } from "@/components/home/Devices";
+import { Laptop, Screen, Shot } from "@/components/home/Devices";
 import s from "@/components/home/home.module.css";
 
 // The title and description come from the layout; the home page just names its own address.
@@ -72,7 +73,7 @@ export default async function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([SITE, ORGANIZATION, NAV]) }} />
       <ScrollFx />
 
-      {/* The first screen: the admin's notice if there is one, the C, the line and the search. */}
+      {/* The first screen: the admin's notice if there is one, the line and the search, over the C drawn large behind them. */}
       <section className={`container ${s.hero}`}>
         {notice && <div className={s.noticeRow}><SiteNotice notice={notice} /></div>}
         <HeroMark className={s.heroMark} />
@@ -94,7 +95,7 @@ export default async function Home() {
 
       <Gather />
 
-      {/* Finding a conference: a dark band like Committees, with a browser window that stays while the steps pass. */}
+      {/* Finding a conference: a dark band like Committees, with a laptop that stays while the steps pass. */}
       <section className={s.pro} aria-labelledby="find-h">
         <div className={`${s.proPanel} ${s.tourPanel}`}>
           <div className="container">
@@ -115,7 +116,7 @@ export default async function Home() {
         <NextUp />
       </section>
 
-      {/* Committees: the one dark band, the console in a browser window at the front and the room's display behind it. */}
+      {/* Committees: the one dark band, a laptop at the front and the room's display behind it. */}
       <section className={s.pro} aria-labelledby="committees-h">
         <div className={s.proPanel}>
           <div className={`container ${s.proInner}`}>
@@ -133,9 +134,9 @@ export default async function Home() {
                 <figcaption>On the projector</figcaption>
               </figure>
               <figure className={s.duoLaptop}>
-                <Browser address="collex.au/chambers">
+                <Laptop bodyClassName={s.duoBody} model={<Model3D kind="laptop" screen={{ shot: "laptop-console" }} label="The Committees console, with Kenya speaking, on a laptop" />}>
                   <Shot name="laptop-console" alt="The Committees console: a General Assembly in general debate, with Kenya speaking" kind="laptop" sizes="(max-width: 900px) 80vw, 620px" />
-                </Browser>
+                </Laptop>
                 <figcaption>On your laptop</figcaption>
               </figure>
             </div>
@@ -176,6 +177,13 @@ export default async function Home() {
         <p className={s.orgMore} data-rise><Link href="/list" className="link">List a Conference →</Link></p>
       </section>
 
+      {/* The site footer closes the page with the headline again and a way into the conferences. */}
+      <section className={`container ${s.end}`} aria-label="Credits">
+        {/* The 3D laptop is Ranguel's model, shared under CC BY 4.0, which asks for this line. */}
+        <p className={s.credit}>
+          3D model: <a href="https://sketchfab.com/3d-models/macbook-neo-f3dd26684f114b1baffd1b0800876627" className="link" rel="noopener noreferrer" target="_blank">MacBook Neo</a> by Ranguel, <a href="https://creativecommons.org/licenses/by/4.0/" className="link" rel="noopener noreferrer license" target="_blank">CC BY 4.0</a>, modified.
+        </p>
+      </section>
     </main>
   );
 }

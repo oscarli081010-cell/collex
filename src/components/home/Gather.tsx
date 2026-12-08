@@ -1,54 +1,29 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-import HeroMark from "./HeroMark";
 import s from "./home.module.css";
 
-// Where conference details used to be, and what Collex makes of them. The old places start scattered around the C; once
-// the section is in view they are drawn into it one after another, the C grows, and the line lights up. It plays once,
-// on a clock, so it is as smooth as the screen allows however the page is scrolled. Without script, or with reduced
-// motion, it is simply the finished section with the old places crossed out.
-
-// x and y are how far each starts from the C, in steps that shrink with the window (see --ux and --uy); r is its tilt.
-const SOURCES = [
-  { text: "School websites", x: -27, y: -10, r: -5 },
-  { text: "Group chats", x: 25, y: -11, r: 4 },
-  { text: "Instagram stories", x: -27, y: 2, r: 3 },
-  { text: "Google Forms", x: 27, y: 1, r: -4 },
-  { text: "Email chains", x: -19, y: 10, r: 5 },
-  { text: "Word of mouth", x: 18, y: 11, r: -3 },
+// The places conference details used to be, crossed out and drifting past in two rows, over the line that says what
+// Collex does instead. The rows move on their own; with reduced motion they sit still.
+const ROWS = [
+  ["School websites", "Group chats", "Instagram stories", "Google Forms", "Email chains", "Word of mouth"],
+  ["Facebook events", "PDF flyers", "Teachers’ inboxes", "Old posters", "Screenshots", "Someone’s cousin"],
 ];
 
 export default function Gather() {
-  const hold = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"still" | "live" | "play">("still");
-
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !hold.current) return;
-    setState("live");
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setState("play"); io.disconnect(); }
-    }, { threshold: 0.7 });
-    io.observe(hold.current);
-    return () => io.disconnect();
-  }, []);
-
   return (
-    <section id="gather" className={s.gather} aria-labelledby="gather-h" data-state={state}>
-      <div ref={hold} className={s.gatherHold}>
-        <div className={`container ${s.gatherInner}`}>
-          <p className={s.kicker}>No more hunting through</p>
-          <div className={s.gatherCore}>
-            <ul className={s.sources}>
-              {SOURCES.map((c, i) => (
-                <li key={c.text} className={s.source} style={{ "--x": c.x, "--y": c.y, "--r": `${c.r}deg`, "--i": i } as React.CSSProperties}>{c.text}</li>
-              ))}
-            </ul>
-            <HeroMark className={s.gatherMark} />
+    <section id="gather" className={s.gather} aria-labelledby="gather-h">
+      <p className={s.kicker} data-rise>No more hunting through</p>
+      <div className={s.rows}>
+        {ROWS.map((row, r) => (
+          <div key={r} className={s.row} data-back={r === 1 ? "" : undefined}>
+            {/* The list twice over, so the row can loop without a seam; the second copy is for the eye only. */}
+            {[0, 1].map((copy) => (
+              <ul key={copy} className={s.sources} aria-hidden={copy === 1 ? "true" : undefined}>
+                {row.map((t) => <li key={t} className={s.source}>{t}</li>)}
+              </ul>
+            ))}
           </div>
-          <h2 id="gather-h" className={`serif ${s.h2} ${s.gatherTitle}`}>Every conference, <em>one clear page.</em></h2>
-        </div>
+        ))}
       </div>
+      <h2 id="gather-h" className={`container serif ${s.h2} ${s.gatherTitle}`} data-rise>Every conference, <em>one clear page.</em></h2>
     </section>
   );
 }
