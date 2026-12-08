@@ -37,8 +37,8 @@ const serif = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Collex · Model UN in Sydney",
-  description: "A calendar of Model United Nations conferences in Sydney, each with its own page, plus guides and tools for delegates, chairs and organisers.",
+  title: "Collex · Sydney Model UN Conferences and Calendar",
+  description: "Every Model UN conference in Sydney on one calendar, with dates, committees and how to apply. Free tools to chair a committee or run a conference.",
   metadataBase: new URL("https://collex.au"),
   openGraph: { siteName: "Collex", locale: "en_AU", type: "website" },
   twitter: { card: "summary_large_image" },

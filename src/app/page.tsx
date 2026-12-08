@@ -22,7 +22,8 @@ const SITE = {
   "@type": "WebSite",
   name: "Collex",
   url: "https://collex.au",
-  description: "A calendar of Model United Nations conferences in Sydney, each with its own page.",
+  alternateName: "collex.au",
+  description: "Every Model UN conference in Sydney on one calendar, with dates, committees and how to apply. Free tools to chair a committee or run a conference.",
   publisher: { "@id": "https://collex.au/#organization" },
 };
 
@@ -35,6 +36,15 @@ const ORGANIZATION = {
   logo: "https://collex.au/pwa-512.png",
   email: "hello@collex.au",
   address: { "@type": "PostalAddress", addressLocality: "Sydney", addressRegion: "NSW", addressCountry: "AU" },
+};
+
+// The main pages, named for search engines, which may list them under the home page's result.
+const NAV = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  itemListElement: [
+    ["Conferences", "/conferences"], ["Calendar", "/calendar"], ["Committees", "/chambers"], ["Guides", "/guides"], ["List a Conference", "/list"], ["New to MUN?", "/start"],
+  ].map(([name, path], i) => ({ "@type": "SiteNavigationElement", position: i + 1, name, url: `https://collex.au${path}` })),
 };
 
 const TOOLS: { title: string; text: string; art: React.ReactNode; wide?: boolean }[] = [
@@ -60,7 +70,7 @@ export default async function Home() {
   const notice = await getSiteNotice();
   return (
     <main id="top" className={s.page}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([SITE, ORGANIZATION]) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([SITE, ORGANIZATION, NAV]) }} />
       <ScrollFx />
 
       {/* The first screen: the admin's notice if there is one, the C, the line and the search. */}
