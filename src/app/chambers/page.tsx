@@ -19,6 +19,6 @@ export default function ChambersPage() {
         <p className="muted">Run a Model UN committee&rsquo;s floor: roll call, speakers list, timer and votes, with a display for the projector.</p>
         <PageSkeleton />
       </main>
-    )}><Chambers /></Suspense>
+    )}><div className="committeesZoom"><Chambers /></div></Suspense>
   );
 }

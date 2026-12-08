@@ -21,6 +21,7 @@ import Flag from "../Flag";
 import { Why } from "../RoomChair";
 import { asRole, ROLE_NAME } from "@/lib/chamberRoles";
 import { STACK, uid, Duration, Seg } from "./shared";
+import { PRESET_ITEMS, useSideLayout } from "./sideStore";
 
 /* Join a shared committee by the code its chair gives out. */
 function Join({ signedIn, initial }: { signedIn: boolean; initial: string }) {
@@ -176,6 +177,7 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
   const [proc, setProc] = useState<Proc>("evatt");
   const [pass, setPass] = useState<"simple" | "twothirds">("simple");
   const [devices, setDevices] = useState(false);
+  const side = useSideLayout();
   const [seats, setSeats] = useState<SeatRow[] | null>(null);
   const [text, setText] = useState("");
   const [res, setRes] = useState(["", ""]); // the committee's resolutions: the seen one, then the unseen one
@@ -272,6 +274,11 @@ export function Setup({ onCreate, signedIn, local }: { onCreate: (c: Chamber, de
             <span id="sc-dev">Delegates Follow</span>
             <Seg label="How delegates follow the committee" value={devices ? "on" : "off"} className={s.sideSeg} onPick={(v) => setDevices(v === "on")}
               items={[{ id: "off", label: "On the Display" }, { id: "on", label: "On Their Own Devices" }]} />
+          </div>
+          <div className="field">
+            <span id="sc-side">Sidebar</span>
+            <Seg label="Sidebar beside the stage" value={side.preset ?? (side.on.length ? "custom" : "none")} className={s.sideSeg} onPick={(v) => { if (v !== "custom") side.usePreset(v); }}
+              items={[...PRESET_ITEMS, ...(side.preset ? [] : [{ id: "custom" as const, label: "Your Own" }])]} />
           </div>
           <Why why={why}><button type="submit" className="button lg block" disabled={!!why}>Open Committee</button></Why>
         </form>

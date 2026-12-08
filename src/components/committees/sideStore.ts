@@ -31,6 +31,16 @@ const SIZES: CardSize[] = ["small", "medium", "large"];
 const WIDTHS: RailWidth[] = ["narrow", "medium", "wide"];
 const DEFAULT: Widget[] = ["tips", "jump", "add", "next", "amends", "amendAdd"];
 
+/* Ready-made columns. Standard: the Chair's Script pinned at the top, then adding to the speakers' list, the list itself
+   and the speaking balance. None: no column at all, the stage across the whole width. */
+export type Preset = "standard" | "none";
+const PRESETS: Record<Preset, { on: Widget[]; pins: Widget[] }> = {
+  standard: { on: ["tips", "add", "next", "balance"], pins: ["tips"] },
+  none: { on: [], pins: [] },
+};
+export const PRESET_ITEMS: { id: Preset; label: string }[] = [{ id: "standard", label: "Standard" }, { id: "none", label: "No Sidebar" }];
+const same = (a: Widget[], b: Widget[]) => a.length === b.length && a.every((x) => b.includes(x));
+
 export type SideLayout = { on: Widget[]; order: Widget[]; pins: Widget[]; hideEmpty: boolean; size: CardSize; width: RailWidth };
 
 const read = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
@@ -80,6 +90,12 @@ export function useSideLayout() {
       if (from < 0 || to < 0 || to >= order.length) return;
       order.splice(to, 0, ...order.splice(from, 1));
       save({ ...get(), order });
+    },
+    /** The preset the column matches now, if any. */
+    preset: (Object.keys(PRESETS) as Preset[]).find((k) => same(l.on, PRESETS[k].on) && (k === "none" || same(l.pins, PRESETS[k].pins))) ?? null,
+    usePreset: (k: Preset) => {
+      const p = PRESETS[k];
+      save({ ...get(), on: ALL.filter((w) => p.on.includes(w)), pins: ALL.filter((w) => p.pins.includes(w)), order: [...p.on, ...get().order.filter((w) => !p.on.includes(w))] });
     },
     /** The cards as the column shows them: pinned ones first, each group in the chair's order. */
     shown: () => { const { on, order, pins } = get(); const vis = order.filter((id) => on.includes(id)); return [...vis.filter((id) => pins.includes(id)), ...vis.filter((id) => !pins.includes(id))]; },

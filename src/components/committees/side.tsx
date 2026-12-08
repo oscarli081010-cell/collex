@@ -12,7 +12,7 @@ import { Motions, Documents } from "./motions";
 import { chairTip } from "@/lib/tips";
 import Select from "../Select";
 import { Why } from "../RoomChair";
-import { type Widget, WIDGETS, useSideLayout } from "./sideStore";
+import { type Widget, WIDGETS, PRESET_ITEMS, useSideLayout } from "./sideStore";
 
 export type SidePanel = "list" | "amend" | "motions" | "docs";
 
@@ -54,6 +54,7 @@ export function SidePicker({ id, heading }: { id: string; heading?: ReactNode })
   return (
     <>
       {heading}
+      <Seg label="Sidebar preset" value={l.preset} onPick={l.usePreset} items={PRESET_ITEMS} className={s.sideSeg} />
       <div className={s.wPickRows}>
       {l.order.map((w, i) => {
         const label = WIDGETS.find((x) => x.id === w)!.label;
@@ -271,6 +272,8 @@ export function Side({ c, act, show, notesKey }: { c: Chamber; act: Act; show: R
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visKey]);
 
+  // No Sidebar: nothing to show, though the listeners above still lead "Add States to Speakers' List" to the list.
+  if (!l.on.length) return null;
   return (
     <aside ref={rail} className={s.sideRail} data-size={l.size} aria-label="Quick tools">
       {/* Pinned cards stay at the top of the column as it scrolls. */}

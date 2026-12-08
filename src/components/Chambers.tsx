@@ -243,7 +243,8 @@ export default function Chambers() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const railWidth = useSideLayout().width; // before any early return, so the hooks keep their order
+  const sideLayout = useSideLayout(); // before any early return, so the hooks keep their order
+  const railWidth = sideLayout.width;
   if (cloudId && status === "signin") {
     return (
       <main id="top" className="container">
@@ -376,7 +377,7 @@ export default function Chambers() {
 
 
       {view === "manage" ? (
-        <div key="manage" id="chv-panel-manage" role="tabpanel" aria-labelledby="chv-tab-manage" className={s.desk}>
+        <div key="manage" id="chv-panel-manage" role="tabpanel" aria-labelledby="chv-tab-manage" className={s.desk} data-norail={sideLayout.on.length ? undefined : ""}>
           <div className={s.deskMain}>
             {/* A right of reply being heard is always on show, whatever step the committee has moved to underneath it. */}
             {c.reply ? <Floor c={c} act={act} left={left} now={now} state={state} toggle={toggle} />
