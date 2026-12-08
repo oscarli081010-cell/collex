@@ -163,7 +163,7 @@ export type Chamber = {
   backgroundStrength: number;
   /** Where the photo is framed on the display, as percentages across and down. Missing means the middle. */
   backgroundAt?: [number, number];
-  /** How far the background photo is zoomed in, as a percentage (100 to 400) about the framing point. */
+  /** How far the background photo is zoomed, as a percentage (50 to 400) about the framing point. */
   backgroundZoom?: number;
   log: Entry[];
   /** Only a Trinity Grammar MUN committee has this. */
@@ -430,7 +430,7 @@ export function normalise(x: unknown): Chamber | null {
     && o.roll && typeof o.roll === "object" && o.roles && Array.isArray(o.closers) && Array.isArray(o.amendments) && o.ballots && typeof o.ballots === "object";
   const fixRoll = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v === "abstain" ? "present" : v])) as Record<string, Attend>;
   // `by` and `what` belong only on the steps kept for Back (see remember): never on the committee itself.
-  if (ok) return soundWarnings(soundScores(soundReply({ ...untagged(o as Chamber), roll: fixRoll(o.roll as Record<string, string>), ...(o.rules === "trinity" && (o.tr as Trin).reply ? { timer: (o.tr as Trin).stash ?? null } : {}), tr: o.rules === "trinity" ? { ...(o.tr as Trin), cauc: (o.tr as Trin).cauc ?? null, saved: (o.tr as Trin).saved ?? null, current: (o.tr as Trin).current ?? null, bonus: (o.tr as Trin).bonus ?? null, stash: null, reply: null, observers: {}, finalDone: !!(o.tr as Trin).finalDone } : null, stats: Array.isArray(o.stats) ? o.stats : [], background: validBackground(o.background) ? o.background : null, backgroundStrength: typeof o.backgroundStrength === "number" ? Math.min(100, Math.max(20, o.backgroundStrength)) : 55, ...("backgroundAt" in o ? { backgroundAt: Array.isArray(o.backgroundAt) && o.backgroundAt.length === 2 && o.backgroundAt.every((n) => typeof n === "number" && n >= 0 && n <= 100) ? [o.backgroundAt[0] as number, o.backgroundAt[1] as number] as [number, number] : undefined } : {}), ...("backgroundZoom" in o ? { backgroundZoom: typeof o.backgroundZoom === "number" && o.backgroundZoom >= 100 && o.backgroundZoom <= 400 ? Math.round(o.backgroundZoom) : undefined } : {}), amendments: (o.amendments as Amendment[]).map((a, i) => ({ ...a, at: a.at ?? i })) })));
+  if (ok) return soundWarnings(soundScores(soundReply({ ...untagged(o as Chamber), roll: fixRoll(o.roll as Record<string, string>), ...(o.rules === "trinity" && (o.tr as Trin).reply ? { timer: (o.tr as Trin).stash ?? null } : {}), tr: o.rules === "trinity" ? { ...(o.tr as Trin), cauc: (o.tr as Trin).cauc ?? null, saved: (o.tr as Trin).saved ?? null, current: (o.tr as Trin).current ?? null, bonus: (o.tr as Trin).bonus ?? null, stash: null, reply: null, observers: {}, finalDone: !!(o.tr as Trin).finalDone } : null, stats: Array.isArray(o.stats) ? o.stats : [], background: validBackground(o.background) ? o.background : null, backgroundStrength: typeof o.backgroundStrength === "number" ? Math.min(100, Math.max(20, o.backgroundStrength)) : 55, ...("backgroundAt" in o ? { backgroundAt: Array.isArray(o.backgroundAt) && o.backgroundAt.length === 2 && o.backgroundAt.every((n) => typeof n === "number" && n >= 0 && n <= 100) ? [o.backgroundAt[0] as number, o.backgroundAt[1] as number] as [number, number] : undefined } : {}), ...("backgroundZoom" in o ? { backgroundZoom: typeof o.backgroundZoom === "number" && o.backgroundZoom >= 50 && o.backgroundZoom <= 400 ? Math.round(o.backgroundZoom) : undefined } : {}), amendments: (o.amendments as Amendment[]).map((a, i) => ({ ...a, at: a.at ?? i })) })));
   const old = o.delegates as { id: string; name: string }[];
   const resolution = String(o.topic ?? "").trim() || String(o.resolution?.title ?? "").trim();
   const fresh = create(String(o.name ?? "Committee"), resolution, Number(o.speakSecs) || 120, [], []);
@@ -599,7 +599,7 @@ export function setBackground(c: Chamber, bg: string | null): Chamber {
   return bg === null || validBackground(bg) ? { ...c, background: bg, backgroundAt: undefined, backgroundZoom: undefined } : c;
 }
 export function setBackgroundZoom(c: Chamber, zoom: number): Chamber {
-  return Number.isFinite(zoom) ? { ...c, backgroundZoom: Math.min(400, Math.max(100, Math.round(zoom))) } : c;
+  return Number.isFinite(zoom) ? { ...c, backgroundZoom: Math.min(400, Math.max(50, Math.round(zoom))) } : c;
 }
 export function setBackgroundAt(c: Chamber, x: number, y: number): Chamber {
   const k = (n: number) => Math.min(100, Math.max(0, Math.round(n)));

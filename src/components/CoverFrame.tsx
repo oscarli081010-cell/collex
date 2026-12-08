@@ -11,7 +11,7 @@ const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 /** The whole photo with the part that shows kept lit and the rest dimmed. Drag the frame, click where it should be,
  *  or use the arrow keys. A live preview of the cropped shape sits underneath, then a zoom slider (when `onZoom` is
- *  given) and a button to reset it. Zoom is a percentage (100 to 400) centred on the framing point, as photoStyle shows it. */
+ *  given) and a button to reset it. Zoom is a percentage (50 to 400) centred on the framing point, as photoStyle shows it. */
 export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ratio = 3, label = "On its page" }: {
   src: string; x: number; y: number; onChange: (x: number, y: number) => void;
   zoom?: number; onZoom?: (zoom: number) => void;
@@ -39,18 +39,24 @@ export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ra
     return () => ro.disconnect();
   }, [nat]);
 
-  // The lit frame inside the shown photo, in pixels: the crop's shape at the largest size that fits, made smaller by
-  // the zoom. Unzoomed only the longer side has room to move; zoomed in, both do. The zoom is centred on the framing
-  // point, so a frame at x% across sits x% of the way along the room it has, on either side.
+  // The lit frame inside the shown photo, in pixels: the crop's shape at the largest size that fits. Zoomed in, the
+  // frame gets smaller and has room on both sides. Zoomed out, the frame stays and the photo shrinks inside the stage
+  // instead, about the same point the crop shrinks it about, so the frame always shows exactly what the crop will.
+  // The zoom is centred on the framing point, so a frame at x% across sits x% of the way along the room it has.
   const W = size?.w ?? 0, H = size?.h ?? 0;
   const wide = W / Math.max(H, 1) > PAGE;
-  const k = Math.max(1, zoom / 100);
-  const fw = (wide ? H * PAGE : W) / k, fh = (wide ? H : W / PAGE) / k;
+  const k = zoom / 100;
+  const fw = (wide ? H * PAGE : W) / Math.max(1, k), fh = (wide ? H : W / PAGE) / Math.max(1, k);
   const roomX = W - fw, roomY = H - fh;
   const left = (roomX * x) / 100, top = (roomY * y) / 100;
-  const canX = roomX > 1, canY = roomY > 1;
+  const out = k < 1;
+  // Zoomed out, either way moves the photo within the frame, even where the frame itself has no room.
+  const canX = roomX > 1 || out, canY = roomY > 1 || out;
   const moves = canX || canY;
-  const setZoom = (z: number) => onZoom?.(Math.max(100, Math.min(400, Math.round(z))));
+  // How far a drag of one pixel moves the framing, per side: the frame's room, or zoomed out with none, the photo's shift.
+  const travelX = roomX > 1 ? roomX : (1 - k) * fw, travelY = roomY > 1 ? roomY : (1 - k) * fh;
+  const shrink = out && size ? { transform: `scale(${k})`, transformOrigin: `${left + (fw * x) / 100}px ${top + (fh * y) / 100}px` } : undefined;
+  const setZoom = (z: number) => onZoom?.(Math.max(50, Math.min(400, Math.round(z))));
 
   const move = (nx: number, ny: number) => onChange(canX ? clamp(nx) : x, canY ? clamp(ny) : y);
   const onDown = (e: React.PointerEvent) => {
@@ -61,8 +67,8 @@ export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ra
     // A press outside the frame first centres it there, then the drag carries on from that point.
     let sx = x, sy = y;
     if (!inFrame) {
-      sx = roomX ? clamp(((e.clientX - r.left - fw / 2) / roomX) * 100) : x;
-      sy = roomY ? clamp(((e.clientY - r.top - fh / 2) / roomY) * 100) : y;
+      sx = roomX > 1 ? clamp(((e.clientX - r.left - fw / 2) / roomX) * 100) : x;
+      sy = roomY > 1 ? clamp(((e.clientY - r.top - fh / 2) / roomY) * 100) : y;
       move(sx, sy);
     }
     drag.current = { px: e.clientX, py: e.clientY, x: sx, y: sy };
@@ -72,7 +78,7 @@ export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ra
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    move(roomX ? d.x + ((e.clientX - d.px) / roomX) * 100 : x, roomY ? d.y + ((e.clientY - d.py) / roomY) * 100 : y);
+    move(travelX > 1 ? d.x + ((e.clientX - d.px) / travelX) * 100 : x, travelY > 1 ? d.y + ((e.clientY - d.py) / travelY) * 100 : y);
   };
   const onUp = () => { drag.current = null; setDragging(false); };
   const onKey = (e: React.KeyboardEvent) => {
@@ -100,7 +106,7 @@ export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ra
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the picked file */}
-        <img ref={img} src={src} alt="" draggable={false} onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
+        <img ref={img} src={src} alt="" draggable={false} style={shrink} onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
         {size && nat && (
           <div
             className={s.frame}
@@ -137,8 +143,8 @@ export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ra
             <label htmlFor={`${zid}-zoom`}>Zoom</label>
             <output htmlFor={`${zid}-zoom`}>{zoom}%</output>
           </div>
-          <input id={`${zid}-zoom`} type="range" min={100} max={400} step={5} value={zoom} className={s.range}
-            style={{ "--fill": `${((zoom - 100) / 300) * 100}%` } as React.CSSProperties} onChange={(e) => setZoom(Number(e.target.value))} />
+          <input id={`${zid}-zoom`} type="range" min={50} max={400} step={5} value={zoom} className={s.range}
+            style={{ "--fill": `${((zoom - 50) / 350) * 100}%` } as React.CSSProperties} onChange={(e) => setZoom(Number(e.target.value))} />
         </div>
       )}
       <button type="button" className="button secondary block" disabled={x === 50 && y === 50 && zoom === 100}

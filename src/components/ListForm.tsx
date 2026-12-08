@@ -260,7 +260,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     const at = (k: string) => { const n = Number((row as Record<string, unknown> | null)?.[k]); return row?.[k] != null && Number.isFinite(n) ? n : 50; };
     setCoverAt([at("cover_x"), at("cover_y")]);
     setThumbAt([at("thumb_x"), at("thumb_y")]);
-    const z = (k: string) => { const n = Number((row as Record<string, unknown> | null)?.[k]); return Number.isFinite(n) && n >= 100 ? n : 100; };
+    const z = (k: string) => { const n = Number((row as Record<string, unknown> | null)?.[k]); return row?.[k] != null && Number.isFinite(n) && n >= 50 && n <= 400 ? n : 100; };
     setCoverZoom(z("cover_zoom"));
     setThumbZoom(z("thumb_zoom"));
   }, [userId, setCoverAt, setThumbAt, setCoverZoom, setThumbZoom]);
@@ -461,7 +461,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
       return upError ? null : path;
     };
     const photo = async (ph: typeof coverPhoto, key: "cover" | "thumb") => {
-      const pos = ph.file || ph.savedUrl ? { [`${key}_x`]: ph.at[0], [`${key}_y`]: ph.at[1], [`${key}_zoom`]: ph.zoom > 100 ? ph.zoom : null } : ph.removed ? { [`${key}_x`]: null, [`${key}_y`]: null, [`${key}_zoom`]: null } : {};
+      const pos = ph.file || ph.savedUrl ? { [`${key}_x`]: ph.at[0], [`${key}_y`]: ph.at[1], [`${key}_zoom`]: ph.zoom !== 100 ? ph.zoom : null } : ph.removed ? { [`${key}_x`]: null, [`${key}_y`]: null, [`${key}_zoom`]: null } : {};
       if (!ph.file) return { ...(ph.removed ? { [`${key}_path`]: null } : {}), ...pos };
       const path = await upload(ph.file);
       return path ? { [`${key}_path`]: path, ...pos } : null;
