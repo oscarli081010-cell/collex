@@ -24,7 +24,7 @@ export const GUIDES: Guide[] = [
       ] },
       { id: "share", title: "Bring in your co-chairs", text: [
         "Every committee is saved to your Collex account, so nothing is lost if a laptop dies. Up to 10 people can join besides the chair who started it, each with a role. A *Head Chair* can do everything, including deleting the committee and changing roles. A *Co-Chair* runs the debate but cannot change roles or delete it. A *Notepasser* can only open the display.",
-        "To bring in a co-chair, open Share and press Turn On under Chairs’ Join Code. Give them the six characters, or press Copy Link. They log in, choose Join a Committee and type the code. *Everyone who joins by code starts as a Notepasser*, so change their role to Co-Chair under People before the session. Or, under People, type the email on their Collex account, choose a role and press Add.",
+        "To bring in a co-chair, open Share and press Turn On Sharing under Chairs’ Join Code. Give them the six characters, or press Copy Link. They log in, choose Join a Committee and type the code. *Everyone who joins by code starts as a Notepasser*, so change their role to Co-Chair under People before the session. Or, under People, type the email on their Collex account, choose a role and press Add.",
         "Both chairs can run the console at once from their own laptops. If you both press something at the same moment, Collex keeps both.",
       ] },
       { id: "running", title: "Running debate", steps: [
@@ -63,7 +63,7 @@ export const GUIDES: Guide[] = [
         "Once the committee is linked to its conference, under Conference in Share, Scores shows Release Marks to Delegates. Each delegate then sees *only their own* mark and your feedback, on their account page. Private Notes are never sent. Changes afterwards stay with the chairs until you press Release the Latest Marks, and Take Marks Back withdraws them.",
       ] },
       { id: "devices", title: "If delegates have devices", text: [
-        "Open Share and press Turn On under Delegates’ Devices. A delegates’ code appears, separate from the chairs’ code. Press Show on Display to put it and a QR code on the display, or Copy Link to send it. Each delegate logs in, scans or types the code, and presses Take This Seat beside their state. Up to three people can sit as one state.",
+        "Open Share and press Turn On Sharing under Delegates’ Devices. A delegates’ code appears, separate from the chairs’ code. Press Show on Display to put it and a QR code on the display, or Copy Link to send it. Each delegate logs in, scans or types the code, and presses Take This Seat beside their state. Up to three people can sit as one state.",
         "*Only a chair can move a delegate to another seat.* To remove someone, press the cross beside them under Seated in Share; New Code stops them rejoining with the old code. To check each seat first, open the Room tab and set Chairs Approve Seats to “A chair approves each seat first”. New seats then wait under Seat Requests until you press Approve or Decline.",
         "A seated delegate can ask for the floor, raise a point, propose a motion, hand in or sign an amendment, vote, and pass notes. *Nothing a delegate sends changes the committee by itself.* Each request waits under From Delegates’ Devices at the top of Manage until you accept or dismiss it. While a vote is open, Use These Votes copies the delegates’ votes into your count; you still press Record the Result. Chairs can read every note.",
       ] },

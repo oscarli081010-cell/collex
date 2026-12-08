@@ -449,16 +449,23 @@ export function Share({ c, cloudId, rank, signedIn, meId, say, setLocal }: {
     <section id="ch-share" className={`panel ${s.share}`} aria-labelledby="st-share">
       <div className={s.accessTop}>
         <h2 id="st-share" className={s.h2}>Chairs&rsquo; Join Code</h2>
+      </div>
+      {code === undefined && <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div>}
+      {code && (
+        <>
+          <CodeBoxes code={code} label="Chairs' join code" />
+          <div className={s.codeActions}>
+            <Why why={noCode}><button type="button" className="button secondary" onClick={() => copy(code, "Code copied")}>{COPY}Copy Code</button></Why>
+            <Why why={noCode}><button type="button" className="button secondary" onClick={() => copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button></Why>
+            <Why why={(!chair && CHAIRS_ONLY) || (busy && "Saving\u2026")}><button type="button" className="button secondary" data-wide disabled={!chair || busy} onClick={() => codeDo("new")}>New Code</button></Why>
+          </div>
+        </>
+      )}
+      {code !== undefined && (
         <Why why={!chair ? CHAIRS_ONLY : busy && "Saving\u2026"}>
-          <button type="button" className={`button ${code ? "secondary" : ""} ${s.accessBtn}`} aria-pressed={!!code} disabled={!chair || busy || code === undefined} onClick={() => codeDo(code ? "off" : "new")}><span key={String(!!code)} className="t-swap">{code ? "Turn Off" : "Turn On"}</span></button>
+          <button type="button" className={`button ${code ? "secondary" : ""} block ${s.shareSwitch}`} aria-pressed={!!code} disabled={!chair || busy} onClick={() => codeDo(code ? "off" : "new")}><span key={String(!!code)} className="t-swap">{code ? "Turn Off Sharing" : "Turn On Sharing"}</span></button>
         </Why>
-      </div>
-      {code === undefined ? <div className={s.codeWait} role="status"><span className="sr-only">Loading the join code</span></div> : <CodeBoxes code={code} label="Chairs' join code" />}
-      <div className={s.codeActions}>
-        <Why why={noCode}><button type="button" className="button secondary" disabled={!code} onClick={() => code && copy(code, "Code copied")}>{COPY}Copy Code</button></Why>
-        <Why why={noCode}><button type="button" className="button secondary" disabled={!code} onClick={() => code && copy(`${location.origin}/chambers?join=${code}`, "Link copied")}>{COPY}Copy Link</button></Why>
-        <Why why={noCode || (!chair && CHAIRS_ONLY) || (busy && "Saving\u2026")}><button type="button" className="button secondary" data-wide disabled={!code || !chair || busy} onClick={() => codeDo("new")}>New Code</button></Why>
-      </div>
+      )}
     </section>
     {/* Who has the committee, in a card of its own across the width under both join codes. */}
     <section className={`panel ${s.share}`} aria-labelledby="st-people" data-people>

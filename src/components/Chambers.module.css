@@ -772,9 +772,11 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .tabGrid[data-share] > :nth-child(4) { grid-column: 1 / -1; order: 2; }
 .accessTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .accessTop .h2 { display: flex; align-items: center; }
-/* Turn On reads navy, so a code that is off is plain to see; Turn Off is the quieter outline. */
-.accessBtn { flex: none; min-width: 112px; }
 .accessTop :global(.tip) { flex: none; }
+/* Turn On / Turn Off Sharing runs the full width at the foot of the card; while sharing is off it sits right under the title. */
+.share > :has(> .shareSwitch) { display: block; width: 100%; }
+.tabGrid[data-share] > .share:has(.shareSwitch):not(:has(.codeActions)) { align-self: start; }
+.shareSwitch { width: 100%; }
 /* Settings, Display: a label at the left, its two choices at the right, one row each. */
 .lookRows { display: grid; gap: 10px; }
 .lookRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14.5px; }

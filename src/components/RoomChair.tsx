@@ -192,17 +192,16 @@ export function DevicesCard({ c, cid, act, room, manage, say, refresh }: { c: Ch
     <section className={`panel ${s.share}`} aria-labelledby="st-dev">
       <div className={s.accessTop}>
         <h2 id="st-dev" className={s.h2}>Delegates&rsquo; Devices{on && seated > 0 && <span className={r.count}>{seated} seated</span>}</h2>
-        <Why why={notYours || (busy && "Saving\u2026")}>
-          <button type="button" className={`button ${on ? "secondary" : ""} ${s.accessBtn}`} aria-pressed={on} disabled={!manage || busy || !room} onClick={() => void set(on ? "off" : "on")}><span key={String(on)} className="t-swap">{on ? "Turn Off" : "Turn On"}</span></button>
-        </Why>
       </div>
-      <CodeBoxes code={on ? code : null} label="Delegates' code" />
+      {on && <>
+      <CodeBoxes code={code} label="Delegates' code" />
       <div className={s.codeActions}>
         <Why why={noCode}><button type="button" className="button secondary" disabled={!on || !code} onClick={() => code && copy(code, "Code copied")}>{COPY}Copy Code</button></Why>
         <Why why={noCode}><button type="button" className="button secondary" disabled={!on || !code} onClick={() => code && copy(`${location.origin}/chambers/room?join=${code}`, "Link copied")}>{COPY}Copy Link</button></Why>
         <Why why={(!on && "Turn on delegates' devices first") || notYours || (busy && "Saving\u2026")}><button type="button" className="button secondary" disabled={!on || !manage || busy} onClick={() => void set("new")}>New Code</button></Why>
         <Why why={noCode}><button type="button" className="button secondary" disabled={!on || !code} aria-pressed={!!c.showJoin} onClick={() => act((x) => ch.setShowJoin(x, !x.showJoin), false)}>{c.showJoin ? "Hide From Display" : "Show on Display"}</button></Why>
       </div>
+      </>}
       {on && room && room.seats.length > 0 && (
         <>
           <h3 className={s.subH}>Seated</h3>
@@ -220,6 +219,9 @@ export function DevicesCard({ c, cid, act, room, manage, say, refresh }: { c: Ch
           </ul>
         </>
       )}
+      <Why why={notYours || (busy && "Saving\u2026")}>
+        <button type="button" className={`button ${on ? "secondary" : ""} block ${s.shareSwitch}`} aria-pressed={on} disabled={!manage || busy || !room} onClick={() => void set(on ? "off" : "on")}><span key={String(on)} className="t-swap">{on ? "Turn Off Sharing" : "Turn On Sharing"}</span></button>
+      </Why>
     </section>
   );
 }
