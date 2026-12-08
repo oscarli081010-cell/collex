@@ -250,5 +250,15 @@ ok(html.includes("are never released"), "and the page says which is which");
   ok(!lean.includes("<h2>Votes") && !lean.includes("<h2>Minutes") && !lean.includes("Votes Taken"), "no votes or minutes");
   ok(lean.includes("<h2>By State") && lean.includes("<h2>Attendance") && lean.includes("<h2>Activity"), "what happened is there");
   ok(count(lean, "<tr") === count(lean, "</tr>") && count(lean, "<table") === count(lean, "</table>"), "every table is closed");
+  // What the organisers' wall really holds: the state without its history, minutes, background and marks, read with an empty log.
+  const { hist: _h, log: _l, background: _b, scores: _s, ...rest } = JSON.parse(JSON.stringify(c));
+  const wall = ch.normalise({ ...rest, log: [] });
+  ok(!!wall && hasActivity(wall), "the wall's copy still has something to report");
+  const wr = reportData(wall!, { conference: "A Conference", lean: true });
+  const full = reportData(c);
+  ok(wr.states.length === full.states.length && wr.states.every((r, i) => r.speeches === full.states[i].speeches && r.secs === full.states[i].secs), "speeches and times match the chairs' report");
+  ok(wr.states.some((r) => r.secs > 0), "someone has spoken");
+  const wh = reportHtml(wr);
+  ok(wh.includes("<h2>By State") && wh.includes("<h2>Attendance") && wh.includes("<h2>Activity"), "the wall's report has its sections");
 }
 console.log(`chamberReport: ${checks} checks passed`);
