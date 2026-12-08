@@ -41,6 +41,7 @@ type Report = {
 type Log = { id: number; at: string; actor_email: string; action: string; target_type: string; target_label: string; detail: { note?: string } };
 
 const LOG_PER_PAGE = 10;
+const USERS_PER_PAGE = 20;
 // The dot's colour for what happened, as on a listing's own audit log.
 const LOG_TONE: Record<string, string> = { approved: "ok", rejected: "bad", unpublished: "warn", reopened: "warn", submitted: "accent", "removed organiser": "bad", "left organisers": "warn", deleted: "bad", "created an account": "ok", "started a chamber": "accent", "shared a chamber": "accent", "hid an announcement": "warn", "deleted an announcement": "bad" };
 // What the log says for each action: a person listing a conference reads as "listed".
@@ -66,6 +67,7 @@ export default function Admin() {
   const [users, setUsers] = useState<User[] | null>(null);
   const [log, setLog] = useState<Log[] | null>(null);
   const [logPage, setLogPage] = useState(0);
+  const [userPage, setUserPage] = useState(0);
   const [reports, setReports] = useState<Report[] | null>(null);
   const [chambers, setChambers] = useState<AdminChamber[] | null>(null);
   const [chambersError, setChambersError] = useState(false);
@@ -247,9 +249,12 @@ export default function Admin() {
   const shownLog = (log ?? []).filter((e) => has(e.actor_email, e.action, e.target_label));
   const logPages = Math.max(1, Math.ceil(shownLog.length / LOG_PER_PAGE));
   const logAt = Math.min(logPage, logPages - 1);
+  const userPages = Math.max(1, Math.ceil(shownUsers.length / USERS_PER_PAGE));
+  const userAt = Math.min(userPage, userPages - 1);
+  const goUsers = (n: number) => { setUserPage(n); document.getElementById("users-list")?.scrollIntoView({ block: "start", behavior: "smooth" }); };
   const goLog = (n: number) => { setLogPage(n); document.getElementById("audit-list")?.scrollIntoView({ block: "start", behavior: "smooth" }); };
   const searching = Boolean(q) || (tab === "Conferences" && statusFilter !== "any") || (tab === "Reports" && reportFilter !== "open");
-  const clearSearch = () => { setFind((f) => ({ ...f, [tab]: "" })); if (tab === "Conferences") setStatusFilter("any"); if (tab === "Reports") setReportFilter("open"); };
+  const clearSearch = () => { setFind((f) => ({ ...f, [tab]: "" })); if (tab === "Users") setUserPage(0); if (tab === "Conferences") setStatusFilter("any"); if (tab === "Reports") setReportFilter("open"); };
   const noMatches = <Empty title={<>No <em>matches</em></>}><button className="button secondary" onClick={clearSearch}>Clear Search</button></Empty>;
   const searchFor: Partial<Record<Tab, string>> = { Conferences: "Search by name, host, venue or status", Reports: "Search by listing, reason or message", Committees: "Search by name, owner or where it is", Users: "Search by name, email or school", Errors: "Search by message or page", "Audit Log": "Search by who, action or what" };
 
@@ -283,7 +288,7 @@ export default function Admin() {
         <div key={tab} className="t-reveal">
           {searchFor[tab] && (tab !== "Conferences" || others.length > 0) && (tab !== "Reports" || (reports ?? []).length > 0) && (tab !== "Audit Log" || log!.length > 0) && (tab !== "Committees" || (chambers ?? []).length > 0) && (tab !== "Errors" || ((errors ?? []).length > 0 && !errorsFailed)) && (
             <div className={s.searchBar} role="search">
-              <SearchBox label={`Search ${tab.toLowerCase()}`} placeholder={searchFor[tab]!} value={find[tab]} onChange={(v) => setFind((f) => ({ ...f, [tab]: v }))} />
+              <SearchBox label={`Search ${tab.toLowerCase()}`} placeholder={searchFor[tab]!} value={find[tab]} onChange={(v) => { setFind((f) => ({ ...f, [tab]: v })); if (tab === "Users") setUserPage(0); }} />
               {tab === "Conferences" && (
                 <Select className="control" aria-label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
                   <option value="any">Any status</option>
@@ -398,12 +403,12 @@ export default function Admin() {
 
           {tab === "Errors" && <AdminErrors errors={errors ?? []} error={errorsFailed} query={find.Errors} />}
 
-          {tab === "Users" && (shownUsers.length === 0 ? noMatches : (
-            <div className={s.tableWrap}>
+          {tab === "Users" && (shownUsers.length === 0 ? noMatches : (<>
+            <div id="users-list" className={s.tableWrap} style={{ scrollMarginTop: 140 }}>
               <table className={s.table}>
                 <thead><tr><th>Name</th><th>School</th><th>Joined</th><th className={s.right}>Actions</th></tr></thead>
                 <tbody>
-                  {shownUsers.map((u) => (
+                  {shownUsers.slice(userAt * USERS_PER_PAGE, (userAt + 1) * USERS_PER_PAGE).map((u) => (
                     <tr key={u.id}>
                       <td><strong>{u.full_name || "No name"}</strong><small>{u.email}</small></td>
                       <td>{u.school || <span className="muted">Not set</span>}</td>
@@ -424,7 +429,14 @@ export default function Admin() {
                 </tbody>
               </table>
             </div>
-          ))}
+            {userPages > 1 && (
+              <nav className={`${act.pager} ${s.usersPager}`} aria-label="User pages">
+                {userAt === 0 ? <span className="tip" data-tip="You’re on the first page"><button type="button" className="button secondary" disabled>Previous</button></span> : <button type="button" className="button secondary" onClick={() => goUsers(userAt - 1)}>Previous</button>}
+                <span className="muted" aria-live="polite">Page {userAt + 1} of {userPages}</span>
+                {userAt === userPages - 1 ? <span className="tip" data-tip="You’re on the last page"><button type="button" className="button secondary" disabled>Next</button></span> : <button type="button" className="button secondary" onClick={() => goUsers(userAt + 1)}>Next</button>}
+              </nav>
+            )}
+          </>))}
 
           {tab === "Audit Log" && (log!.length === 0 ? (
             <Empty title={<>No <em>activity</em> yet</>} />
