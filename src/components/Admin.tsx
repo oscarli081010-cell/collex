@@ -9,7 +9,7 @@ import { Placard } from "./Drawings";
 import Verified from "./Verified";
 import IconButton, { ConfirmIconButton, ICONS } from "./IconButton";
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { coverPosition, coverUrl, formatDate, webUrl } from "@/lib/conferences";
+import { coverPosition, coverUrl, formatDate, photoStyle, webUrl } from "@/lib/conferences";
 import { supabase } from "@/lib/supabase";
 import { refreshSite } from "@/lib/refresh";
 import { useAuth } from "./AuthProvider";
@@ -30,7 +30,7 @@ import AdminNotices from "./AdminNotices";
 type Row = {
   id: string; slug: string; status: string; name: string; host: string; start_date: string | null; end_date: string | null;
   venue: string; level: string | null; contact: string; fee: string; overview: string; submitter_role: string;
-  delegation_url: string | null; chair_url: string | null; interest_url?: string | null; committees: { name: string; topic: string }[]; cover_path?: string | null; thumb_path?: string | null; thumb_x?: number | null; thumb_y?: number | null; cover_x?: number | null; cover_y?: number | null;
+  delegation_url: string | null; chair_url: string | null; interest_url?: string | null; committees: { name: string; topic: string }[]; cover_path?: string | null; thumb_path?: string | null; cover_zoom?: number | null; thumb_zoom?: number | null; thumb_x?: number | null; thumb_y?: number | null; cover_x?: number | null; cover_y?: number | null;
   review_note: string; created_at: string; verified: boolean; submitted_by?: string | null;
 };
 type User = { id: string; email: string; full_name: string; school: string; role: string; is_admin: boolean; created_at: string; avatar_url?: string | null };
@@ -548,12 +548,13 @@ function ReviewCard({ r, i, by, picked, onPick, onApprove, onReject }: { r: Row;
   const facts: [string, string | null][] = [["Dates", dates(r)], ["Venue", r.venue], ["Level", r.level], ["Fee", r.fee], ["Contact", r.contact]];
   const pic = r.thumb_path ?? r.cover_path;
   const at = r.thumb_path ? coverPosition(r.thumb_x, r.thumb_y) : coverPosition(r.cover_x, r.cover_y);
+  const zoom = r.thumb_path ? r.thumb_zoom : r.cover_zoom;
   const sender = by?.full_name || by?.email || "";
   return (
     <article className={`panel ${s.review}`} data-picked={picked || undefined} style={{ "--i": i } as React.CSSProperties}>
       <div className={s.reviewPic}>
         <span className={auth.listingThumb} aria-hidden="true">
-          {pic ? <Photo src={coverUrl(pic)!} alt="" width={760} height={570} sizes="(max-width: 860px) 100vw, 300px" style={at ? { objectPosition: at } : undefined} /> : <span className="serif">{initials(r.name)}</span>}
+          {pic ? <Photo src={coverUrl(pic)!} alt="" width={760} height={570} sizes="(max-width: 860px) 100vw, 300px" style={photoStyle(at, zoom)} /> : <span className="serif">{initials(r.name)}</span>}
         </span>
         <label className={s.reviewPick}><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked} onChange={onPick} /></label>
       </div>

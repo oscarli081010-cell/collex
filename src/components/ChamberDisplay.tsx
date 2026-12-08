@@ -697,7 +697,7 @@ export default function ChamberDisplay() {
   }
   // A fresh composition rises in when the floor changes hands or the step moves on; a ticking clock or a new ballot doesn't move it.
   const moment = c ? [c.step, c.reply?.by, c.reply?.to, c.speech?.who, c.speech?.phase, c.speech?.asker, c.explain?.who?.id, c.poll?.title, c.result?.title, c.amend?.stage, c.amend?.sub?.id].join("|") : status;
-  const photo = c?.background ? ({ "--photo": `url("${c.background}")`, "--bgw": `${100 - c.backgroundStrength}%`, "--photo-pos": c.backgroundAt ? `${c.backgroundAt[0]}% ${c.backgroundAt[1]}%` : "center" } as React.CSSProperties) : undefined;
+  const photo = c?.background ? ({ "--photo": `url("${c.background}")`, "--bgw": `${100 - c.backgroundStrength}%`, "--photo-pos": c.backgroundAt ? `${c.backgroundAt[0]}% ${c.backgroundAt[1]}%` : "center", "--photo-zoom": (c.backgroundZoom ?? 100) / 100 } as React.CSSProperties) : undefined;
   const body = (
     <div className={d.stage} data-ui="display" data-photo={photo ? "" : undefined} style={photo}>
       <header className={d.top}>

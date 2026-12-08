@@ -4,14 +4,14 @@ import { coverPosition, coverUrl, NA, ROLE_KINDS, scheduleOf, template, webUrl, 
 // Server-side reads of published listings. Pages revalidate every minute, so an approval shows up quickly.
 
 // The columns the lists, search and calendars use. Every page gets these through the root layout, so they stay few.
-const SUMMARY_COLUMNS = "id, slug, name, short_name, host, start_date, end_date, venue, level, key_dates, delegation_url, chair_url, delegation_opens_at, chair_opens_at, collex_registration, collex_applications, verified, cover_path, cover_x, cover_y, thumb_path, thumb_x, thumb_y";
+const SUMMARY_COLUMNS = "id, slug, name, short_name, host, start_date, end_date, venue, level, key_dates, delegation_url, chair_url, delegation_opens_at, chair_opens_at, collex_registration, collex_applications, verified, cover_path, cover_x, cover_y, thumb_path, thumb_x, thumb_y, cover_zoom, thumb_zoom";
 
 type SummaryRow = {
   id: string; slug: string; name: string; short_name: string; host: string; start_date: string | null; end_date: string | null;
   venue: string; level: Conference["level"]; key_dates: unknown;
   delegation_url: string | null; chair_url: string | null; delegation_opens_at?: string | null; chair_opens_at?: string | null;
   collex_registration?: boolean; collex_applications?: boolean; verified?: boolean;
-  cover_path?: string | null; cover_x?: number | null; cover_y?: number | null; thumb_path?: string | null; thumb_x?: number | null; thumb_y?: number | null;
+  cover_path?: string | null; cover_x?: number | null; cover_y?: number | null; thumb_path?: string | null; thumb_x?: number | null; thumb_y?: number | null; cover_zoom?: number | null; thumb_zoom?: number | null;
 };
 // jsonb columns are typed unknown: they're checked on the way in, never trusted.
 type Row = SummaryRow & {
@@ -62,6 +62,8 @@ export const summaryFromRow = (r: SummaryRow): ConferenceSummary => ({
   coverPos: coverPosition(r.cover_x, r.cover_y),
   thumb: coverUrl(r.thumb_path ?? null),
   thumbPos: coverPosition(r.thumb_x, r.thumb_y),
+  coverZoom: r.cover_zoom ?? null,
+  thumbZoom: r.thumb_zoom ?? null,
 });
 
 export const fromRow = (r: Row): Conference => ({
@@ -84,7 +86,7 @@ export const fromRow = (r: Row): Conference => ({
 // Every column a visitor may read. The submitter and the review notes are left out: only admins and the listing's own
 // team see those (through admin_conferences and my_listings), so they are never selected here. A new column on
 // `conferences` must be added to this list and to the column grants in the database.
-export const PUBLIC_COLUMNS = "id, slug, status, name, short_name, host, start_date, end_date, venue, level, fee, delegates, overview, contact, delegation_url, chair_url, key_dates, committees, guides, secretariat, created_at, updated_at, published_at, verified, cover_path, interest_url, roles, delegation_opens_at, chair_opens_at, collex_registration, cover_x, cover_y, collex_applications, thumb_path, thumb_x, thumb_y, schedule, claimable";
+export const PUBLIC_COLUMNS = "id, slug, status, name, short_name, host, start_date, end_date, venue, level, fee, delegates, overview, contact, delegation_url, chair_url, key_dates, committees, guides, secretariat, created_at, updated_at, published_at, verified, cover_path, interest_url, roles, delegation_opens_at, chair_opens_at, collex_registration, cover_x, cover_y, collex_applications, thumb_path, thumb_x, thumb_y, cover_zoom, thumb_zoom, schedule, claimable";
 
 // A failed read throws rather than returning nothing: under ISR, Next then keeps serving the last good page instead of
 // caching an empty site (or a 404) for a minute. Only "no rows" is empty.

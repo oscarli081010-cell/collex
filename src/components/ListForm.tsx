@@ -7,7 +7,7 @@ import SignInGate from "./SignInGate";
 import { FormSkeleton } from "./Skeleton";
 import { Fragment, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { coverUrl, formatDate, formatRange, monogram, NA, shown, todayInSydney, webUrl, type Committee, type Conference, type ConferenceSummary, type Role, type ScheduleItem } from "@/lib/conferences";
+import { coverUrl, formatDate, formatRange, monogram, NA, shown, todayInSydney, webUrl, type Committee, type Conference, type ConferenceSummary, type Role, type ScheduleItem, photoStyle } from "@/lib/conferences";
 import { useConferences } from "./ConferencesContext";
 import { supabase } from "@/lib/supabase";
 import { refreshSite } from "@/lib/refresh";
@@ -78,7 +78,7 @@ function PhotoField({ id, label, frame, ratio, ph, error, hint }: {
     <div className={`field ${error ? s.invalid : ""}`}>
       <label htmlFor={`f-${id}`}>{label} <span className="muted">(optional)</span></label>
       {ph.shown ? (
-        <CoverFrame src={ph.shown} x={ph.at[0]} y={ph.at[1]} ratio={ratio} label={frame} onChange={(x, y) => ph.reframe([x, y])} />
+        <CoverFrame src={ph.shown} x={ph.at[0]} y={ph.at[1]} zoom={ph.zoom} onZoom={ph.rezoom} ratio={ratio} label={frame} onChange={(x, y) => ph.reframe([x, y])} />
       ) : (
         <label htmlFor={`f-${id}`} className={s.coverPick}>
           <span className={s.coverEmpty}>
@@ -107,6 +107,7 @@ function usePhoto(saved: string | null | undefined, fail: (msg: string | null) =
   const [preview, setPreview] = useState<string | null>(null);
   const [removed, setRemoved] = useState(false);
   const [at, setAt] = useState<[number, number]>([50, 50]);
+  const [zoom, setZoom] = useState(100);
   const [shrinking, setShrinking] = useState(false);
   // Shrinking takes a moment, so only the latest pick (or a remove after it) counts: an older one that finishes late is dropped.
   const latest = useRef(0);
@@ -127,12 +128,13 @@ function usePhoto(saved: string | null | undefined, fail: (msg: string | null) =
     setShrinking(false);
     if (small.size > COVER_MAX) return fail("That photo is over 5 MB. Try a smaller one.");
     fail(null);
-    setFile(small); show(URL.createObjectURL(small)); setRemoved(false); setAt([50, 50]); // a new photo starts in the middle
+    setFile(small); show(URL.createObjectURL(small)); setRemoved(false); setAt([50, 50]); setZoom(100); // a new photo starts in the middle, unzoomed
     touched();
   };
   const remove = () => { latest.current++; setShrinking(false); fail(null); show(null); setFile(null); setRemoved(Boolean(saved)); touched(); };
   const reframe = (to: [number, number]) => { setAt(to); touched(); };
-  return { file, removed, at, setAt, reframe, shrinking, savedUrl, shown: preview ?? savedUrl, pick, remove };
+  const rezoom = (to: number) => { setZoom(to); touched(); };
+  return { file, removed, at, setAt, reframe, zoom, setZoom, rezoom, shrinking, savedUrl, shown: preview ?? savedUrl, pick, remove };
 }
 
 // The fields an organiser can change on their listing, read back to fill the form.
@@ -237,8 +239,8 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
   const [stray, setStray] = useState<Conference["guides"]>([]);
   // Keyed on who is signed in, not on the session object, so a silent token refresh never reloads the form over unsaved edits.
   const userId = session?.user.id;
-  const { setAt: setCoverAt } = coverPhoto;
-  const { setAt: setThumbAt } = thumbPhoto;
+  const { setAt: setCoverAt, setZoom: setCoverZoom } = coverPhoto;
+  const { setAt: setThumbAt, setZoom: setThumbZoom } = thumbPhoto;
   // Fills the form from a listing's row and team.
   const apply = useCallback(({ row: data, members }: EditingData) => {
     // A view-only co-organiser can open the listing's activity, not its form (the database would refuse the save anyway).
@@ -258,7 +260,10 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     const at = (k: string) => { const n = Number((row as Record<string, unknown> | null)?.[k]); return row?.[k] != null && Number.isFinite(n) ? n : 50; };
     setCoverAt([at("cover_x"), at("cover_y")]);
     setThumbAt([at("thumb_x"), at("thumb_y")]);
-  }, [userId, setCoverAt, setThumbAt]);
+    const z = (k: string) => { const n = Number((row as Record<string, unknown> | null)?.[k]); return Number.isFinite(n) && n >= 100 ? n : 100; };
+    setCoverZoom(z("cover_zoom"));
+    setThumbZoom(z("thumb_zoom"));
+  }, [userId, setCoverAt, setThumbAt, setCoverZoom, setThumbZoom]);
   // The listing is read fresh when the form opens (never from a copy kept earlier), so the time it was last saved is true.
   // Nothing reloads it over what someone has started typing: only the person's own "Reload" does.
   useEffect(() => {
@@ -456,7 +461,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
       return upError ? null : path;
     };
     const photo = async (ph: typeof coverPhoto, key: "cover" | "thumb") => {
-      const pos = ph.file || ph.savedUrl ? { [`${key}_x`]: ph.at[0], [`${key}_y`]: ph.at[1] } : ph.removed ? { [`${key}_x`]: null, [`${key}_y`]: null } : {};
+      const pos = ph.file || ph.savedUrl ? { [`${key}_x`]: ph.at[0], [`${key}_y`]: ph.at[1], [`${key}_zoom`]: ph.zoom > 100 ? ph.zoom : null } : ph.removed ? { [`${key}_x`]: null, [`${key}_y`]: null, [`${key}_zoom`]: null } : {};
       if (!ph.file) return { ...(ph.removed ? { [`${key}_path`]: null } : {}), ...pos };
       const path = await upload(ph.file);
       return path ? { [`${key}_path`]: path, ...pos } : null;
@@ -684,6 +689,7 @@ export default function ListForm({ listing }: { listing?: ListingCtx }) {
     collexRegistration: false, collexApplications: false, isTemplate: false, verified: false,
     cover: coverPhoto.shown, coverPos: coverPhoto.shown ? `${coverPhoto.at[0]}% ${coverPhoto.at[1]}%` : null,
     thumb: thumbPhoto.shown, thumbPos: thumbPhoto.shown ? `${thumbPhoto.at[0]}% ${thumbPhoto.at[1]}%` : null,
+    coverZoom: coverPhoto.zoom, thumbZoom: thumbPhoto.zoom,
   } as ConferenceSummary;
 
   // A new listing: the bar of steps, then each step, only the open one showing. A step is one card: its fields, and
@@ -1091,7 +1097,7 @@ function TopShow({ c, host }: { c: ConferenceSummary; host: string }) {
       <div className={lf.top}>
         <div className={`${s.cover} ${lf.cover}`}>
           {c.cover
-            ? <Photo src={c.cover} alt="" className={s.coverImg} fill sizes="440px" style={c.coverPos ? { objectPosition: c.coverPos } : undefined} />
+            ? <Photo src={c.cover} alt="" className={s.coverImg} fill sizes="440px" style={photoStyle(c.coverPos, c.coverZoom)} />
             : <span className={`serif ${s.coverMark} ${lf.coverMark}`} aria-hidden="true">{monogram(c)}</span>}
         </div>
         <p className={lf.topTitle}>{c.name}</p>

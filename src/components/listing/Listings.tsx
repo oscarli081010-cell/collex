@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { formatRange, isPast, monogram, todayInSydney, type Conference } from "@/lib/conferences";
+import { formatRange, isPast, monogram, todayInSydney, type Conference, photoStyle } from "@/lib/conferences";
 import { ICONS } from "../IconButton";
 import Notice from "../Notice";
 import Photo from "../Photo";
@@ -15,10 +15,10 @@ import s from "@/app/auth.module.css";
 
 // A listing's picture, large: its cover (or its square photo when it has no cover), or its initials when it has neither.
 function ListingThumb({ c }: { c: Conference }) {
-  const src = c.cover ?? c.thumb, at = c.cover ? c.coverPos : c.thumbPos;
+  const src = c.cover ?? c.thumb, at = c.cover ? c.coverPos : c.thumbPos, zoom = c.cover ? c.coverZoom : c.thumbZoom;
   return (
     <span className={s.listingThumb} aria-hidden="true">
-      {src ? <Photo src={src} alt="" width={760} height={570} sizes="(max-width: 860px) 100vw, 380px" style={at ? { objectPosition: at } : undefined} /> : <span className="serif">{monogram(c)}</span>}
+      {src ? <Photo src={src} alt="" width={760} height={570} sizes="(max-width: 860px) 100vw, 380px" style={photoStyle(at, zoom)} /> : <span className="serif">{monogram(c)}</span>}
     </span>
   );
 }

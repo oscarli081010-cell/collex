@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ViewTransition } from "react";
-import { formatRange, monogram, shown, type ConferenceSummary } from "@/lib/conferences";
+import { formatRange, monogram, shown, type ConferenceSummary, photoStyle } from "@/lib/conferences";
 import Photo from "./Photo";
 import RowAction from "./RowAction";
 import Verified from "./Verified";
@@ -12,9 +12,10 @@ import s from "./board.module.css";
 export function Thumb({ c, size }: { c: ConferenceSummary; size?: "sm" }) {
   const src = c.thumb ?? c.cover;
   const pos = c.thumb ? c.thumbPos : c.coverPos;
+  const zoom = c.thumb ? c.thumbZoom : c.coverZoom;
   const box = (
     <span className={`${s.thumb} ${size === "sm" ? s.thumbSm : ""}`} aria-hidden="true">
-      {src ? <Photo src={src} alt="" width={160} height={160} sizes="80px" style={pos ? { objectPosition: pos } : undefined} /> : <span className="serif">{monogram(c)}</span>}
+      {src ? <Photo src={src} alt="" width={160} height={160} sizes="80px" style={photoStyle(pos, zoom)} /> : <span className="serif">{monogram(c)}</span>}
     </span>
   );
   return c.thumb ? box : <ViewTransition name={`cover-${c.slug}`} share="morph" default="none">{box}</ViewTransition>;

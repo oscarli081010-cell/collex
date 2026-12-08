@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 // Conference shape, the demo page, and date helpers. Listings themselves come from Supabase (lib/data.ts).
 
 export type Level = "High school" | "University" | "Open";
@@ -90,6 +91,9 @@ export type Conference = {
   /** A separate photo for the lists (square), and where it is framed. Without one the lists use the cover. */
   thumb?: string | null;
   thumbPos?: string | null;
+  /** How far each photo is zoomed in, as a percentage centred on its framing point; null is 100. */
+  coverZoom?: number | null;
+  thumbZoom?: number | null;
   /** ISO timestamp of the last change to the listing. */
   updatedAt?: string;
 };
@@ -98,7 +102,7 @@ export type Conference = {
 export type ConferenceSummary = Pick<Conference,
   "id" | "slug" | "name" | "shortName" | "host" | "startDate" | "endDate" | "venue" | "level" | "keyDates"
   | "delegationUrl" | "chairUrl" | "delegationOpensAt" | "chairOpensAt" | "collexRegistration" | "collexApplications"
-  | "isTemplate" | "verified" | "cover" | "coverPos" | "thumb" | "thumbPos">;
+  | "isTemplate" | "verified" | "cover" | "coverPos" | "thumb" | "thumbPos" | "coverZoom" | "thumbZoom">;
 type Dated = Pick<Conference, "startDate" | "endDate">;
 
 /** The stored marker for "not given". It stays "N/A" because saved listings hold it and code compares against it; visitors see `shown()`. */
@@ -114,6 +118,14 @@ export const shown = (v: string | null | undefined) => (!v || v === NA ? TBA : v
 /** Where a cover photo is framed, from the two percentages saved with the listing. Neither saved means the middle. */
 export const coverPosition = (x: number | null | undefined, y: number | null | undefined) =>
   x == null && y == null ? null : `${x ?? 50}% ${y ?? 50}%`;
+
+/** How a framed photo is drawn in its crop (an <img> with object-fit: cover, in a box that clips): where it is framed,
+ *  and its zoom, scaled about that same point so the framing chosen stays put. */
+export const photoStyle = (pos: string | null | undefined, zoom?: number | null): CSSProperties | undefined => {
+  const z = zoom && zoom > 100 ? zoom / 100 : 1;
+  if (!pos && z === 1) return undefined;
+  return { objectPosition: pos ?? undefined, ...(z > 1 ? { transform: `scale(${z})`, transformOrigin: pos ?? "50% 50%" } : {}) };
+};
 
 /** The public address of a cover photo stored in the "covers" bucket. */
 export const coverUrl = (path: string | null | undefined) =>

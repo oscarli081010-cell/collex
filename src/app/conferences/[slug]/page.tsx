@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewTransition, type ReactNode } from "react";
-import { formatDate, formatRange, isPast, monogram, NA, shown, template, type Conference, type ScheduleItem } from "@/lib/conferences";
+import { formatDate, formatRange, isPast, monogram, NA, shown, template, type Conference, type ScheduleItem, photoStyle } from "@/lib/conferences";
 import ReportProblem from "@/components/ReportProblem";
 import { getBySlug, getSummaries } from "@/lib/data";
 import Photo from "@/components/Photo";
@@ -174,7 +174,7 @@ export default async function ConferencePage({ params }: Props) {
         <ViewTransition name={`cover-${c.slug}`} share="morph" default="none">
           <div className={s.cover}>
             {c.cover
-              ? <Photo src={c.cover} alt="" className={s.coverImg} fill priority sizes="(max-width: 720px) 100vw, 1170px" style={c.coverPos ? { objectPosition: c.coverPos } : undefined} />
+              ? <Photo src={c.cover} alt="" className={s.coverImg} fill priority sizes="(max-width: 720px) 100vw, 1170px" style={photoStyle(c.coverPos, c.coverZoom)} />
               : c.isTemplate
                 ? <span className={s.coverNote}>Cover image to be announced</span>
                 // No photo yet: the conference's initials, as in the lists, so the page still opens on something of its own.

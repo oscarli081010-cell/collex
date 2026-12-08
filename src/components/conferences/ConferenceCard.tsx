@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, ViewTransition } from "react";
-import { formatRange, MONTHS, shown, type ConferenceSummary } from "@/lib/conferences";
+import { formatRange, MONTHS, shown, type ConferenceSummary, photoStyle } from "@/lib/conferences";
 import { shortOpens } from "@/lib/schedule";
 import Photo from "@/components/Photo";
 import { useOpen } from "@/components/useOpen";
@@ -102,13 +102,14 @@ export default function ConferenceCard({ c, today, past = false }: { c: Conferen
   const name = cardName(c);
   const src = c.thumb ?? c.cover; // the photo chosen for the lists comes first
   const pos = c.thumb ? c.thumbPos : c.coverPos;
+  const zoom = c.thumb ? c.thumbZoom : c.coverZoom;
 
   // No photo: the navy and the globe, as on the footer.
   const media = (
     <span className={g.media} data-logo={logo ? "" : undefined} style={logo ? { background: logo } : undefined} aria-hidden="true">
       {src
         ? <Photo src={src} alt="" fill sizes="(max-width: 720px) 50vw, 320px" onLoad={(img) => setLogo(logoGround(img))}
-            style={logo ? { objectFit: "contain" } : pos ? { objectPosition: pos, objectFit: "cover" } : { objectFit: "cover" }} />
+            style={logo ? { objectFit: "contain" } : { ...photoStyle(pos, zoom), objectFit: "cover" }} />
         : <span className={g.blank} />}
     </span>
   );

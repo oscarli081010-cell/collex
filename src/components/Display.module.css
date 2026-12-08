@@ -13,13 +13,18 @@
 /* With a photo set, the display shows it under a flat wash of the page colour, so the writing stays readable in light
    and dark. Over a photo the quieter text is darker (or lighter, in the dark theme) and the fills are see-through. */
 .stage[data-photo] {
-  background: var(--photo) var(--photo-pos, center) / cover no-repeat;
   background-color: var(--bg);
   --muted: color-mix(in srgb, var(--ink) 80%, transparent);
   --faint: color-mix(in srgb, var(--ink) 62%, transparent);
   --surface: color-mix(in srgb, var(--panel) 66%, transparent);
   --line: color-mix(in srgb, var(--ink) 18%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+/* The photo itself, under the wash: framed at --photo-pos and zoomed in about that same point by --photo-zoom. */
+.stage[data-photo]::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--photo) var(--photo-pos, center) / cover no-repeat;
+  transform: scale(var(--photo-zoom, 1)); transform-origin: var(--photo-pos, center);
 }
 .stage[data-photo]::before { content: ""; position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) var(--bgw), transparent); pointer-events: none; }
 .stage > * { position: relative; z-index: 1; }

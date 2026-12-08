@@ -304,6 +304,14 @@ export function Background({ c, act, say, userId }: { c: Chamber; act: Act; say:
     const t = setTimeout(() => act((v) => ch.setBackgroundAt(v, at[0], at[1]), false), 250);
     return () => clearTimeout(t);
   }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The zoom the same way: the slider moves the frame at once, and the committee hears once it rests.
+  const [zoom, setZoom] = useState(c.backgroundZoom ?? 100);
+  useEffect(() => { setZoom(c.backgroundZoom ?? 100); }, [c.backgroundZoom]);
+  useEffect(() => {
+    if (zoom === (c.backgroundZoom ?? 100)) return;
+    const t = setTimeout(() => act((v) => ch.setBackgroundZoom(v, zoom), false), 250);
+    return () => clearTimeout(t);
+  }, [zoom]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = async (file: File | undefined) => {
     if (!file) return;
@@ -320,7 +328,7 @@ export function Background({ c, act, say, userId }: { c: Chamber; act: Act; say:
     <section className={`panel ${s.share}`} aria-labelledby="st-bg">
       <h2 id="st-bg" className={s.h2}>Display Background</h2>
       {c.background ? (
-        <CoverFrame src={c.background} ratio={16 / 9} label="On the display" x={at[0]} y={at[1]} onChange={(x, y) => setAt([x, y])} />
+        <CoverFrame src={c.background} ratio={16 / 9} label="On the display" x={at[0]} y={at[1]} onChange={(x, y) => setAt([x, y])} zoom={zoom} onZoom={setZoom} />
       ) : <div className={s.bgPreview} data-empty><span className="sr-only">No photo</span></div>}
       <div className={s.bgActions} data-one={!c.background}>
         <label className={`button ${s.fileBtn}`} aria-disabled={busy}>

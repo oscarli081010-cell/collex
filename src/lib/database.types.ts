@@ -554,6 +554,7 @@ export type Database = {
           contact: string
           cover_path: string | null
           cover_x: number | null
+          cover_zoom: number | null
           cover_y: number | null
           created_at: string
           delegates: string
@@ -582,6 +583,7 @@ export type Database = {
           submitter_role: string
           thumb_path: string | null
           thumb_x: number | null
+          thumb_zoom: number | null
           thumb_y: number | null
           updated_at: string
           venue: string
@@ -597,6 +599,7 @@ export type Database = {
           contact?: string
           cover_path?: string | null
           cover_x?: number | null
+          cover_zoom?: number | null
           cover_y?: number | null
           created_at?: string
           delegates?: string
@@ -625,6 +628,7 @@ export type Database = {
           submitter_role?: string
           thumb_path?: string | null
           thumb_x?: number | null
+          thumb_zoom?: number | null
           thumb_y?: number | null
           updated_at?: string
           venue?: string
@@ -640,6 +644,7 @@ export type Database = {
           contact?: string
           cover_path?: string | null
           cover_x?: number | null
+          cover_zoom?: number | null
           cover_y?: number | null
           created_at?: string
           delegates?: string
@@ -668,6 +673,7 @@ export type Database = {
           submitter_role?: string
           thumb_path?: string | null
           thumb_x?: number | null
+          thumb_zoom?: number | null
           thumb_y?: number | null
           updated_at?: string
           venue?: string
@@ -1034,6 +1040,7 @@ export type Database = {
           contact: string
           cover_path: string | null
           cover_x: number | null
+          cover_zoom: number | null
           cover_y: number | null
           created_at: string
           delegates: string
@@ -1062,6 +1069,7 @@ export type Database = {
           submitter_role: string
           thumb_path: string | null
           thumb_x: number | null
+          thumb_zoom: number | null
           thumb_y: number | null
           updated_at: string
           venue: string
@@ -1224,6 +1232,7 @@ export type Database = {
           contact: string
           cover_path: string | null
           cover_x: number | null
+          cover_zoom: number | null
           cover_y: number | null
           created_at: string
           delegates: string
@@ -1252,6 +1261,7 @@ export type Database = {
           submitter_role: string
           thumb_path: string | null
           thumb_x: number | null
+          thumb_zoom: number | null
           thumb_y: number | null
           updated_at: string
           venue: string

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { photoStyle } from "@/lib/conferences";
 import s from "./CoverFrame.module.css";
 
 // A photo is shown cropped to one shape (a conference page's wide cover, a list's square, a committee display's
@@ -9,12 +10,15 @@ import s from "./CoverFrame.module.css";
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 /** The whole photo with the part that shows kept lit and the rest dimmed. Drag the frame, click where it should be,
- *  or use the arrow keys. A live preview of the cropped shape sits underneath, then a button to centre it. */
-export default function CoverFrame({ src, x, y, onChange, ratio = 3, label = "On its page" }: {
+ *  or use the arrow keys. A live preview of the cropped shape sits underneath, then a zoom slider (when `onZoom` is
+ *  given) and a button to reset it. Zoom is a percentage (100 to 400) centred on the framing point, as photoStyle shows it. */
+export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ratio = 3, label = "On its page" }: {
   src: string; x: number; y: number; onChange: (x: number, y: number) => void;
+  zoom?: number; onZoom?: (zoom: number) => void;
   /** Width over height of the shape the photo is cropped to. */ ratio?: number; label?: string;
 }) {
   const PAGE = ratio;
+  const zid = useId();
   const box = useRef<HTMLDivElement>(null);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -35,15 +39,20 @@ export default function CoverFrame({ src, x, y, onChange, ratio = 3, label = "On
     return () => ro.disconnect();
   }, [nat]);
 
-  // The lit frame inside the shown photo, in pixels. Only the longer side of the photo has room to move.
+  // The lit frame inside the shown photo, in pixels: the crop's shape at the largest size that fits, made smaller by
+  // the zoom. Unzoomed only the longer side has room to move; zoomed in, both do. The zoom is centred on the framing
+  // point, so a frame at x% across sits x% of the way along the room it has, on either side.
   const W = size?.w ?? 0, H = size?.h ?? 0;
   const wide = W / Math.max(H, 1) > PAGE;
-  const fw = wide ? H * PAGE : W, fh = wide ? H : W / PAGE;
+  const k = Math.max(1, zoom / 100);
+  const fw = (wide ? H * PAGE : W) / k, fh = (wide ? H : W / PAGE) / k;
   const roomX = W - fw, roomY = H - fh;
   const left = (roomX * x) / 100, top = (roomY * y) / 100;
-  const moves = wide ? roomX > 1 : roomY > 1;
+  const canX = roomX > 1, canY = roomY > 1;
+  const moves = canX || canY;
+  const setZoom = (z: number) => onZoom?.(Math.max(100, Math.min(400, Math.round(z))));
 
-  const move = (nx: number, ny: number) => onChange(wide ? clamp(nx) : x, wide ? y : clamp(ny));
+  const move = (nx: number, ny: number) => onChange(canX ? clamp(nx) : x, canY ? clamp(ny) : y);
   const onDown = (e: React.PointerEvent) => {
     if (!nat || !moves || e.button !== 0) return;
     e.preventDefault();
@@ -69,13 +78,14 @@ export default function CoverFrame({ src, x, y, onChange, ratio = 3, label = "On
   const onKey = (e: React.KeyboardEvent) => {
     const step = e.shiftKey ? 10 : 2;
     const k = e.key;
-    if (wide && (k === "ArrowLeft" || k === "ArrowRight")) { e.preventDefault(); move(x + (k === "ArrowLeft" ? -step : step), y); }
-    else if (!wide && (k === "ArrowUp" || k === "ArrowDown")) { e.preventDefault(); move(x, y + (k === "ArrowUp" ? -step : step)); }
+    if (canX && (k === "ArrowLeft" || k === "ArrowRight")) { e.preventDefault(); move(x + (k === "ArrowLeft" ? -step : step), y); }
+    else if (canY && (k === "ArrowUp" || k === "ArrowDown")) { e.preventDefault(); move(x, y + (k === "ArrowUp" ? -step : step)); }
+    else if (onZoom && (k === "+" || k === "=" || k === "-")) { e.preventDefault(); setZoom(zoom + (k === "-" ? -10 : 10)); }
     else if (k === "Home") { e.preventDefault(); move(0, 0); }
     else if (k === "End") { e.preventDefault(); move(100, 100); }
   };
   const pos = `${x}% ${y}%`;
-  const at = wide ? x : y;
+  const at = canX && !canY ? x : y;
   const where = wide ? (at < 34 ? "left" : at > 66 ? "right" : "middle") : (at < 34 ? "top" : at > 66 ? "bottom" : "middle");
 
   return (
@@ -98,14 +108,16 @@ export default function CoverFrame({ src, x, y, onChange, ratio = 3, label = "On
             role="slider"
             tabIndex={moves ? 0 : -1}
             aria-label={`Photo position, ${label.toLowerCase()}`}
-            aria-orientation={wide ? "horizontal" : "vertical"}
+            aria-orientation={canX && !canY ? "horizontal" : "vertical"}
             aria-valuemin={0} aria-valuemax={100} aria-valuenow={at}
             aria-valuetext={moves ? `${where} of the photo` : "The whole photo shows"}
             onKeyDown={onKey}
           >
             {moves && (
               <span className={s.grip} aria-hidden="true">
-                {wide
+                {canX && canY
+                  ? <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 1.5v13M1.5 8h13M5.5 4L8 1.5 10.5 4M5.5 12L8 14.5 10.5 12M4 5.5L1.5 8 4 10.5M12 5.5L14.5 8 12 10.5" /></svg>
+                  : canX
                   ? <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5" /></svg>
                   : <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 5.5L8 2l3.5 3.5M4.5 10.5L8 14l3.5-3.5" /></svg>}
                 Drag
@@ -116,10 +128,21 @@ export default function CoverFrame({ src, x, y, onChange, ratio = 3, label = "On
       </div>
       <figure className={s.preview}>
         {/* eslint-disable-next-line @next/next/no-img-element -- preview */}
-        <span className={s.shot} style={{ aspectRatio: String(ratio), width: ratio > 1.2 ? "min(100%, 320px)" : 96 }}><img src={src} alt="" style={{ objectPosition: pos }} /></span>
+        <span className={s.shot} style={{ aspectRatio: String(ratio), width: ratio > 1.2 ? "min(100%, 320px)" : 96 }}><img src={src} alt="" style={photoStyle(pos, zoom)} /></span>
         <figcaption>{label}</figcaption>
       </figure>
-      <button type="button" className="button secondary block" disabled={x === 50 && y === 50} onClick={() => onChange(50, 50)}>Centre</button>
+      {onZoom && (
+        <div className={s.zoom}>
+          <div className={s.zoomHead}>
+            <label htmlFor={`${zid}-zoom`}>Zoom</label>
+            <output htmlFor={`${zid}-zoom`}>{zoom}%</output>
+          </div>
+          <input id={`${zid}-zoom`} type="range" min={100} max={400} step={5} value={zoom} className={s.range}
+            style={{ "--fill": `${((zoom - 100) / 300) * 100}%` } as React.CSSProperties} onChange={(e) => setZoom(Number(e.target.value))} />
+        </div>
+      )}
+      <button type="button" className="button secondary block" disabled={x === 50 && y === 50 && zoom === 100}
+        onClick={() => { onChange(50, 50); if (onZoom) setZoom(100); }}>{onZoom ? "Reset" : "Centre"}</button>
     </div>
   );
 }

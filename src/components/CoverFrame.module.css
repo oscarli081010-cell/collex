@@ -34,4 +34,17 @@
 .shot { display: block; overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: var(--wash); }
 .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+/* Zoom: the same slider as Photo Strength in Committees. */
+.zoom { display: flex; flex-direction: column; gap: 6px; }
+.zoomHead { display: flex; align-items: baseline; justify-content: space-between; font-size: 14px; font-weight: 500; }
+.zoomHead output { font-size: 16px; font-variant-numeric: tabular-nums; color: var(--accent); }
+.range { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; background: transparent; cursor: pointer; }
+.range::-webkit-slider-runnable-track { height: 12px; border-radius: 999px; background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--surface-2) var(--fill, 50%)); }
+.range::-moz-range-track { height: 12px; border-radius: 999px; background: var(--surface-2); }
+.range::-moz-range-progress { height: 12px; border-radius: 999px; background: var(--accent); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -9px; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); box-shadow: 0 2px 8px rgba(var(--shadow-rgb), 0.28); transition: transform var(--duration-quick) var(--ease-smooth-out); }
+.range::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); box-shadow: 0 2px 8px rgba(var(--shadow-rgb), 0.28); }
+.range:hover::-webkit-slider-thumb { transform: scale(1.08); }
+.range:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 999px; }
+
 @media (prefers-reduced-motion: reduce) { .frame, .stage:not([data-dragging]) .frame { transition: none; } }
