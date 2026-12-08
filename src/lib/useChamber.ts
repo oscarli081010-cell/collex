@@ -248,7 +248,10 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
           keep();
         })
       .subscribe();
-    const poll = setInterval(() => { if (!pushing.current) void open(cur.current === null); }, 3000);
+    // A Notepasser is not sent the live feed of changes (it carries the marks and minutes), so their copy, and the display
+    // they open, asks every second instead of every three.
+    let beat = 0;
+    const poll = setInterval(() => { beat++; if (meta.current.role !== "notes" && beat % 3) return; if (!pushing.current) void open(cur.current === null); }, 1000);
     if (o.readOnly) window.addEventListener("storage", onKept);
     return () => { current = false; alive.current = false; reopen.current = () => {}; clearInterval(poll); void db.removeChannel(live); window.removeEventListener("storage", onKept); };
   }, [cloudId, o.signedIn, o.authReady, o.readOnly, show, keep]);

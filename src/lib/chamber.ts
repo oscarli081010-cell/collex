@@ -170,6 +170,8 @@ export type Chamber = {
   cnote?: string;
   /** The committee as it stood before each of the chair's last few actions, newest last: what Back returns to. */
   hist?: Chamber[];
+  /** A Notepasser's copy: the database left out the marks, minutes and steps kept for Undo, and will not save it. */
+  lean?: boolean;
   /** The times the chair has set for each kind of speech, in seconds; any not set keep the procedure's own. */
   times?: Partial<Record<TimeKey, number>>;
   /** Delegates' requests already acted on, by id (see asked()). */
