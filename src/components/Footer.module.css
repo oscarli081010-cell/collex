@@ -4,31 +4,21 @@
   margin-top: clamp(112px, 12vw, 176px); color: var(--stage-ink);
   background: radial-gradient(70% 60% at 50% 0%, var(--stage-2), transparent 72%), var(--stage);
 }
-/* The home headline's globe, faint behind the closing line and fading out downwards. */
-.footer::before {
-  content: ""; position: absolute; z-index: -1; pointer-events: none;
-  left: 50%; top: clamp(-120px, -8vw, -60px); translate: -50% 0;
-  width: min(92vw, 640px); aspect-ratio: 1; background: var(--stage-accent); opacity: 0.16;
-  mask: var(--globe) center / contain no-repeat, linear-gradient(to bottom, #000 30%, transparent 78%);
-  mask-composite: intersect;
-}
-.inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: clamp(80px, 10vw, 128px) 40px; }
+.inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding-block: clamp(56px, 6vw, 80px) 40px; }
 
-.close { display: flex; flex-direction: column; align-items: center; gap: clamp(28px, 3vw, 36px); }
-.line { font-size: clamp(40px, 5.6vw, 76px); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
-.line em { font-style: italic; color: var(--stage-accent); }
-/* An outlined button in the band's own ink, filling in on hover. */
-/* A filled button like every other page button; on the navy it is the light one, as on the home page's Committees band. */
-.cta.cta { background: var(--stage-ink); color: #0f1830; border-color: var(--stage-ink); min-width: 220px; }
-.cta.cta:hover { background: #fff; border-color: #fff; }
-
-.brand {
-  display: flex; align-items: center; gap: 18px; margin-top: clamp(80px, 9vw, 120px);
-  color: var(--stage-ink); text-decoration: none; text-align: left;
+/* Collex itself: the mark at the centre of the faint globe, the name and the line under it. */
+.brand { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--stage-ink); text-decoration: none; }
+.mark { position: relative; display: grid; place-items: center; width: clamp(168px, 18vw, 208px); aspect-ratio: 1; margin-bottom: 10px; color: var(--stage-ink); }
+.mark::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--stage-accent); opacity: 0.3; mask: var(--globe) center / contain no-repeat;
+  transition: rotate 1400ms var(--ease-smooth-out), opacity 600ms var(--ease-smooth-out);
 }
-.mark { color: var(--stage-ink); }
-.brandText { display: flex; flex-direction: column; gap: 8px; }
-.tagline { font-size: 15px; font-weight: 500; letter-spacing: 0.005em; color: var(--stage-muted); }
+.mark svg { transition: scale 600ms var(--ease-smooth-out); }
+.brand:hover .mark::before { rotate: 24deg; opacity: 0.45; }
+.brand:hover .mark svg { scale: 1.05; }
+@media (prefers-reduced-motion: reduce) { .mark::before, .mark svg { transition: none; } }
+.tagline { margin-top: 6px; font-size: 15px; font-weight: 500; letter-spacing: 0.005em; color: var(--stage-muted); }
 
 .cols {
   display: grid; grid-template-columns: repeat(4, minmax(0, 168px)); justify-content: center; gap: 32px clamp(24px, 4vw, 56px);

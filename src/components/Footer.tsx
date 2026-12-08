@@ -29,23 +29,16 @@ const COLUMNS: { head: string; links: { href: string; label: string; mail?: bool
   ] },
 ];
 
-// The foot of every page: the home page's dark navy band, with its line and a way into the conferences, then Collex
-// itself and the links, all centred.
+// The foot of every page: the dark navy band, with the Collex mark sitting in the globe, the name and the links, all centred.
 export default function Footer() {
   return (
     <footer className={`${styles.footer} siteFooter`}>
       <div className={`container ${styles.inner}`}>
-        <div className={styles.close}>
-          <p className={`serif ${styles.line}`}>Sydney Model UN, <em>in one place.</em></p>
-          <Link href="/conferences" className={`button lg ${styles.cta}`}>Browse Conferences</Link>
-        </div>
-
+        {/* Collex itself: the mark at the centre of the globe, the name under it. */}
         <Link href="/" className={styles.brand} aria-label="Collex home">
-          <span className={styles.mark}><Mark size={56} /></span>
-          <span className={styles.brandText}>
-            <Wordmark size={44} />
-            <span className={styles.tagline}>The Sydney Model UN calendar</span>
-          </span>
+          <span className={styles.mark}><Mark size={76} /></span>
+          <Wordmark size={46} />
+          <span className={styles.tagline}>Sydney Model UN, in one place</span>
         </Link>
 
         <nav className={styles.cols} aria-label="Footer">

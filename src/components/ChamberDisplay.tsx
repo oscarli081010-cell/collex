@@ -577,7 +577,7 @@ export default function ChamberDisplay() {
     kind = "board";
     mid = (
       <Screen heading="Roll Call" k={0.8}>
-        <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Present & Voting (P&V)", "Present (P)", "Absent (A)"]} small roll />
+        <Votes r={{ yes: n.voting, no: n.present, abstain: n.absent }} labels={["Voting (P&V)", "Present (P)", "Absent (A)"]} small roll />
         <RollBoard c={c} tag={obsTag} />
       </Screen>
     );

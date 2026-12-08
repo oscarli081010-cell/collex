@@ -62,21 +62,32 @@ function useStatus(c: ConferenceSummary, today: string): Status | null {
   return { open: false, text: "Applications not posted", short: "Not posted yet" };
 }
 
-// A logo rather than a photo: all four corners are white or see-through. Such a picture is shown whole on white instead
-// of cropped to fill the card. (An image the canvas may not read, from another site, is treated as a photo.)
-function looksLikeLogo(img: HTMLImageElement): boolean {
+// A logo rather than a photo: all four corners are see-through or the same flat, light colour. Such a picture is shown
+// whole and small on that colour (white if see-through) instead of cropped to fill the card. Returns the colour, or
+// null for a photo. (An image the canvas may not read, from another site, is treated as a photo.)
+function logoGround(img: HTMLImageElement): string | null {
   try {
     const n = 24, cv = document.createElement("canvas");
     cv.width = cv.height = n;
     const cx = cv.getContext("2d", { willReadFrequently: true });
-    if (!cx) return false;
+    if (!cx) return null;
     cx.drawImage(img, 0, 0, n, n);
-    return [[0, 0], [n - 2, 0], [0, n - 2], [n - 2, n - 2]].every(([x, y]) => {
+    let r = 0, g = 0, b = 0, seen = 0, clear = 0;
+    const first: number[] = [];
+    for (const [x, y] of [[0, 0], [n - 2, 0], [0, n - 2], [n - 2, n - 2]]) {
       const d = cx.getImageData(x, y, 2, 2).data;
-      for (let i = 0; i < d.length; i += 4) if (!(d[i + 3] < 24 || (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232))) return false;
-      return true;
-    });
-  } catch { return false; }
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 24) { clear++; continue; }
+        if (Math.min(d[i], d[i + 1], d[i + 2]) < 212) return null; // a photo, or a dark ground
+        if (!first.length) first.push(d[i], d[i + 1], d[i + 2]);
+        else if (Math.abs(d[i] - first[0]) + Math.abs(d[i + 1] - first[1]) + Math.abs(d[i + 2] - first[2]) > 30) return null; // not one flat colour
+        r += d[i]; g += d[i + 1]; b += d[i + 2]; seen++;
+      }
+    }
+    if (!seen) return "#fff";
+    if (clear) return "#fff"; // partly see-through: white shows through it
+    return `rgb(${Math.round(r / seen)}, ${Math.round(g / seen)}, ${Math.round(b / seen)})`;
+  } catch { return null; }
 }
 
 // A square-ish card: the photo with the date on it, the name and host, and a strip saying whether applications are open.
@@ -87,16 +98,16 @@ export default function ConferenceCard({ c, today, past = false }: { c: Conferen
   const { days, suffix, month } = dateBlock(c);
   const live = useStatus(c, today);
   const status: Status | null = past ? { open: false, text: "Finished" } : live;
-  const [logo, setLogo] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
   const name = cardName(c);
-  const src = c.cover ?? c.thumb;
-  const pos = c.cover ? c.coverPos : c.thumbPos;
+  const src = c.thumb ?? c.cover; // the photo chosen for the lists comes first
+  const pos = c.thumb ? c.thumbPos : c.coverPos;
 
   // No photo: the navy and the globe, as on the footer.
   const media = (
-    <span className={g.media} data-logo={logo || undefined} aria-hidden="true">
+    <span className={g.media} data-logo={logo ? "" : undefined} style={logo ? { background: logo } : undefined} aria-hidden="true">
       {src
-        ? <Photo src={src} alt="" fill sizes="(max-width: 720px) 50vw, 320px" onLoad={(img) => setLogo(looksLikeLogo(img))}
+        ? <Photo src={src} alt="" fill sizes="(max-width: 720px) 50vw, 320px" onLoad={(img) => setLogo(logoGround(img))}
             style={logo ? { objectFit: "contain" } : pos ? { objectPosition: pos, objectFit: "cover" } : { objectFit: "cover" }} />
         : <span className={g.blank} />}
     </span>
@@ -105,7 +116,7 @@ export default function ConferenceCard({ c, today, past = false }: { c: Conferen
   return (
     <article className={g.card} data-open={status?.open || undefined}>
       <div className={g.top}>
-        {c.thumb && !c.cover ? media : <ViewTransition name={`cover-${c.slug}`} share="morph" default="none">{media}</ViewTransition>}
+        {c.thumb ? media : <ViewTransition name={`cover-${c.slug}`} share="morph" default="none">{media}</ViewTransition>}
         <span className={g.date} aria-hidden="true">
           <span className={`serif ${g.days}`}>{days}{suffix}</span>
           <span className={g.month}>{month}</span>

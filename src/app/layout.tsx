@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import Motion from "@/components/Motion";
 import TopBar from "@/components/TopBar";
 import Footer from "@/components/Footer";
@@ -23,8 +24,17 @@ const authHint = `try{for(var i=0;i<localStorage.length;i++){if(/^sb-.+-auth-tok
 const barHint = `try{var p=new URLSearchParams(location.search);if(location.pathname.replace(/\\/$/,"")==="/chambers"&&!p.has("tab")&&(p.get("c")||localStorage.getItem("collex:chamber"))&&localStorage.getItem("collex:console-bar")!=="show")document.documentElement.dataset.bar="off"}catch(e){}`;
 // Fonts are downloaded at build time and served from collex.au, so visitors never contact Google.
 const sans = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-sans", display: "swap" });
-// The heading font. It is still called "serif" through the styles, from when the headings were set in one.
-const serif = Plus_Jakarta_Sans({ subsets: ["latin"], weight: "700", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
+// The heading font: Plus Jakarta Sans bold. It is still called "serif" through the styles, from when the headings were
+// set in one. The files are kept here (not fetched by name) so the face can be scaled: Plus Jakarta runs about 40% wider
+// than the serif every size on the site was chosen for, so it is drawn at 76% of the size asked for, which puts
+// headings back at about the width and height they were designed at.
+const serif = localFont({
+  src: [
+    { path: "../assets/fonts/PlusJakartaSans-Bold-latin.woff2", weight: "700", style: "normal" },
+    { path: "../assets/fonts/PlusJakartaSans-BoldItalic-latin.woff2", weight: "700", style: "italic" },
+  ],
+  variable: "--font-serif", display: "swap", declarations: [{ prop: "size-adjust", value: "76%" }],
+});
 
 export const metadata: Metadata = {
   title: "Collex · Model UN in Sydney",
