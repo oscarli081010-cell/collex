@@ -142,7 +142,13 @@ a.listingName:hover { color: var(--accent); }
 .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; }
 /* Saved conferences: thumbnail, name, when and the next key date. */
 .saved { display: flex; flex-direction: column; }
-.saved li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.saved li { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+/* The whole row opens the conference: the name's link is stretched over it, and View sits at the far end. */
+.saved .listingMain { flex: 1; }
+.saved a.listingName::after { content: ""; position: absolute; inset: 0; }
+.savedView { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--accent); transition: transform var(--duration-quick); }
+.saved li:hover .savedView { transform: translateX(3px); }
+.saved li:hover .listingName { color: var(--accent); }
 .saved li + li { border-top: 1px solid var(--line); }
 .account { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 20px; }
 .avatar {

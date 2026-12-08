@@ -171,6 +171,7 @@ function Saved() {
                     <span key={o.id} className={s.clashTag}>{overlap ? "Clashes with" : "Back to back with"} {o.shortName}</span>
                   ))}
                 </div>
+                <span className={s.savedView} aria-hidden="true">View →</span>
               </li>
             );
           })}
