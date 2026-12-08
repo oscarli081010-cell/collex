@@ -101,7 +101,7 @@ export default async function Home() {
           <div className="container">
             <header className={`${s.head} ${s.proHead}`} data-rise>
               <p className={s.kicker}>For delegates and teachers</p>
-              <h2 id="find-h" className={`serif ${s.h2}`}>Know what’s on, <em>and when.</em></h2>
+              <h2 id="find-h" className={`serif ${s.h2}`}>Know what’s on, <em>and when</em></h2>
             </header>
             <Tour />
           </div>
@@ -110,7 +110,7 @@ export default async function Home() {
 
       <section className={`container ${s.section} ${s.nextSection}`} aria-labelledby="next-h">
         <div className={s.nextHead} data-rise>
-          <h2 id="next-h" className={`serif ${s.h2}`}>Coming <em>up.</em></h2>
+          <h2 id="next-h" className={`serif ${s.h2}`}>Coming <em>up</em></h2>
           <Link href="/calendar" className="link">Open Calendar →</Link>
         </div>
         <NextUp />
@@ -122,7 +122,7 @@ export default async function Home() {
           <div className={`container ${s.proInner}`}>
             <header className={`${s.head} ${s.proHead}`} data-rise>
               <p className={s.kicker}>Committees</p>
-              <h2 id="committees-h" className={`serif ${s.h2}`}>Run the room <em>from one laptop.</em></h2>
+              <h2 id="committees-h" className={`serif ${s.h2}`}>Run the room <em>from one laptop</em></h2>
               <p className={s.proLead}>A free console for chairs, with a display for the projector. Delegates’ devices are optional.</p>
             </header>
 
@@ -162,7 +162,7 @@ export default async function Home() {
       <section className={`container ${s.section}`} aria-labelledby="run-h">
         <header className={s.head} data-rise>
           <p className={s.kicker}>Your conferences</p>
-          <h2 id="run-h" className={`serif ${s.h2}`}>List it free. <em>Run it here.</em></h2>
+          <h2 id="run-h" className={`serif ${s.h2}`}>List it free, <em>run it here</em></h2>
           <p className={s.headLead}>Once it’s listed, the secretariat runs it from one page.</p>
         </header>
         <ol className={s.organise}>

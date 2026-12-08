@@ -23,7 +23,7 @@ export default function Gather() {
           </div>
         ))}
       </div>
-      <h2 id="gather-h" className={`container serif ${s.h2} ${s.gatherTitle}`} data-rise>Every conference, <em>one clear page.</em></h2>
+      <h2 id="gather-h" className={`container serif ${s.h2} ${s.gatherTitle}`} data-rise>Every conference, <em>one clear page</em></h2>
     </section>
   );
 }

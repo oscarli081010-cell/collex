@@ -4,7 +4,7 @@ import { useRef } from "react";
 import s from "./home.module.css";
 
 const LINE = "Sydney Model UN,";
-const ACCENT = "in one place.";
+const ACCENT = "in one place";
 const RUN_MS = 1700; // the sheen crossing both parts, and a little slack
 
 // The headline. Touching or hovering it sends one soft sheen across the words, the same light the search field and the

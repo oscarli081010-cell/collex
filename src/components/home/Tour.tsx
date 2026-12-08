@@ -9,9 +9,9 @@ import s from "./home.module.css";
 // screen (a browser window, address bar and all) changes to match the step in the middle of the window, and the laptop turns a little to face each one; its lid
 // opens as the steps arrive and closes as they leave. On a phone each step carries its own picture. The example conference is Sydney Collegiate MUN.
 const STEPS = [
-  { kicker: "Calendar", title: "Every conference,", accent: "one calendar.", text: "Month by month or the whole year, so dates are easy to see and hard to clash.", shot: "laptop-calendar", alt: "The Collex calendar for April 2027" },
-  { kicker: "Conference pages", title: "A page", accent: "for each.", text: "Dates, host, venue, committees and how to apply. Some take applications right on Collex.", shot: "laptop-conference", alt: "The Sydney Collegiate MUN page on Collex" },
-  { kicker: "Follow", title: "Never miss", accent: "a deadline.", text: "Follow a conference to hear when applications open, with a reminder before each key date.", shot: "laptop-saved", alt: "The Saved list on a Collex account, with five conferences being followed" },
+  { kicker: "Calendar", title: "Every conference,", accent: "one calendar", text: "Month by month or the whole year, so dates are easy to see and hard to clash.", shot: "laptop-calendar", alt: "The Collex calendar for April 2027" },
+  { kicker: "Conference pages", title: "A page", accent: "for each", text: "Dates, host, venue, committees and how to apply. Some take applications right on Collex.", shot: "laptop-conference", alt: "The Sydney Collegiate MUN page on Collex" },
+  { kicker: "Follow", title: "Never miss", accent: "a deadline", text: "Follow a conference to hear when applications open, with a reminder before each key date.", shot: "laptop-saved", alt: "The Saved list on a Collex account, with five conferences being followed" },
 ];
 const SIZES = "(max-width: 900px) 92vw, 640px";
 

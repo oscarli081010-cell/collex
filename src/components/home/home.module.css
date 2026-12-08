@@ -239,32 +239,30 @@ em.lit { --from: var(--accent); --glow: color-mix(in oklab, var(--accent) 30%, #
 .browserView { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--bg); }
 
 /* ---------- Gather ---------- */
-/* The old places drift past in the heading face, faint and crossed out in the accent, in two rows that run against each
-   other and fade at the window's edges: the same type as the line under them, so it reads as one statement. */
+/* The old places drift past, crossed out, as pills in two rows that run against each other. The rows are kept to the
+   middle of the page and fade out well before its edges, so they sit inside the column like the line under them. */
 .gather { padding-top: clamp(110px, 13vw, 190px); scroll-margin-top: 72px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .rows {
-  width: 100%; margin-top: clamp(18px, 2.2vw, 30px); display: flex; flex-direction: column; gap: clamp(4px, 0.6vw, 10px); overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  width: min(100%, 940px); margin-top: clamp(20px, 2.4vw, 32px); display: flex; flex-direction: column; gap: 10px; overflow: hidden; padding-block: 8px;
+  mask-image: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent);
 }
 .row { display: flex; width: max-content; }
-.sources { display: flex; flex: none; align-items: center; }
+.sources { display: flex; flex: none; gap: 10px; padding-right: 10px; }
 .source {
-  display: inline-flex; align-items: center; white-space: nowrap;
-  font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 3.6vw, 52px); line-height: 1.25; letter-spacing: -0.03em; word-spacing: 0.1em;
-  color: color-mix(in oklab, var(--ink) 26%, var(--bg));
-  text-decoration: line-through; text-decoration-thickness: 0.07em; text-decoration-color: color-mix(in oklab, var(--accent) 55%, var(--bg));
+  padding: 12px 20px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel);
+  color: var(--muted); font-size: clamp(15px, 1.35vw, 19px); font-weight: 500; line-height: 1; white-space: nowrap;
+  text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--accent) 60%, var(--panel));
+  box-shadow: 0 8px 20px -16px rgba(var(--shadow-rgb), 0.4);
 }
-.source::after { content: ""; width: 0.2em; height: 0.2em; margin-inline: 0.7em; border-radius: 50%; background: color-mix(in oklab, var(--accent) 40%, var(--bg)); }
 .gather .gatherTitle { max-width: 17ch; margin-top: clamp(28px, 3.4vw, 52px); font-size: clamp(46px, 7.4vw, 108px); }
 @keyframes drift { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: no-preference) {
-  .row { animation: drift 60s linear infinite; }
-  .row[data-back] { animation-direction: reverse; animation-duration: 72s; }
+  .row { animation: drift 50s linear infinite; }
+  .row[data-back] { animation-direction: reverse; animation-duration: 60s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .row { width: auto; justify-content: center; }
   .sources { flex-wrap: wrap; justify-content: center; padding: 0 16px; }
-  .source { font-size: clamp(20px, 2.4vw, 30px); }
   .sources[aria-hidden] { display: none; }
 }
 
