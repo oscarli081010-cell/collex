@@ -1,6 +1,6 @@
 /* Prepare: one panel per job, in the order a delegate does them. */
 .wrap { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 28px auto 72px; }
-.topic { font-family: var(--serif); font-size: clamp(24px, 3.4vw, 30px); line-height: 1.2; }
+.topic { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: clamp(24px, 3.4vw, 30px); line-height: 1.2; }
 .checks { display: flex; flex-direction: column; gap: 12px; }
 .checks :global(.check) { font-size: 15px; color: var(--ink); }
 .pre {

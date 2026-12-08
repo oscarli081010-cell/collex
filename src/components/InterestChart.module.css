@@ -1,7 +1,7 @@
 .chart { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .head { display: flex; align-items: center; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .head small { display: block; color: var(--muted); font-size: 12.5px; }
-.total { font-family: var(--serif); font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.total { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
 .bars { display: grid; grid-template-columns: repeat(8, 1fr); align-items: end; gap: 6px; height: 64px; }
 .bar {
   height: max(var(--h), 3px); border-radius: 4px 4px 2px 2px; background: var(--accent);

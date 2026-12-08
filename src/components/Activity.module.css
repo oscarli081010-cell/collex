@@ -3,7 +3,7 @@
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .stat { padding: 22px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .statLabel { font-size: 13px; color: var(--muted); }
-.statValue { font-family: var(--serif); font-size: clamp(30px, 3.4vw, 40px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
+.statValue { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: clamp(30px, 3.4vw, 40px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
 .statValue small { font-family: var(--sans); font-size: 14px; color: var(--muted); }
 .statNote { font-size: 12.5px; color: var(--muted); }
 /* The status, with a dot in its colour: green when live. */

@@ -45,7 +45,7 @@
   --on-bar-soft: rgba(255, 255, 255, 0.12);
   --on-bar-line: rgba(255, 255, 255, 0.22);
   --scrim: rgba(21, 22, 26, 0.32);
-  --serif: var(--font-serif), "Iowan Old Style", Georgia, serif;
+  --serif: var(--font-serif), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --text-2xs: 11px;
   --text-xs: 12px;
@@ -275,9 +275,9 @@ h1, h2, h3, .serif, .title { text-wrap: balance; }
 p, li, dd, small, figcaption { text-wrap: pretty; }
 
 /* Type roles */
-.title { font-family: var(--serif); font-weight: 400; font-size: var(--text-4xl); line-height: var(--lh-tight); letter-spacing: var(--tracking-display); }
-.display { font-family: var(--serif); font-weight: 400; font-size: var(--text-5xl); line-height: var(--lh-tight); letter-spacing: var(--tracking-display); }
-.serif { font-family: var(--serif); font-weight: 400; letter-spacing: var(--tracking-tight); line-height: var(--lh-tight); }
+.title { font-family: var(--serif); font-weight: 700; font-size: var(--text-4xl); line-height: var(--lh-tight); letter-spacing: -0.03em; word-spacing: 0.1em; }
+.display { font-family: var(--serif); font-weight: 700; font-size: var(--text-5xl); line-height: var(--lh-tight); letter-spacing: -0.03em; word-spacing: 0.1em; }
+.serif { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; line-height: var(--lh-tight); }
 .h2 { font-size: var(--text-xl); font-weight: 600; line-height: var(--lh-snug); letter-spacing: var(--tracking-display); }
 .h3 { font-size: var(--text-lg); font-weight: 600; line-height: var(--lh-snug); letter-spacing: var(--tracking-tight); }
 .lead { font-size: var(--text-lg); line-height: var(--lh-body); color: var(--muted); max-width: 60ch; }
@@ -475,7 +475,7 @@ a.row:active, button.row:active { background: var(--surface); }
 
 /* Page header */
 .pagehead { padding-block: 56px 0; margin-bottom: 32px; }
-.pagehead h1 { font-family: var(--serif); font-weight: 400; font-size: var(--text-4xl); line-height: var(--lh-tight); letter-spacing: var(--tracking-display); }
+.pagehead h1 { font-family: var(--serif); font-weight: 700; font-size: var(--text-4xl); line-height: var(--lh-tight); letter-spacing: -0.03em; word-spacing: 0.1em; }
 .pagehead p { color: var(--muted); font-size: var(--text-base); margin-top: 8px; max-width: 60ch; }
 @media (max-width: 640px) {
   .pagehead { padding-block: 24px 16px; }
@@ -500,7 +500,7 @@ a.row:active, button.row:active { background: var(--surface); }
 }
 .empty::before { content: ""; width: 64px; height: 64px; margin-bottom: 10px; background: var(--accent); mask: var(--globe-mark) center / contain no-repeat; }
 .empty .drawing { display: none; }
-.emptyTitle { max-width: 22ch; font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
+.emptyTitle { max-width: 22ch; font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 2.8vw, 34px); line-height: 1.05; letter-spacing: -0.03em; word-spacing: 0.1em; color: var(--ink); text-wrap: balance; }
 .emptyTitle em { font-style: italic; color: var(--accent); }
 .empty p { max-width: 46ch; line-height: 1.5; text-wrap: pretty; }
 .empty .button { margin-top: 16px; width: min(100%, 440px); }

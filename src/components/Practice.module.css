@@ -5,7 +5,7 @@
 .prompt { display: flex; flex-direction: column; gap: 14px; margin: 0; }
 .prompt dt { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 2px; }
 .prompt dd { margin: 0; }
-.big { font-family: var(--serif); font-size: clamp(26px, 4vw, 34px); line-height: 1.15; overflow-wrap: anywhere; }
+.big { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: clamp(26px, 4vw, 34px); line-height: 1.15; overflow-wrap: anywhere; }
 .line { font-size: 16px; line-height: 1.5; font-style: italic; }
 .clock {
   font-size: clamp(64px, 16vw, 120px); font-weight: 500; line-height: 1; letter-spacing: -0.03em; text-align: center;

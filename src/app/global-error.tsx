@@ -12,7 +12,7 @@ import s from "./auth.module.css";
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => { console.error(error); reportError(error.message, error.stack, error.digest ? `\nDigest: ${error.digest}` : ""); }, [error]);
   return (
-    <html lang="en-AU" data-theme="light" style={{ "--font-sans": "ui-sans-serif", "--font-serif": "\"Iowan Old Style\"" } as React.CSSProperties} suppressHydrationWarning>
+    <html lang="en-AU" data-theme="light" style={{ "--font-sans": "ui-sans-serif", "--font-serif": "ui-sans-serif" } as React.CSSProperties} suppressHydrationWarning>
       <head>
         <title>Something went wrong · Collex</title>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />

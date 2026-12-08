@@ -136,7 +136,7 @@
 .top { display: flex; flex-direction: column; gap: 4px; }
 .cover.cover { min-height: 0; max-height: none; aspect-ratio: 3 / 1; margin: 0 0 12px; flex: none; padding: 0; }
 .coverMark.coverMark { font-size: 44px; }
-.topTitle { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.05; letter-spacing: -0.015em; overflow-wrap: anywhere; text-wrap: balance; }
+.topTitle { font-family: var(--serif); font-weight: 700; font-size: 30px; line-height: 1.05; letter-spacing: -0.03em; word-spacing: 0.1em; overflow-wrap: anywhere; text-wrap: balance; }
 .topMeta.topMeta { flex-direction: column; gap: 6px; margin-top: 10px; font-size: 13.5px; }
 .topMeta li { min-width: 0; overflow-wrap: anywhere; }
 

@@ -39,5 +39,5 @@ a.tab:hover { color: var(--ink); }
 
 /* Why a listing was sent back, above whichever tab is open. */
 .banner { display: flex; flex-direction: column; gap: 10px; padding: 22px; }
-.bannerTitle { margin: 0; font-family: var(--font-serif); font-size: 20px; font-weight: 400; }
+.bannerTitle { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; }
 .bannerNote { margin: 0; padding-left: 12px; border-left: 2px solid var(--danger); color: var(--ink); overflow-wrap: anywhere; }

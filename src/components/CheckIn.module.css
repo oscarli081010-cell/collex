@@ -6,7 +6,7 @@
 .tick[data-tone="off"] { background: var(--surface); color: var(--muted); }
 .tick svg { width: 44px; height: 44px; }
 .wrap > .flat { margin-top: 0; }
-.name { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 8vw, 44px); line-height: 1.05; overflow-wrap: anywhere; text-wrap: balance; }
+.name { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: clamp(32px, 8vw, 44px); line-height: 1.05; overflow-wrap: anywhere; text-wrap: balance; }
 .time { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .card :global(.button) { margin-top: 12px; }
 

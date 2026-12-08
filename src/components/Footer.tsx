@@ -43,7 +43,7 @@ export default function Footer() {
         <Link href="/" className={styles.brand} aria-label="Collex home">
           <span className={styles.mark}><Mark size={56} /></span>
           <span className={styles.brandText}>
-            <Wordmark height={34} />
+            <Wordmark size={44} />
             <span className={styles.tagline}>The Sydney Model UN calendar</span>
           </span>
         </Link>

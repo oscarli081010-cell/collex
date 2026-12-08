@@ -56,7 +56,7 @@
 .res { font-size: 14px; color: var(--muted); }
 .who { font-size: clamp(28px, 3.2vw, 40px); overflow-wrap: anywhere; line-height: 1.08; }
 .sub { font-size: 14.5px; color: var(--muted); }
-.time { font-variant-numeric: tabular-nums; font-size: clamp(88px, 12vw, 168px); font-weight: 500; letter-spacing: -0.035em; line-height: 0.95; }
+.time { font-variant-numeric: tabular-nums; font-size: clamp(88px, 12vw, 168px); font-weight: 500; letter-spacing: -0.03em; word-spacing: 0.1em; line-height: 0.95; }
 .time[data-state="paused"] { color: var(--muted); }
 .time[data-state="none"] { color: var(--faint); }
 .time[data-state="up"] { color: var(--danger); }
@@ -290,7 +290,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 .procMark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .procMark svg { width: 15px; height: 15px; }
 .procText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.procText strong { color: var(--title); font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.05; }
+.procText strong { color: var(--title); font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: 28px; line-height: 1.05; }
 .procText small { font-size: 13.5px; color: var(--muted); line-height: 1.45; }
 
 @media (prefers-reduced-motion: reduce) { .track i, .dot, .proc, .seg3 button { transition: none; } }
@@ -804,7 +804,7 @@ button.pbadge[aria-pressed="true"] { border: 0; background: var(--accent-soft); 
 @media (prefers-reduced-motion: reduce) { .yourCard:hover, .yourCard:active { transform: none; } }
 .yourCard small { color: var(--muted); font-size: 13px; }
 .yourTop { display: flex; align-items: center; gap: 10px; }
-.yourName { flex: 1; min-width: 0; color: var(--title); font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.yourName { flex: 1; min-width: 0; color: var(--title); font-family: var(--serif); font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: -0.03em; word-spacing: 0.1em; overflow-wrap: anywhere; }
 .yourGo { flex: none; color: var(--faint); font-size: 18px; line-height: 1; padding-left: 4px; transition: transform var(--duration-fast) var(--ease-smooth-out), color var(--duration-quick); }
 .yourCard:hover .yourGo { transform: translateX(4px); color: var(--ink); }
 .yourTopic { font-size: 14px; color: var(--ink); opacity: 0.85; overflow-wrap: anywhere; }

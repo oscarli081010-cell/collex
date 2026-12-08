@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Instrument_Serif } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import Motion from "@/components/Motion";
 import TopBar from "@/components/TopBar";
 import Footer from "@/components/Footer";
@@ -23,7 +23,8 @@ const authHint = `try{for(var i=0;i<localStorage.length;i++){if(/^sb-.+-auth-tok
 const barHint = `try{var p=new URLSearchParams(location.search);if(location.pathname.replace(/\\/$/,"")==="/chambers"&&!p.has("tab")&&(p.get("c")||localStorage.getItem("collex:chamber"))&&localStorage.getItem("collex:console-bar")!=="show")document.documentElement.dataset.bar="off"}catch(e){}`;
 // Fonts are downloaded at build time and served from collex.au, so visitors never contact Google.
 const sans = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-sans", display: "swap" });
-const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
+// The heading font. It is still called "serif" through the styles, from when the headings were set in one.
+const serif = Plus_Jakarta_Sans({ subsets: ["latin"], weight: "700", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Collex · Model UN in Sydney",

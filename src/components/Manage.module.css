@@ -1,6 +1,6 @@
 .card { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
 .cardHead { display: flex; flex-direction: column; gap: 6px; }
-.cardTitle { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.1; scroll-margin-top: 96px; }
+.cardTitle { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: 26px; line-height: 1.1; scroll-margin-top: 96px; }
 .note { font-size: 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--wash); color: var(--muted); }
 
 /* The title with the on/off button beside it. */

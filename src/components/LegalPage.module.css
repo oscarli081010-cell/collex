@@ -20,7 +20,7 @@
 
 .body { font-size: 16px; line-height: 1.7; }
 .body section { padding-top: 40px; }
-.body h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.15; letter-spacing: -0.01em; margin-bottom: 12px; }
+.body h2 { font-family: var(--serif); font-weight: 700; font-size: 30px; line-height: 1.15; letter-spacing: -0.03em; word-spacing: 0.1em; margin-bottom: 12px; }
 .body h3 { font-size: 16px; font-weight: 600; margin: 20px 0 6px; }
 .body p + p, .body p + ul, .body ul + p { margin-top: 12px; }
 .body ul { display: flex; flex-direction: column; gap: 8px; }

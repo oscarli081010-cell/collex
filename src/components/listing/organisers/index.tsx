@@ -72,7 +72,7 @@ function Organisers({ ctx }: { ctx: ListingCtx }) {
                     )}
                     {p.user_id === userId
                       ? <ConfirmIconButton label={`Leave ${c.name}`} confirm="Click again to stop editing this listing" icon={ICONS.leave} onConfirm={() => remove(p)} />
-                      : <ConfirmIconButton label={`Remove ${who(p)}`} confirm={`Click again to remove ${who(p)}`} icon={ICONS.trash} onConfirm={() => remove(p)} />}
+                      : <ConfirmIconButton label={`Remove ${who(p)}`} confirm="Click Again to Confirm" icon={ICONS.trash} onConfirm={() => remove(p)} />}
                   </div>
                 )}
               </li>

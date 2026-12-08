@@ -22,7 +22,7 @@
 .heroText { display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
 .title { font-size: clamp(48px, 6.2vw, 88px); line-height: 0.98; letter-spacing: -0.02em; max-width: 12ch; }
 .title em { font-style: italic; color: var(--accent); }
-.lead { font-family: var(--serif); font-size: clamp(22px, 2vw, 28px); line-height: 1.25; color: var(--muted); max-width: 30ch; }
+.lead { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: clamp(22px, 2vw, 28px); line-height: 1.25; color: var(--muted); max-width: 30ch; }
 .aura {
   font-style: italic; color: var(--ink);
   background: linear-gradient(transparent 62%, var(--accent-soft) 62%, var(--accent-soft) 92%, transparent 92%);

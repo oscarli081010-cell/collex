@@ -1,5 +1,5 @@
 .wrap { padding-block: 0 64px; display: flex; flex-direction: column; gap: 28px; }
-.group { font-family: var(--serif); font-size: 28px; line-height: 1.1; font-weight: 400; margin-bottom: var(--title-gap); }
+.group { font-family: var(--serif); font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; margin-bottom: var(--title-gap); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 /* Each guide a white card with a hairline; on hover the line turns navy and the card lifts a touch. */
 .card.card {

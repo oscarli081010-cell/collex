@@ -239,7 +239,7 @@ export const REPORT_CSS = `
 html,body{margin:0;padding:0;background:#fff;color:#111;font-family:var(--sans);font-size:10pt;line-height:1.4;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @page{size:A4 portrait;margin:16mm 14mm 18mm;@bottom-right{content:counter(page) " of " counter(pages);font-family:var(--sans);font-size:8pt;color:#666}}
 header{padding-bottom:4mm;border-bottom:0.6mm solid #213a73;margin-bottom:6mm}
-h1{margin:0;font-family:var(--serif);font-weight:400;font-size:30pt;line-height:1.05;letter-spacing:-0.01em;overflow-wrap:anywhere}
+h1{margin:0;font-family:var(--serif);font-weight:700;font-size:30pt;line-height:1.05;letter-spacing:-0.03em;word-spacing:0.1em;overflow-wrap:anywhere}
 .meta{margin:2.5mm 0 0;color:#444;font-size:10pt}
 .meta b{font-weight:600;color:#111}
 .res{margin:1.5mm 0 0;padding:0;list-style:none;color:#444}

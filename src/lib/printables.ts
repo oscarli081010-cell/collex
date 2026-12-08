@@ -44,7 +44,7 @@ export const PLACARD_CSS = `${BASE}
 .face.front{border-top:0.2mm dashed #c9c9c9}
 .flag{height:17mm;width:auto;border-radius:1mm;box-shadow:0 0 0 0.2mm #d9d9d9}
 .fit{width:178mm;height:60mm;display:grid;place-items:center}
-.name{display:block;max-width:100%;font-family:var(--serif),"Noto Sans","Noto Sans CJK SC","Noto Sans Arabic","Noto Sans Thai","Noto Sans Devanagari","Segoe UI",system-ui,sans-serif;font-weight:400;font-size:150pt;line-height:1.12;padding:0.02em 0;letter-spacing:-0.01em;text-align:center;text-wrap:balance;overflow-wrap:normal}
+.name{display:block;max-width:100%;font-family:var(--serif),"Noto Sans","Noto Sans CJK SC","Noto Sans Arabic","Noto Sans Thai","Noto Sans Devanagari","Segoe UI",system-ui,sans-serif;font-weight:700;font-size:150pt;line-height:1.12;padding:0.02em 0;letter-spacing:-0.03em;word-spacing:0.1em;text-align:center;text-wrap:balance;overflow-wrap:normal}
 .name.broken{overflow-wrap:anywhere}
 .foot{font-size:11pt;color:#666;letter-spacing:0.02em;text-align:center}
 `;
@@ -58,7 +58,7 @@ export function placardsHtml(sheet: Sheet, countries: string[]): string {
 /* A country list is a roll for the chair: every country, who represents it, and a box to tick when they are present. */
 export const LIST_CSS = `${BASE}
 @page{size:A4 portrait;margin:16mm 14mm}
-h1{margin:0;font-family:var(--serif);font-weight:400;font-size:30pt;line-height:1.05;letter-spacing:-0.01em}
+h1{margin:0;font-family:var(--serif);font-weight:700;font-size:30pt;line-height:1.05;letter-spacing:-0.03em;word-spacing:0.1em;}
 .sub{margin:2mm 0 7mm;font-size:10.5pt;color:#666}
 table{width:100%;border-collapse:collapse;font-size:10.5pt}
 thead{display:table-header-group}
@@ -96,7 +96,7 @@ function fonts() {
   const style = getComputedStyle(document.body);
   const serif = style.getPropertyValue("--font-serif").trim();
   const sans = style.getPropertyValue("--font-sans").trim();
-  return { faces: faces.join("\n"), serif: [serif, "Georgia", "serif"].filter(Boolean).join(", "), sans: [sans, "Helvetica", "Arial", "sans-serif"].filter(Boolean).join(", ") };
+  return { faces: faces.join("\n"), serif: [serif, "Helvetica", "Arial", "sans-serif"].filter(Boolean).join(", "), sans: [sans, "Helvetica", "Arial", "sans-serif"].filter(Boolean).join(", ") };
 }
 
 const soon = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<void>((r) => setTimeout(r, ms))]);
@@ -115,7 +115,7 @@ export async function buildFrame(title: string, css: string, body: string): Prom
   doc.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="${location.origin}/"><title>${esc(title)}</title><style>${f.faces}\n:root{--serif:${f.serif};--sans:${f.sans}}\n${css}</style></head><body>${body}</body></html>`);
   doc.close();
   // Nothing is measured or printed before the typefaces and flags are in, or a name would be sized for the wrong letters.
-  await soon(Promise.all([doc.fonts.load(`100px ${f.serif}`), doc.fonts.load(`500 12px ${f.sans}`)]).then(() => doc.fonts.ready).catch(() => {}), 3000);
+  await soon(Promise.all([doc.fonts.load(`700 100px ${f.serif}`), doc.fonts.load(`500 12px ${f.sans}`)]).then(() => doc.fonts.ready).catch(() => {}), 3000);
   await soon(Promise.all(Array.from(doc.images).map((img) => img.decode().catch(() => {}))), 3000);
   for (const sheet of Array.from(doc.querySelectorAll<HTMLElement>(".sheet"))) {
     const names = Array.from(sheet.querySelectorAll<HTMLElement>(".name"));

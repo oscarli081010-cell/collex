@@ -4,12 +4,12 @@
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 16px; }
 .step { padding: 22px; display: flex; flex-direction: column; gap: 6px; }
 .stepNum { font-size: 13px; font-weight: 500; color: var(--accent); font-variant-numeric: tabular-nums; }
-.stepTitle { font-family: var(--serif); font-size: 24px; line-height: 1.15; }
+.stepTitle { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: 24px; line-height: 1.15; }
 .stepText { font-size: 14.5px; line-height: 1.55; color: var(--muted); }
 
 /* The one thing to do next, at the end of the page. */
 .next { margin-top: 40px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
-.nextTitle { font-family: var(--serif); font-size: 26px; line-height: 1.15; }
+.nextTitle { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: 26px; line-height: 1.15; }
 .nextText { color: var(--muted); font-size: 15px; }
 
 /* A checklist with real tick boxes (not saved anywhere): one line each, outside the body's bullet style. */
@@ -22,7 +22,7 @@
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
 .card { padding: 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .cardTop { display: flex; flex-direction: column; gap: 6px; }
-.cardName { font-family: var(--serif); font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
+.cardName { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
 .cardName a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .cardWhen { font-size: 14px; color: var(--muted); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }

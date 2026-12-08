@@ -147,7 +147,7 @@ export default function AdminChambers({ chambers, error, say, reload, query }: {
                       <IconButton label={x.my_role === "admin" || x.my_role === "owner" ? `Open the console for ${x.name}` : `Join ${x.name} as Admin and open its console`} tip={x.my_role === "admin" || x.my_role === "owner" ? "Open console" : "Enter as Admin"} icon={ENTER} onClick={() => void enter(x)} />
                       <IconButton label={open === x.id ? `Hide ${x.name}` : `Look inside ${x.name}`} tip="Look inside" icon={ICONS.view} pressed={open === x.id} onClick={() => toggle(x)} />
                       <IconButton label={`Edit ${x.name}`} tip="Edit" icon={ICONS.edit} onClick={() => startEdit(x)} />
-                      <ConfirmIconButton label={`Delete ${x.name}`} confirm={`Click again to delete ${x.name} for good`} icon={ICONS.trash} onConfirm={() => remove(x)} />
+                      <ConfirmIconButton label={`Delete ${x.name}`} confirm="Click Again to Confirm" icon={ICONS.trash} onConfirm={() => remove(x)} />
                     </div>
                   </td>
                 </tr>

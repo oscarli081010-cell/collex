@@ -29,7 +29,7 @@
   --warn: #8e5300;
   --warn-soft: #fdf3e2;
 
-  --serif: var(--font-serif), "Iowan Old Style", Georgia, serif;
+  --serif: var(--font-serif), var(--font-sans), ui-sans-serif, system-ui, sans-serif; /* the heading font: Plus Jakarta Sans, bold */
   --sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 
   --margin: clamp(20px, 4vw, 56px);
@@ -160,7 +160,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 ::selection { background: var(--accent); color: var(--on-accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.serif { font-family: var(--serif); font-weight: 400; letter-spacing: -0.01em; line-height: 1.05; }
+.serif { font-family: var(--serif); font-weight: 700; letter-spacing: -0.03em; word-spacing: 0.1em; line-height: 1.05; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .sr-only {
@@ -415,7 +415,7 @@ html[data-auth="in"] .topbarRight[data-ready="false"] .topbarAccount::after { co
 
 /* Page header for inner pages */
 .pagehead { padding-block: clamp(56px, 7vw, 88px) clamp(32px, 4vw, 48px); }
-.pagehead h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(44px, 5.4vw, 68px); line-height: 1.02; letter-spacing: -0.015em; }
+.pagehead h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(44px, 5.4vw, 68px); line-height: 1.02; letter-spacing: -0.03em; word-spacing: 0.1em; }
 .pagehead p { color: var(--muted); font-size: 17px; margin-top: 14px; max-width: 60ch; }
 
 
@@ -527,7 +527,7 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }
   background: var(--stage-ink); opacity: 0.07; mask: var(--globe) center / contain no-repeat; pointer-events: none;
 }
 .calloutIcon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
-.calloutTitle { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; letter-spacing: -0.01em; }
+.calloutTitle { font-family: var(--serif); font-weight: 700; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; letter-spacing: -0.03em; word-spacing: 0.1em; }
 .calloutText { max-width: 52ch; color: var(--muted); margin-top: -12px; }
 .calloutActions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; width: min(100%, 560px); }
 .calloutActions .button { height: 48px; font-size: 15px; }

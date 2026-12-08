@@ -342,7 +342,7 @@ export default function Admin() {
                             ? <IconButton label={`Take down ${r.name}`} icon={ICONS.hide} onClick={() => setStatus(r, "unpublished")} />
                             : <IconButton label={`Publish ${r.name}`} icon={ICONS.publish} onClick={() => setStatus(r, "published")} />}
                           <IconButton label={`Give ${r.name} to someone`} tip="Give to someone" icon={ICONS.give} onClick={() => setGive({ id: r.id, name: r.name, email: "", busy: false })} />
-                          <ConfirmIconButton label={`Delete ${r.name}`} confirm={`Click again to delete ${r.name} for good`} icon={ICONS.trash} onConfirm={() => askDelete([r.id])} />
+                          <ConfirmIconButton label={`Delete ${r.name}`} confirm="Click Again to Confirm" icon={ICONS.trash} onConfirm={() => askDelete([r.id])} />
                         </div>
                       </td>
                     </tr>
@@ -415,7 +415,7 @@ export default function Admin() {
                             <ConfirmIconButton label={`Remove admin access from ${u.full_name || u.email}`} confirm="Click again to remove admin access" icon={ICONS.removeAdmin} onConfirm={() => toggleAdmin(u)} />
                           ) : (<>
                             <IconButton label={`Make ${u.full_name || u.email} an admin`} icon={ICONS.makeAdmin} onClick={() => toggleAdmin(u)} />
-                            <ConfirmIconButton label={`Delete user ${u.full_name || u.email}`} confirm={`Click again to delete ${u.full_name || u.email}'s account`} icon={ICONS.trash} onConfirm={() => removeUser(u)} />
+                            <ConfirmIconButton label={`Delete user ${u.full_name || u.email}`} confirm="Click Again to Confirm" icon={ICONS.trash} onConfirm={() => removeUser(u)} />
                           </>))}
                         </div>
                       </td>
