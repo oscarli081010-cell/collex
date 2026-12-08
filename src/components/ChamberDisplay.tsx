@@ -24,8 +24,9 @@ const icon = (p: React.ReactNode) => <svg width="18" height="18" viewBox="0 0 16
 const Expand = () => icon(<path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10" />);
 const Shrink = () => icon(<path d="M2.5 6H6V2.5M13.5 6H10V2.5M2.5 10H6v3.5M13.5 10H10v3.5" />);
 const Back = () => icon(<path d="M13 8H3M7 4L3 8l4 4" />);
-/** The side said in full, with what it is on: "In favour of the resolution", "Against the amendment". */
-const sideOn = (side: ch.Side, what: string) => `${side === "for" ? "In favour of" : "Against"} the ${what}`;
+/** The side as the console's tag says it: "In Favour" or "Against". The proposer, seconder and opposer get none: their part says it. */
+const SIDE: Record<ch.Side, string> = { for: "In Favour", against: "Against" };
+const mainRole = (r: string) => r === "proposer" || r === "seconder" || r === "opposer";
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 // Headings and the names of things (steps, roles, motions) are in Title Case, as the engine names them; sentences stay sentences.
 
@@ -502,7 +503,6 @@ export default function ChamberDisplay() {
   const obsTag = (id: string) => (c && ch.observing(c, id, now) ? <em>Observer</em> : null);
   const sideOf = (sp: ch.Speech) => (c && c.tr && !ch.sided(c) && (sp.role === "speaker" || sp.role === "statement") && !sp.stance ? undefined : sp.side);
   const resNoun = c ? cap(ch.resNoun(c)) : "Resolution";
-  const onWhat = c?.step === "amend" ? "amendment" : resNoun.toLowerCase(); // what a speaker in favour or against is speaking on
   const whoOf = (b?: Record<string, ch.Ballot>) => ({
     names: b ? (Object.fromEntries((["for", "against", "abstain"] as const).map((v) => [v, Object.entries(b).filter(([, x]) => x === v).map(([id]) => name(id)).filter(Boolean).sort()])) as Record<ch.Ballot, string[]>) : undefined,
   });
@@ -547,7 +547,7 @@ export default function ChamberDisplay() {
     ) : sp.phase === "after" && points ? (
       <Screen kicker={["Points of Information"]} name={name(sp.who)} lines={[taken]} />
     ) : (
-      <Screen kicker={[sp.role !== "speaker" && ch.roleName(c, sp.role), sideOf(sp) && sideOn(sp.side, onWhat)]} side={sideOf(sp)} name={name(sp.who)}
+      <Screen kicker={[sp.role !== "speaker" && ch.roleName(c, sp.role), sideOf(sp) && !mainRole(sp.role) && SIDE[sp.side]]} side={sideOf(sp)} name={name(sp.who)}
         lines={[kLine]} clock={sp.phase === "speech" ? timer : null} />
     );
   } else if (c.explain?.who) {
@@ -673,13 +673,13 @@ export default function ChamberDisplay() {
     const who = c.step === "proposer" ? c.roles.proposer : c.step === "seconder" ? c.roles.seconder : c.step === "opposer" ? c.roles.opposer : null;
     const role = c.step === "proposer" ? "Proposer" : c.step === "seconder" ? (c.tr ? ch.roleName(c, "seconder") : "Seconder") : "Opposer";
     mid = who
-      ? <Screen kicker={[role, sideOn(c.step === "opposer" ? "against" : "for", onWhat)]} side={c.step === "opposer" ? "against" : "for"} name={name(who)} />
+      ? <Screen kicker={[role]} side={c.step === "opposer" ? "against" : "for"} name={name(who)} />
       : c.tr
         ? (c.result?.kind === "motion" ? motionResult(c.result) : <Screen heading={`${resNoun} debate`} lines={[doc?.title]} />)
         : (() => { // Evatt: the speakers' list on the resolution comes first; amendments only when no one is listed
           const up = ch.nextCandidate(c);
           if (up) headlined = up.id;
-          if (up) return <Screen kicker={["Speakers’ list", `Next to speak ${sideOn(up.side, onWhat).replace(/^I/, "i").replace(/^A/, "a")}`]} side={up.side} name={name(up.id)} />;
+          if (up) return <Screen kicker={["Speakers’ list", `Next to Speak ${SIDE[up.side]}`]} side={up.side} name={name(up.id)} />;
           if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" />;
           return <Screen heading={"Speakers’ list"} />;
         })();
