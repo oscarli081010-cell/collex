@@ -24,8 +24,7 @@ ok(dateRange(Date.UTC(2026, 11, 30, 23), Date.UTC(2027, 0, 1, 23)) === "31 Decem
   const r = reportData(e);
   ok(r.states.length === 0 && r.votes.length === 0 && r.activity.length === 0, "nothing in it");
   const html = reportHtml(r);
-  ok(html.includes("Empty Council") && html.includes("No votes yet.") && html.includes("No activity yet.") && html.includes("No notes yet."), "empty sections say so");
-  ok(!html.includes("Motions"), "an Evatt council has no motions section when there are none");
+  ok(html.includes("Empty Council") && html.includes("No states in this committee."), "an empty table says so");
 }
 
 /* ---------- A Trinity committee, run through the engine ---------- */
@@ -128,13 +127,9 @@ ok(r.activity.length === c.stats.length && r.minutes.length === c.log.length, "a
 
 const html = reportHtml(r);
 for (const n of names) ok(html.includes(n.replace("(", "(")), `${n} is in the report`);
-ok(html.includes("Rights of Reply") && html.includes("Motions") && html.includes("Attendance") && html.includes("Minutes"), "every section");
-ok(!html.includes("<b>& \"safeguards\"</b>") && html.includes("&lt;b&gt;&amp; &quot;safeguards&quot;&lt;/b&gt;"), "the note is escaped");
-ok(count(html, "A thoughtful speech on verification") === 30, "the long note is there whole");
-ok(count(html, "<h4>Private Notes</h4>") === 2 && count(html, "<h4>Feedback for the Delegate</h4>") === 2, "each kind of writing under its own name, only where there is some");
-ok(html.indexOf("<h4>Private Notes</h4><p>A thoughtful speech") < html.indexOf("<h4>Feedback for the Delegate</h4><p>Clear and well researched.</p>"), "China's private notes, then its feedback");
-ok(html.includes("<h4>Private Notes</h4><p>Quiet in the first session</p>") && html.includes("<h4>Feedback for the Delegate</h4><p>Good opening</p>"), "Kenya's and Brazil's under the right names");
-ok(html.includes("are never released"), "and the page says which is which");
+ok(html.includes("By State") && !html.includes("Attendance") && !html.includes("Minutes") && !html.includes("<h2>Summary") && !html.includes("Private Notes"), "the analytics table alone");
+ok(count(html, "<table") === 1 && html.includes('<table class="one">'), "one table, every cell on one line");
+ok(!html.includes("safeguards") && !html.includes("A thoughtful speech"), "no notes are printed");
 
 // Back takes a vote away from the minutes, so it leaves the report too
 {
@@ -155,10 +150,9 @@ ok(html.includes("are never released"), "and the page says which is which");
   const two = { ...c, log: [...c.log, { at: AT + 86_400_000, text: "Committee reopened" }] };
   const tr2 = reportData(two);
   ok(tr2.days && tr2.dates === "28–29 November 2026", "two days: " + tr2.dates);
-  ok(count(reportHtml(tr2), 'class="day"') >= 2, "a line for each day");
   for (const h of [reportHtml(tr2), reportHtml(reportData(c))]) ok(count(h, "<tbody") === count(h, "</tbody>") && count(h, "<table") === count(h, "</table>") && count(h, "<tr") === count(h, "</tr>"), "every table is closed");
   ok(/^Roll 1, to .+ \d+ \w+$/.test(tr2.rollHeads[0]), "the roll's day: " + tr2.rollHeads[0]);
-  ok(!reportData(c).days && !count(reportHtml(reportData(c)), 'class="day"'), "one day: no day lines");
+  ok(!reportData(c).days, "one day");
 }
 
 /* ---------- Evatt: the topic names its resolution; a reopened vote is marked ---------- */
@@ -214,7 +208,7 @@ ok(html.includes("are never released"), "and the page says which is which");
   const br = reportData(b);
   ok(br.states.length === 200 && br.roll.length === 200 && br.activity.length === 200, "every one of 200 states");
   ok(br.states[0].secs === 89, "the longest first");
-  ok(count(reportHtml(br), "<tr>") > 600, "a row for each");
+  ok(count(reportHtml(br), "<tr>") > 200, "a row for each");
 }
 
 /* ---------- Minutes past the cap: the votes and minutes say they are incomplete ---------- */
@@ -222,8 +216,7 @@ ok(html.includes("are never released"), "and the page says which is which");
   let m = ch.create("Cap", "T", 60, ["A"], ["a"]);
   m = { ...m, log: Array.from({ length: ch.LOG_MAX }, (_, i) => ({ at: AT + i * 1000, text: `Line ${i}` })) } as typeof m;
   const mr = reportData(m), mh = reportHtml(mr);
-  ok(mr.minutesCut && mh.includes("votes taken before those are not listed or counted") && mh.includes("earlier ones, and any votes in them"), "a cut log is called out under votes and minutes");
-  ok(!reportHtml(reportData(c)).includes("not listed or counted"), "an uncut log says nothing");
+  ok(mr.minutesCut, "a cut log is known");
   ok(mh.includes(`<p class="credit">Compiled with Collex</p>`), "the credit line");
 }
 
@@ -248,7 +241,7 @@ ok(html.includes("are never released"), "and the page says which is which");
   ok(!lean.includes("Marks") && !lean.includes("Private Notes") && !lean.includes("Feedback for the Delegate"), "no marks or notes headings");
   ok(!lean.includes("Clear and well researched") && !lean.includes("Quiet in the first session") && !lean.includes("thoughtful speech"), "no feedback or private notes");
   ok(!lean.includes("<h2>Votes") && !lean.includes("<h2>Minutes") && !lean.includes("Votes Taken"), "no votes or minutes");
-  ok(lean.includes("<h2>By State") && lean.includes("<h2>Attendance") && lean.includes("<h2>Activity"), "what happened is there");
+  ok(lean.includes("<h2>By State"), "the table is there");
   ok(count(lean, "<tr") === count(lean, "</tr>") && count(lean, "<table") === count(lean, "</table>"), "every table is closed");
   // What the organisers' wall really holds: the state without its history, minutes, background and marks, read with an empty log.
   const { hist: _h, log: _l, background: _b, scores: _s, ...rest } = JSON.parse(JSON.stringify(c));
@@ -259,6 +252,6 @@ ok(html.includes("are never released"), "and the page says which is which");
   ok(wr.states.length === full.states.length && wr.states.every((r, i) => r.speeches === full.states[i].speeches && r.secs === full.states[i].secs), "speeches and times match the chairs' report");
   ok(wr.states.some((r) => r.secs > 0), "someone has spoken");
   const wh = reportHtml(wr);
-  ok(wh.includes("<h2>By State") && wh.includes("<h2>Attendance") && wh.includes("<h2>Activity"), "the wall's report has its sections");
+  ok(wh.includes("<h2>By State"), "the wall's report has its table");
 }
 console.log(`chamberReport: ${checks} checks passed`);

@@ -217,7 +217,7 @@ export function AmendmentForm({ c, act, idp = "am" }: { c: Chamber; act: Act; id
         {again && (
           <label className={s.check}><input type="checkbox" checked={consensus} onChange={(e) => setConsensus(e.target.checked)} />This clause was already amended: full consensus, no votes against and no abstentions</label>
         )}
-        <Why why={why}><button type="submit" className="button secondary block" disabled={!ready}>Add Amendment</button></Why>
+        <Why why={why}><button type="submit" className="button block" disabled={!ready}>Add Amendment</button></Why>
       </form>
     </section>
   );

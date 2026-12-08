@@ -279,6 +279,70 @@ function verdictWord(h: string): React.ReactNode {
   return m ? <>{m[1]}<span className={d.verdict} data-pass={/^passes$/i.test(m[2])}>{m[2]}</span>{m[3]}</> : h;
 }
 
+/** The states that signed an amendment, as one quiet line of flags and names: those that do not fit on it are counted
+ *  at its end ("+3 more"), so the line never pushes the screen past its foot. */
+function Signatories({ names }: { names: string[] }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const key = names.join("|");
+  const [fit, setFit] = useState({ key, w: 0, shown: names.length });
+  const shown = fit.key === key ? Math.min(fit.shown, names.length) : names.length;
+  // One step at a time, before the screen is painted: while the line wraps, one name fewer (and the count grows).
+  useLayoutEffect(() => {
+    const ul = ref.current;
+    if (!ul) return;
+    const items = Array.from(ul.children) as HTMLElement[];
+    const wraps = items.some((li) => li.offsetTop > items[0].offsetTop + 2);
+    if (wraps && shown > 1) setFit({ key, w: ul.clientWidth, shown: shown - 1 });
+  });
+  // A wider or narrower screen starts again from every name.
+  useLayoutEffect(() => {
+    const ul = ref.current;
+    if (!ul) return;
+    let w = ul.clientWidth;
+    const ro = new ResizeObserver(() => { if (ul.clientWidth !== w) { w = ul.clientWidth; setFit({ key, w, shown: names.length }); } });
+    ro.observe(ul);
+    return () => ro.disconnect();
+  }, [key, names.length]);
+  const rest = names.length - shown;
+  return (
+    <div className={d.sigs}>
+      <span className={d.sigsLabel}>Signatories</span>
+      <ul ref={ref}>
+        {names.slice(0, shown).map((n, i) => <li key={`${n}-${i}`}><Flag name={n} size={28} />{n}</li>)}
+        {rest > 0 && <li data-more="" className={d.sigsLabel}>+{rest} more</li>}
+      </ul>
+    </div>
+  );
+}
+
+/** A screen's big line (a state's name, a question, a result) is one line: it starts at the size its length gives it
+ *  and, if that would still wrap, is made smaller until it fits the room it has (wrapping only past the smallest size). */
+function Big({ name, big, k, ink, floor }: { name?: string; big: string; k: number; ink?: boolean; floor?: boolean }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const size = () => {
+      el.style.setProperty("--k", String(k));
+      el.style.whiteSpace = "nowrap";
+      const f = el.scrollWidth > el.clientWidth ? Math.max(0.2, k * (el.clientWidth / el.scrollWidth) * 0.97) : k;
+      el.style.setProperty("--k", String(Math.floor(f * 100) / 100));
+      // At the smallest size the screen allows, a line that still will not fit wraps rather than running off the edge.
+      if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = "";
+    };
+    size();
+    void document.fonts?.ready.then(size);
+    const ro = new ResizeObserver(size);
+    ro.observe(el.parentElement ?? el);
+    return () => ro.disconnect();
+  }, [k, big, name]);
+  return (
+    <h1 ref={ref} className={`display ${name ? d.name : d.heading}`} data-one="" data-floor={floor && name ? "" : undefined} data-ink={ink || undefined} style={{ "--k": k } as React.CSSProperties}>
+      {name && <Flag name={name} size={240} />}{name ? big : verdictWord(big)}
+    </h1>
+  );
+}
+
 function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note, clock, dominant, ink, children }: {
   kicker?: (string | false | null | undefined)[]; side?: ch.Side; name?: string; heading?: string; k?: number; quote?: string; quoteLabel?: string;
   lines?: (React.ReactNode | false | null | undefined)[]; note?: string; clock?: Clock | null; dominant?: boolean; ink?: boolean; children?: React.ReactNode;
@@ -299,7 +363,7 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
       <div className={d.dialRow}>
         <div className={d.dialMain}>
           {text && <div className={d.kickBox}><p className={d.kicker} data-side={side} data-long={text.length > 48 || undefined}>{text}</p></div>}
-          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-ink={ink || undefined} style={{ "--k": dk } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{name ? big : verdictWord(big)}</h1>}
+          {big && <Big name={name} big={big} k={dk} ink={ink} />}
           {quote && (
             <figure className={d.quote}>
               {quoteLabel && <figcaption>{quoteLabel}</figcaption>}
@@ -319,10 +383,10 @@ function Screen({ kicker, side, name, heading, k, quote, quoteLabel, lines, note
       {text && <div className={d.kickBox}><p className={d.kicker} data-side={side} data-long={text.length > 48 || undefined}>{text}</p></div>}
       {clock && !dominant ? (
         <div className={d.floor}>
-          {big && <h1 className={`display ${name ? d.name : d.heading}`} data-floor={name ? "" : undefined} data-ink={ink || undefined} style={{ "--k": floorK } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{name ? big : verdictWord(big)}</h1>}
+          {big && <Big name={name} big={big} k={floorK} ink={ink} floor />}
           <ClockFace k={clock} />
         </div>
-      ) : big && <h1 className={`display ${name ? d.name : d.heading}`} data-ink={ink || undefined} style={{ "--k": hk } as React.CSSProperties}>{name && <Flag name={name} size={240} />}{name ? big : verdictWord(big)}</h1>}
+      ) : big && <Big name={name} big={big} k={hk} ink={ink} />}
       {quote && (
         <figure className={d.quote}>
           {quoteLabel && <figcaption>{quoteLabel}</figcaption>}
@@ -484,12 +548,7 @@ export default function ChamberDisplay() {
     pct: Math.min(100, (rLeft / rt.total) * 100),
   } : null;
   // The states that signed an amendment, as one quiet line of flags and names.
-  const signatories = (a?: ch.Amendment) => a && a.backers.length > 0 && (
-    <div className={d.sigs}>
-      <span className={d.sigsLabel}>Signatories</span>
-      <ul>{a.backers.map((id) => <li key={id}><Flag name={name(id)} size={28} />{name(id)}</li>)}</ul>
-    </div>
-  );
+  const signatories = (a?: ch.Amendment) => a && a.backers.length > 0 && <Signatories names={a.backers.map((id) => name(id))} />;
   const amendPill = (a: ch.Amendment) => [a.how && { strike: "Strike", amend: "Amend", add: "Add" }[a.how], a.clause, `from ${name(a.by)}`];
   const motionOf = (id?: string) => (c && id ? c.tr?.motions.find((m) => m.id === id) : undefined);
   const k = c?.tr?.cauc ?? null;
@@ -507,7 +566,8 @@ export default function ChamberDisplay() {
     names: b ? (Object.fromEntries((["for", "against", "abstain"] as const).map((v) => [v, Object.entries(b).filter(([, x]) => x === v).map(([id]) => name(id)).filter(Boolean).sort()])) as Record<ch.Ballot, string[]>) : undefined,
   });
   // A question put to the vote reads large: as large as its length leaves room for.
-  const askK = (q: string) => (q.length <= 30 ? 0.86 : q.length <= 50 ? 0.72 : 0.58);
+  // A question over a vote is one line at one size, a step below a speaker's name, so the tally and who signed sit under it.
+  const askK = (q: string) => (q.length <= 30 ? 0.66 : q.length <= 50 ? 0.58 : 0.5);
   const motionResult = (r: ch.Result) => {
     const m = motionOf(r.motion);
     return (

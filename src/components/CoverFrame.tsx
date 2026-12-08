@@ -22,7 +22,7 @@ export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ra
   const box = useRef<HTMLDivElement>(null);
   const [nat, setNat] = useState<{ w: number; h: number } | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const drag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+  const drag = useRef<{ px: number; py: number; x: number; y: number; k: number } | null>(null);
   const [dragging, setDragging] = useState(false);
 
   const img = useRef<HTMLImageElement>(null);
@@ -63,22 +63,25 @@ export default function CoverFrame({ src, x, y, onChange, zoom = 100, onZoom, ra
     if (!nat || !moves || e.button !== 0) return;
     e.preventDefault();
     const r = box.current!.getBoundingClientRect();
-    const inFrame = e.clientX - r.left >= left && e.clientX - r.left <= left + fw && e.clientY - r.top >= top && e.clientY - r.top <= top + fh;
+    // On-screen pixels to the stage's own (they differ where the page is zoomed, as Committees is).
+    const k = r.width / Math.max(1, box.current!.offsetWidth);
+    const px = (e.clientX - r.left) / k, py = (e.clientY - r.top) / k;
+    const inFrame = px >= left && px <= left + fw && py >= top && py <= top + fh;
     // A press outside the frame first centres it there, then the drag carries on from that point.
     let sx = x, sy = y;
     if (!inFrame) {
-      sx = roomX > 1 ? clamp(((e.clientX - r.left - fw / 2) / roomX) * 100) : x;
-      sy = roomY > 1 ? clamp(((e.clientY - r.top - fh / 2) / roomY) * 100) : y;
+      sx = roomX > 1 ? clamp(((px - fw / 2) / roomX) * 100) : x;
+      sy = roomY > 1 ? clamp(((py - fh / 2) / roomY) * 100) : y;
       move(sx, sy);
     }
-    drag.current = { px: e.clientX, py: e.clientY, x: sx, y: sy };
+    drag.current = { px: e.clientX, py: e.clientY, x: sx, y: sy, k };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setDragging(true);
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    move(travelX > 1 ? d.x + ((e.clientX - d.px) / travelX) * 100 : x, travelY > 1 ? d.y + ((e.clientY - d.py) / travelY) * 100 : y);
+    move(travelX > 1 ? d.x + ((e.clientX - d.px) / d.k / travelX) * 100 : x, travelY > 1 ? d.y + ((e.clientY - d.py) / d.k / travelY) * 100 : y);
   };
   const onUp = () => { drag.current = null; setDragging(false); };
   const onKey = (e: React.KeyboardEvent) => {

@@ -184,6 +184,44 @@ export function Stage({ c, act, view, label, labelledBy, chips, title, titleText
       give(b, String(++n));
     });
   });
+  // The stage is one fixed height, so what it shows must fit inside it and never run over the Undo bar: when it would, it
+  // tightens a step at a time (an amendment's words to fewer lines, then a smaller title, then a smaller clock) until it fits; the title is kept to one line.
+  const main = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current as HTMLElement | null, m = main.current;
+    if (!el || !m) return;
+    const fit = () => {
+      const h = head.current;
+      if (h) { h.style.fontSize = ""; h.style.whiteSpace = "nowrap"; }
+      let lv = 0;
+      el.dataset.fit = "0";
+      while (m.scrollHeight > m.clientHeight + 1 && lv < 3) el.dataset.fit = String(++lv);
+      // The title is one line: a long one (a long state's name, a long motion) is made smaller to fit across.
+      // So is every button beside it: a long label ("Vote on Whether to Debate It") in a narrow column steps down a little.
+      // Its words are measured themselves (not the key hint), since they can run under the hint without overflowing.
+      const words = (x: HTMLElement) => {
+        const r = document.createRange(), walk = document.createTreeWalker(x, NodeFilter.SHOW_TEXT);
+        let w = 0;
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) if (!n.parentElement?.closest("kbd")) { r.selectNodeContents(n); w += r.getBoundingClientRect().width; }
+        return w / (x.offsetWidth ? x.getBoundingClientRect().width / x.offsetWidth : 1); // in the page's own pixels, under any zoom
+      };
+      acts.current?.querySelectorAll<HTMLElement>(".button").forEach((x) => {
+        x.style.fontSize = ""; x.style.whiteSpace = "nowrap";
+        const cs = getComputedStyle(x), room = x.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), w = words(x);
+        if (w <= room + 0.5) return;
+        x.style.fontSize = `${Math.max(12.5, parseFloat(cs.fontSize) * (room / w) * 0.97)}px`;
+        if (words(x) > room + 0.5) x.style.whiteSpace = "";
+      });
+      if (h && h.scrollWidth > h.clientWidth + 1) {
+        h.style.fontSize = `${Math.max(24, parseFloat(getComputedStyle(h).fontSize) * (h.clientWidth / h.scrollWidth) * 0.97)}px`;
+        if (h.scrollWidth > h.clientWidth + 1) h.style.whiteSpace = ""; // too long even small: it wraps rather than being cut off
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(m);
+    return () => ro.disconnect();
+  });
   // A tag that only repeats the title ("Closing Speeches" over "Closing speeches", "Vote" over "Roll Call Vote") is hidden.
   const chipBox = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLHeadingElement>(null);
@@ -202,7 +240,7 @@ export function Stage({ c, act, view, label, labelledBy, chips, title, titleText
   return (
     <Tag ref={box as React.RefObject<HTMLFormElement & HTMLElement>} id="ch-stage" className={`panel ${s.stage}`} data-stage={view} data-up={up || undefined}
       aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy} onSubmit={onSubmit}>
-      <div className={s.stageMain} data-swap>
+      <div ref={main} className={s.stageMain} data-swap>
         <div ref={chipBox} className={s.stageChips}>{chips}</div>
         <h2 ref={head} id={labelledBy} className={`serif ${s.stageTitle}`} data-long={long || undefined}>{title}</h2>
         {sub ? <p className={s.stageSub}>{sub}</p> : null}

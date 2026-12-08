@@ -267,7 +267,7 @@
 /* The states that signed an amendment. */
 .sigs { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35em; font-size: clamp(15px, calc(var(--u) * 2.4), 110px); margin-top: calc(var(--u) * 0.6); }
 .sigsLabel { color: var(--muted); }
-.sigs ul { display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; }
+.sigs ul { display: flex; flex-wrap: wrap; gap: 0.4em 1.2em; align-self: stretch; }
 .sigs li { display: inline-flex; align-items: center; gap: 0.4em; font-weight: 500; }
 .sigs li :global(.flag) { width: auto; height: 0.8em; margin: 0; }
 

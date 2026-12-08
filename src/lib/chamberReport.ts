@@ -237,7 +237,7 @@ export function reportData(c: Chamber, opts: { conference?: string | null; /** T
 export const REPORT_CSS = `
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#fff;color:#111;font-family:var(--sans);font-size:10pt;line-height:1.4;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@page{size:A4 portrait;margin:16mm 14mm 18mm;@bottom-right{content:counter(page) " of " counter(pages);font-family:var(--sans);font-size:8pt;color:#666}}
+@page{size:A4 landscape;margin:16mm 14mm 18mm;@bottom-right{content:counter(page) " of " counter(pages);font-family:var(--sans);font-size:8pt;color:#666}}
 header{padding-bottom:4mm;border-bottom:0.6mm solid #213a73;margin-bottom:6mm}
 h1{margin:0;font-family:var(--serif);font-weight:700;font-size:30pt;line-height:1.05;letter-spacing:-0.03em;word-spacing:0.1em;overflow-wrap:anywhere}
 .meta{margin:2.5mm 0 0;color:#444;font-size:10pt}
@@ -251,18 +251,20 @@ h2 small{font-weight:400;color:#666;font-size:8.5pt;margin-left:2mm}
 .fig{padding:1.6mm 2.2mm;border-right:0.2mm solid #c9c9c9;border-bottom:0.2mm solid #c9c9c9;break-inside:avoid}
 .fig span{display:block;font-size:7.5pt;color:#666}
 .fig b{display:block;font-size:12pt;font-weight:600;margin-top:0.5mm}
-table{width:100%;border-collapse:collapse;font-size:9pt}
+table{width:100%;border-collapse:collapse;font-size:8.5pt}
 thead{display:table-header-group}
-th{text-align:left;font-weight:600;font-size:8pt;color:#444;padding:0 1.6mm 1.6mm;border-bottom:0.4mm solid #213a73;vertical-align:bottom}
+th{text-align:left;font-weight:600;font-size:7.5pt;color:#444;padding:0 1.2mm 1.6mm;white-space:nowrap;border-bottom:0.4mm solid #213a73;vertical-align:bottom}
 thead tr.grp th{border-bottom:0.2mm solid #c9c9c9;padding-bottom:1mm;text-align:center}
 thead tr.grp th:first-child{border-bottom:0}
-td{padding:1.5mm 1.6mm;border-bottom:0.2mm solid #d9d9d9;vertical-align:top;overflow-wrap:break-word}
+td{padding:1.4mm 1.2mm;border-bottom:0.2mm solid #d9d9d9;vertical-align:top;overflow-wrap:break-word}
+table.one td,table.one th{white-space:nowrap}
 tr{break-inside:avoid;page-break-inside:avoid}
 .n{text-align:right;width:1%}
 td.n{white-space:nowrap}
 .t{white-space:nowrap;width:1%;color:#444}
 .st{font-weight:500;min-width:36mm}
-.role{display:block;font-size:7pt;color:#666;font-weight:400}
+table.one td.st{max-width:50mm;overflow:hidden;text-overflow:ellipsis}
+.role{font-size:7pt;color:#666;font-weight:400;margin-left:1.5mm}
 .tot{font-weight:600}
 .sep{border-left:0.2mm solid #c9c9c9}
 .day td{padding-top:3.5mm;font-weight:600;border-bottom:0.2mm solid #111}
@@ -280,17 +282,6 @@ tbody.keep{break-inside:avoid;page-break-inside:avoid}
 const none = (what: string) => `<p class="none">${esc(what)}</p>`;
 const section = (title: string, body: string, extra = "") => `<section><h2>${esc(title)}${extra ? `<small>${esc(extra)}</small>` : ""}</h2>${body}</section>`;
 
-// The rows of a table in time order, as its bodies; past one day, a line for each new day, kept on the same page as the
-// first row under it.
-function timed<T extends { at: number }>(rows: T[], days: boolean, cols: number, cell: (r: T) => string): string {
-  if (!days) return `<tbody>${rows.map(cell).join("")}</tbody>`;
-  const groups: T[][] = [];
-  let last = "";
-  for (const r of rows) { const k = dayKey(r.at); if (k !== last) groups.push([]); groups[groups.length - 1].push(r); last = k; }
-  return groups.map((g) => `<tbody class="keep"><tr class="day"><td colspan="${cols}">${esc(dayOf(g[0].at))}</td></tr>${cell(g[0])}</tbody>`
-    + (g.length > 1 ? `<tbody>${g.slice(1).map(cell).join("")}</tbody>` : "")).join("");
-}
-
 export function reportHtml(r: Report): string {
   const meta = [
     r.conference && `<b>${esc(r.conference)}</b>`,
@@ -303,10 +294,8 @@ export function reportHtml(r: Report): string {
     + (r.resolutions.length ? `<ul class="res">${r.resolutions.map((x) => `<li><b>Resolution:</b> ${esc(x.title)} &middot; ${esc(x.result)}</li>`).join("")}</ul>` : "")
     + `<p class="meta">${meta}</p><p class="credit">Compiled with Collex</p></header>`;
 
-  const figures = section("Summary", `<div class="figs">${r.figures.map((f) => `<div class="fig"><span>${esc(f.label)}</span><b>${esc(f.value)}</b></div>`).join("")}</div>`);
-
   const mk = r.marks.length;
-  const states = section("By State", r.states.length ? `<table><thead>`
+  const states = section("By State", r.states.length ? `<table class="one"><thead>`
     + (r.lean ? "" : `<tr class="grp"><th></th><th colspan="7">Activity</th><th colspan="${mk + 1}" class="sep">Chairs&rsquo; Marks</th></tr>`)
     + `<tr><th>State</th><th class="n">Speeches</th><th class="n">Speaking Time</th><th class="n">POIs Asked</th><th class="n">POIs Answered</th><th class="n">Rights of Reply</th><th class="n">Amendments</th><th class="n">Signed</th>`
     + (r.lean ? "" : r.marks.map((m, i) => `<th class="n${i === 0 ? " sep" : ""}">${esc(m)}</th>`).join("") + `<th class="n">Total</th>`) + `</tr></thead><tbody>`
@@ -315,39 +304,8 @@ export function reportHtml(r: Report): string {
       + (r.lean ? "" : s.marks.map((m, i) => `<td class="n${i === 0 ? " sep" : ""}">${Number(m) || 0}</td>`).join("") + `<td class="n tot">${Number(s.total) || 0}&thinsp;/&thinsp;${mk * 10}</td>`) + `</tr>`).join("")
     + `</tbody></table><p class="fine">${r.lean ? "Sorted by speaking time. The chairs&rsquo; marks and notes, the votes and the minutes stay with the chairs." : "Sorted by speaking time. Each mark is out of 10."}</p>` : none("No states in this committee."));
 
-  // Two kinds of writing, each under its own name: only the feedback is ever sent to a delegate.
-  const written = (title: string, text: string) => (text ? `<h4>${esc(title)}</h4><p>${esc(text)}</p>` : "");
-  const notes = section("Chairs’ Notes", r.notes.length
-    ? r.notes.map((x) => `<div class="note"><h3>${esc(x.name)}<span>${Number(x.total) || 0}&thinsp;/&thinsp;${mk * 10}</span></h3>${written("Private Notes", x.memo)}${written("Feedback for the Delegate", x.feedback)}</div>`).join("")
-      + `<p class="fine">Private Notes are the chairs&rsquo; own and are never released. Feedback for the Delegate is what each delegate sees when the marks are released.</p>`
-    : none("No notes yet."));
-
-  const roll = section("Attendance", r.roll.length ? `<table><thead><tr><th>State</th>${r.rollHeads.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>`
-    + r.roll.map((x) => `<tr><td class="st">${esc(x.name)}</td>${x.marks.map((m) => `<td>${esc(m)}</td>`).join("")}</tr>`).join("") + `</tbody></table>` : none("No states in this committee."));
-
-  const votes = section("Votes", (r.votes.length ? `<table><thead><tr><th class="t">Time</th><th>Question</th><th class="n">For</th><th class="n">Against</th><th class="n">Abstain</th><th>Result</th></tr></thead>`
-    + timed(r.votes, r.days, 6, (v) => `<tr><td class="t">${esc(timeOf(v.at))}</td><td>${esc(v.question)}`
-      + (v.ballots ? `<div class="sub">By roll call. For: ${esc(v.ballots.for)}. Against: ${esc(v.ballots.against)}. Abstaining: ${esc(v.ballots.abstain)}.</div>` : "")
-      + `</td><td class="n">${v.yes}</td><td class="n">${v.no}</td><td class="n">${v.abstain}</td><td>${esc(v.result)}`
-      + [v.needed !== null ? `${v.needed} needed` : "", v.overruled ? "Overruled by the chair" : "", v.reopened ? "Vote reopened afterwards" : ""].filter(Boolean).map((x) => `<div class="sub">${esc(x)}</div>`).join("")
-      + `</td></tr>`) + `</table>` : none("No votes yet."))
-    + (r.minutesCut ? `<p class="fine">Votes are read from the minutes, which keep their latest ${ch.LOG_MAX} entries; votes taken before those are not listed or counted.</p>` : ""));
-
-  const motions = r.motions.length || r.procedure !== "Evatt" ? section("Motions", r.motions.length ? `<table><thead><tr><th class="t">Time</th><th>Motion</th><th>Raised By</th><th>Result</th></tr></thead>`
-    + timed(r.motions, r.days, 4, (m) => `<tr><td class="t">${esc(timeOf(m.at))}</td><td>${esc(m.motion)}</td><td>${esc(m.by || "The chair")}</td><td>${esc(m.result)}</td></tr>`) + `</table>` : none("No motions yet.")) : "";
-
-  const replies = r.replies.length ? section("Rights of Reply", `<table><thead><tr><th class="t">Time</th><th>Claimed By</th><th>In Answer To</th><th>Outcome</th><th class="n">Time Taken</th></tr></thead>`
-    + timed(r.replies, r.days, 5, (x) => `<tr><td class="t">${esc(timeOf(x.at))}</td><td>${esc(x.by)}</td><td>${esc(x.to || "The speaker")}</td><td>${esc(x.outcome)}</td><td class="n">${x.secs === null ? "" : ch.clock(x.secs * 1000)}</td></tr>`) + `</table>`) : "";
-
-  const activity = section("Activity", r.activity.length ? `<table><thead><tr><th class="t">Time</th><th>State</th><th>What</th><th class="n">Time Taken</th></tr></thead>`
-    + timed(r.activity, r.days, 4, (x) => `<tr><td class="t">${esc(timeOf(x.at))}</td><td class="st">${esc(x.who)}</td><td>${esc(x.what)}</td><td class="n">${x.secs === null ? "" : ch.clock(x.secs * 1000)}</td></tr>`) + `</table>` : none("No activity yet."));
-
-  const minutes = section("Minutes", r.minutes.length ? `<table><thead><tr><th class="t">Time</th><th>Entry</th></tr></thead>`
-    + timed(r.minutes, r.days, 2, (x) => `<tr><td class="t">${esc(timeOf(x.at))}</td><td>${esc(x.text)}</td></tr>`) + `</table>`
-    + (r.minutesCut ? `<p class="fine">The minutes keep their latest ${ch.LOG_MAX} entries; earlier ones, and any votes in them, are no longer held.</p>` : "") : none("No minutes yet."));
-
-  if (r.lean) return head + figures + states + roll + motions + replies + activity;
-  return head + figures + states + notes + roll + votes + motions + replies + activity + minutes;
+  // The export is the analytics table alone: one row a state, every cell on one line.
+  return head + states;
 }
 
 // A value for a CSS string: quotes and backslashes escaped, line breaks and anything that could close the style dropped.

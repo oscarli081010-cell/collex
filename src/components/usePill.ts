@@ -23,7 +23,12 @@ export function usePill(container: RefObject<HTMLElement | null>, activeSelector
       const active = box.querySelector<HTMLElement>(activeSelector);
       if (!active) { el.style.opacity = "0"; at = ""; return; }
       const b = box.getBoundingClientRect();
-      const a = active.getBoundingClientRect();
+      const r = active.getBoundingClientRect();
+      // Measured on screen but placed in the page's own pixels, which differ where the page is zoomed (Committees
+      // shows at 90%): divide by the row's screen size over its own.
+      const raw = box.offsetWidth ? b.width / box.offsetWidth : 1;
+      const k = Math.abs(raw - 1) < 0.03 ? 1 : raw; // a fraction of a pixel is rounding, not a zoom
+      const a = { width: r.width / k, left: (r.left - b.left) / k + b.left };
       const now = `${a.width}|${a.left - b.left + box.scrollLeft}`;
       if (instant && now === at) return;
       at = now;

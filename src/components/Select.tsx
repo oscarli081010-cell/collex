@@ -53,7 +53,7 @@ export default function Select({ value, defaultValue, onChange, children, id, na
   const shown = opts[at];
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(at);
-  const [pos, setPos] = useState<{ left: number; width: number; top?: number; bottom?: number; max: number } | null>(null);
+  const [pos, setPos] = useState<{ z: number; left: number; width: number; top?: number; bottom?: number; max: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLUListElement>(null);
   const typed = useRef({ text: "", at: 0 });
@@ -66,11 +66,15 @@ export default function Select({ value, defaultValue, onChange, children, id, na
   const place = () => {
     const b = btn.current?.getBoundingClientRect();
     if (!b) return;
+    // The list opens on the page itself, outside any zoomed part: inside one (Committees shows at 90%) it takes the
+    // same zoom, so it matches its button, and its place is given in its own zoomed pixels.
+    const raw = btn.current!.offsetWidth ? b.width / btn.current!.offsetWidth : 1;
+    const z = Math.abs(raw - 1) < 0.03 ? 1 : Math.round(raw * 100) / 100; // rounding alone is not a zoom
     const below = innerHeight - b.bottom - 12;
     const above = b.top - 84; // the sticky header sits above the list
     const up = below < 200 && above > below;
     const max = Math.max(140, Math.min(340, up ? above : below));
-    setPos({ left: b.left, width: b.width, max, ...(up ? { bottom: innerHeight - b.top + 6 } : { top: b.bottom + 6 }) });
+    setPos({ z, left: b.left / z, width: b.width / z, max: max / z, ...(up ? { bottom: (innerHeight - b.top + 6) / z } : { top: (b.bottom + 6) / z }) });
   };
 
   const pick = (o: Opt) => {
@@ -151,7 +155,7 @@ export default function Select({ value, defaultValue, onChange, children, id, na
       {name && <input type="hidden" name={name} value={current} />}
       {open && pos && createPortal(
         <ul ref={menu} id={listId} role="listbox" className="selectMenu" aria-label={aria["aria-label"]}
-          style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.max }}>
+          style={{ left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.max, ...(pos.z !== 1 ? { zoom: pos.z } : {}) }}>
           {opts.map((o, i) => (
             <li key={`${o.value}-${i}`} id={`${listId}-${i}`} role="option" aria-selected={i === at} aria-disabled={o.disabled || undefined} data-active={i === active || undefined}
               className="selectOpt" onMouseEnter={() => { if (!o.disabled) { viaKey.current = false; setActive(i); } }} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)}>

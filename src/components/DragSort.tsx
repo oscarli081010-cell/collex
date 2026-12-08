@@ -33,6 +33,9 @@ export function useDragSort(onMove: (from: number, to: number) => void) {
     const items = [...parent.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el.hasAttribute("data-sort-item"));
     if (items.length < 2) return;
     const y0 = window.scrollY;
+    // Pointer and rects are on-screen pixels; the offsets set below are in the page's own, which differ where it is zoomed.
+    const raw = item.offsetHeight ? item.getBoundingClientRect().height / item.offsetHeight : 1;
+    const k = Math.abs(raw - 1) < 0.03 ? 1 : raw; // a fraction of a pixel is rounding, not a zoom
     const rects = items.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top + y0, bottom: r.bottom + y0, mid: r.top + y0 + r.height / 2 }; });
     const gap = rects[1].top - rects[0].bottom;
     const step = rects[i].bottom - rects[i].top + gap;
@@ -48,7 +51,7 @@ export function useDragSort(onMove: (from: number, to: number) => void) {
       if (ev.clientY < 64) window.scrollBy(0, -14); else if (ev.clientY > window.innerHeight - 64) window.scrollBy(0, 14);
       const y = ev.clientY + window.scrollY;
       const dy = Math.min(rects[rects.length - 1].bottom - rects[i].bottom, Math.max(rects[0].top - rects[i].top, y - startY));
-      item.style.transform = `translateY(${dy}px)`;
+      item.style.transform = `translateY(${dy / k}px)`;
       // The edge leading the way decides: a row is passed once that edge crosses its middle, whatever the rows' heights.
       const lead = dy > 0 ? rects[i].bottom + dy : rects[i].top + dy;
       to = i;
@@ -56,7 +59,7 @@ export function useDragSort(onMove: (from: number, to: number) => void) {
       for (let j = i - 1; j >= 0; j--) if (dy < 0 && lead < rects[j].mid) to = j;
       items.forEach((el, j) => {
         if (j === i) return;
-        el.style.transform = j > i && j <= to ? `translateY(${-step}px)` : j < i && j >= to ? `translateY(${step}px)` : "";
+        el.style.transform = j > i && j <= to ? `translateY(${-step / k}px)` : j < i && j >= to ? `translateY(${step / k}px)` : "";
       });
     };
     const end = (commit: boolean) => {

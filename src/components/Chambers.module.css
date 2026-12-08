@@ -894,6 +894,8 @@ details > summary.head::-webkit-details-marker { display: none; }
 .page :global(.badge), .setup :global(.badge), .console :global(.badge) { border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
 /* An empty Amendments or Motions card fills the height its neighbour gives it, with the note in the middle. */
 .list > .emptyCard { margin-top: 0; flex: 1; justify-content: center; }
+/* An empty card inside a committee sits in its own panel, so it keeps no rule along its foot. */
+.emptyCard.emptyCard { border-bottom: 0; }
 /* What a resolution is now (being debated, passed or failed): a larger pill, in the middle of the card's right side. */
 .queue li.doc { position: relative; padding-right: 160px; }
 .docState { position: absolute; right: 16px; top: 50%; translate: 0 -50%; height: 32px; padding: 0 16px; font-size: 14px; }
@@ -1275,7 +1277,15 @@ details > summary.head::-webkit-details-marker { display: none; }
    the time bar and the time nudges along the foot. */
 .stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 34%, 400px); grid-template-rows: minmax(0, 1fr) auto;
   gap: 14px 28px; padding: 18px 22px 12px; height: 500px; }
-.stageMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+.stageMain { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
+/* Tightened to fit (set by the stage itself): the amendment's words to fewer lines, then a smaller title, then a smaller clock. */
+.stage[data-fit="1"] .amCardText, .stage[data-fit="2"] .amCardText, .stage[data-fit="3"] .amCardText { -webkit-line-clamp: 2; font-size: 15px; }
+.stage[data-fit="1"] .amCard, .stage[data-fit="2"] .amCard, .stage[data-fit="3"] .amCard { padding: 10px 14px; gap: 6px; }
+.stage[data-fit="2"] .amCardText, .stage[data-fit="3"] .amCardText { -webkit-line-clamp: 1; }
+.stage[data-fit="2"] .amCardSigns, .stage[data-fit="3"] .amCardSigns { display: none; }
+.stage[data-fit="2"] .stageTitle, .stage[data-fit="3"] .stageTitle { font-size: clamp(30px, 2.8vw, 44px); }
+.stage[data-fit="3"] .stageMain > .time, .stage[data-fit="3"] .speechTime > .time { font-size: clamp(60px, 6vw, 92px); }
+.stage[data-fit="3"] .poiTrail, .stage[data-fit="3"] .quiet { min-height: 0; }
 .stageChips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; min-height: 26px; }
 .stageChips > [data-same] { display: none; }
 .stageTitle { color: var(--title); font-size: clamp(36px, 3.6vw, 56px); line-height: 1.04; overflow-wrap: anywhere; }
@@ -1283,7 +1293,15 @@ details > summary.head::-webkit-details-marker { display: none; }
 /* A state's name with its flag sits a size up from the step titles, so the speaker reads first. */
 .stageTitle:has(> :global(.flag)) { font-size: clamp(40px, 4vw, 62px); }
 .stageTitle[data-long]:has(> :global(.flag)) { font-size: clamp(33px, 3.1vw, 48px); }
-.stageMain > .time { font-size: clamp(76px, 8.4vw, 132px); margin-top: 4px; }
+.stageMain > .time { font-size: clamp(76px, 8.4vw, 132px); margin-top: 4px; flex: none; }
+/* The next speech's time, set before the speaker is called: the same clock, greyed, that can be typed over. */
+.speechTime { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; flex: none; }
+.speechTime > .poiTrailHead { order: 2; color: var(--muted); font-weight: 500; }
+.speechTime > .time { font: inherit; font-variant-numeric: tabular-nums; font-size: clamp(76px, 8.4vw, 132px); font-weight: 500; letter-spacing: -0.03em; line-height: 0.95;
+  width: auto; max-width: 100%; height: 1.02em; padding: 0 6px; margin-left: -6px; border: 0; border-radius: 10px; background: transparent; outline: none; transition: background-color .15s, color .15s; }
+.speechTime > .time:hover { background: var(--wash); }
+.speechTime > .time:focus-visible { background: var(--wash); color: var(--title); box-shadow: inset 0 -3px 0 var(--accent); }
+.speechTime > .time[aria-invalid] { color: var(--danger); }
 .stageMain > .amText { max-height: 9.5em; overflow-y: auto; }
 .stageMain > .resBox { padding: 14px 16px; }
 .stageMain .counter { padding: 8px; gap: 6px; }
@@ -1419,7 +1437,7 @@ details > summary.head::-webkit-details-marker { display: none; }
 .askChosen button:hover { background: var(--panel); color: var(--ink); }
 
 /* The POIs taken during this yield, one tile each in turn, and a dashed tile for the next. */
-.poiTrail { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; flex: 1 1 0; min-height: 120px; }
+.poiTrail { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; flex: 1 1 0; min-height: 84px; }
 .poiTrailHead { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .poiTrailHead b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* The speakers' list under the state next to speak: the first is the one on the stage, its number filled navy. */
@@ -1432,8 +1450,10 @@ details > summary.head::-webkit-details-marker { display: none; }
 .poiTrail li .num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 650; }
 /* Spoken Least: the same rows as the list on the stage, one to a line, each with its add buttons at the end, solid navy
    so they stand out from the pale rows. */
-.quiet { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; max-width: 560px; }
-.quiet ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.quiet { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; max-width: 560px; flex: 1 1 0; min-height: 80px; }
+/* Up to three, and as many of those as the stage has room for: a row that would not fit whole wraps out of sight. */
+.quiet ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: 8px 40px; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.quiet ol > li { width: 100%; flex: none; }
 .quiet li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 5px 5px 5px 14px; border: 1px solid var(--line); border-radius: calc(var(--r-ctl) + 6px); background: var(--surface); }
 .quietName { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 15.5px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; line-height: 1.3; }
 .quietName :global(.flag) { margin-right: 0; flex: none; }

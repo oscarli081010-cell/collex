@@ -99,7 +99,7 @@ export function RailSide() {
   // While the column is held: how far it is from the track's left edge, in pixels.
   const [drag, setDrag] = useState<number | null>(null);
   const track = useRef<HTMLDivElement>(null);
-  const grip = useRef<{ x: number; from: number; moved: boolean; max: number } | null>(null);
+  const grip = useRef<{ x: number; from: number; moved: boolean; max: number; k: number } | null>(null);
   const pick = (v: "left" | "right") => {
     setSide(v);
     if (v === "left") document.documentElement.dataset.rail = "left"; else delete document.documentElement.dataset.rail;
@@ -164,13 +164,14 @@ export function RailSide() {
               if (e.button !== 0) return;
               const { max } = geometry();
               e.currentTarget.setPointerCapture(e.pointerId);
-              grip.current = { x: e.clientX, from: side === "right" ? max : 0, moved: false, max };
+              const t = e.currentTarget;
+              grip.current = { x: e.clientX, from: side === "right" ? max : 0, moved: false, max, k: t.getBoundingClientRect().width / Math.max(1, t.offsetWidth) };
               setDrag(grip.current.from);
             }}
             onPointerMove={(e) => {
               const g = grip.current;
               if (!g || drag === null) return;
-              const dx = e.clientX - g.x;
+              const dx = (e.clientX - g.x) / g.k;
               if (Math.abs(dx) > 3) g.moved = true;
               setDrag(Math.max(0, Math.min(g.max, g.from + dx)));
             }}
