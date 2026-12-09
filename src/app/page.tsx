@@ -123,7 +123,7 @@ export default async function Home() {
             <header className={`${s.head} ${s.proHead}`} data-play>
               <p className={s.kicker}>Committees</p>
               <h2 id="committees-h" className={`serif ${s.h2}`}>Run the room <em>from one laptop</em></h2>
-              <p className={s.proLead}>A free console for chairs, with a display for the projector. Delegates’ devices are optional.</p>
+              <p className={s.proLead}>A free console for the chair, and a live display for the room.</p>
             </header>
 
             <div className={s.duo}>
