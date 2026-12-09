@@ -136,6 +136,8 @@ export type Report = {
   days: boolean;
   /** The organisers' copy: no chairs' marks or notes, and no votes or minutes (the secretariat's wall holds neither). */
   lean?: boolean;
+  /** Whether the procedure has a right of reply (Evatt has none). */
+  rights?: boolean;
 };
 
 const ATTEND: Record<ch.Attend, string> = { absent: "Absent", present: "Present", voting: "Present and voting" };
@@ -191,7 +193,7 @@ export function reportData(c: Chamber, opts: { conference?: string | null; /** T
     { label: "POIs Answered", value: String(count("reply")) },
     { label: "Amendments Submitted", value: String(count("amendment")) },
     { label: "Amendments Signed", value: String(count("signatory")) },
-    { label: "Rights of Reply", value: String(replies.length) },
+    ...(ch.hasReply(c) ? [{ label: "Rights of Reply", value: String(replies.length) }] : []),
     { label: "Votes Taken", value: String(votes.length) },
     { label: "Resolutions Passed", value: String(t ? docs.filter((d) => d.result === "passed").length : resVotes.filter((v) => v.passed).length) },
     { label: "Resolutions Failed", value: String(t ? docs.filter((d) => d.result === "failed").length : resVotes.filter((v) => !v.passed).length) },
@@ -215,6 +217,7 @@ export function reportData(c: Chamber, opts: { conference?: string | null; /** T
     resolutions: docs.map((d) => ({ title: d.title, result: d.result === "passed" ? "Passed" : d.result === "failed" ? "Failed" : "Not voted on" })),
     figures, rollHeads, roll,
     ...(opts.lean ? { lean: true } : {}),
+    rights: ch.hasReply(c),
     marks: ch.SCORE_KEYS.map((k) => ch.SCORE_LABEL[k]),
     states,
     notes: states.filter((r) => r.memo || r.feedback).map((r) => ({ name: r.name, total: r.total, memo: r.memo, feedback: r.feedback })), // in the table's order
@@ -296,11 +299,11 @@ export function reportHtml(r: Report): string {
 
   const mk = r.marks.length;
   const states = section("By State", r.states.length ? `<table class="one"><thead>`
-    + (r.lean ? "" : `<tr class="grp"><th></th><th colspan="7">Activity</th><th colspan="${mk + 1}" class="sep">Chairs&rsquo; Marks</th></tr>`)
-    + `<tr><th>State</th><th class="n">Speeches</th><th class="n">Speaking Time</th><th class="n">POIs Asked</th><th class="n">POIs Answered</th><th class="n">Rights of Reply</th><th class="n">Amendments</th><th class="n">Signed</th>`
+    + (r.lean ? "" : `<tr class="grp"><th></th><th colspan="${r.rights === false ? 6 : 7}">Activity</th><th colspan="${mk + 1}" class="sep">Chairs&rsquo; Marks</th></tr>`)
+    + `<tr><th>State</th><th class="n">Speeches</th><th class="n">Speaking Time</th><th class="n">POIs Asked</th><th class="n">POIs Answered</th>${r.rights === false ? "" : `<th class="n">Rights of Reply</th>`}<th class="n">Amendments</th><th class="n">Signed</th>`
     + (r.lean ? "" : r.marks.map((m, i) => `<th class="n${i === 0 ? " sep" : ""}">${esc(m)}</th>`).join("") + `<th class="n">Total</th>`) + `</tr></thead><tbody>`
     + r.states.map((s) => `<tr><td class="st">${esc(s.name)}${s.roles.map((x) => `<span class="role">${esc(x)}</span>`).join("")}</td>`
-      + `<td class="n">${s.speeches}</td><td class="n">${ch.clock(s.secs * 1000)}</td><td class="n">${s.asked}</td><td class="n">${s.answered}</td><td class="n">${s.replies}</td><td class="n">${s.amendments}</td><td class="n">${s.signed}</td>`
+      + `<td class="n">${s.speeches}</td><td class="n">${ch.clock(s.secs * 1000)}</td><td class="n">${s.asked}</td><td class="n">${s.answered}</td>${r.rights === false ? "" : `<td class="n">${s.replies}</td>`}<td class="n">${s.amendments}</td><td class="n">${s.signed}</td>`
       + (r.lean ? "" : s.marks.map((m, i) => `<td class="n${i === 0 ? " sep" : ""}">${Number(m) || 0}</td>`).join("") + `<td class="n tot">${Number(s.total) || 0}&thinsp;/&thinsp;${mk * 10}</td>`) + `</tr>`).join("")
     + `</tbody></table><p class="fine">${r.lean ? "Sorted by speaking time. The chairs&rsquo; marks and notes, the votes and the minutes stay with the chairs." : "Sorted by speaking time. Each mark is out of 10."}</p>` : none("No states in this committee."));
 

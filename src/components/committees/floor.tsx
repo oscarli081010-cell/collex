@@ -711,7 +711,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         more={<>
           {slots.m}
           {/* A right of reply can be given at any point, so it sits with the chair's other moves; its form opens under the stage. */}
-          {!rp && <Why why={replyWhy}><button type="button" className={sm} disabled={!!replyWhy} aria-expanded={replyOpen && !replyWhy} aria-keyshortcuts="R" data-key="r" onClick={() => setReplyOpen((v) => !v)}>Right of Reply<Kbd k="R" /></button></Why>}
+          {!rp && ch.hasReply(c) && <Why why={replyWhy}><button type="button" className={sm} disabled={!!replyWhy} aria-expanded={replyOpen && !replyWhy} aria-keyshortcuts="R" data-key="r" onClick={() => setReplyOpen((v) => !v)}>Right of Reply<Kbd k="R" /></button></Why>}
         </>}
         foot={<>
           <div className={s.track} aria-hidden="true" data-off={!showClock || undefined}><i style={{ width: `${showClock ? pct : 0}%` }} /></div>
@@ -732,7 +732,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
           )}
         </>} />
       {slots.under}
-      {replyOpen && !replyWhy && <section className={`panel ${s.floorMore}`} aria-label="Right of reply"><ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} /></section>}
+      {replyOpen && !replyWhy && ch.hasReply(c) && <section className={`panel ${s.floorMore}`} aria-label="Right of reply"><ReplyPicker c={c} act={act} close={() => setReplyOpen(false)} /></section>}
       {noteWho && <section className={`panel ${s.floorMore} ${s.floorNotes}`} aria-label="Speaker notes"><NoteBox key={noteWho} c={c} act={act} who={noteWho} id="fl-chair-note" /><StageMarks c={c} act={act} who={noteWho} /></section>}
     </div>
   );

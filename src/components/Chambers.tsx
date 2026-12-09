@@ -419,7 +419,7 @@ export default function Chambers() {
           {t && !c.style && <div className={s.tabWide}><Resolutions c={c} act={act} /></div>}
           <div className={s.tabCol}>
             <Times c={c} act={act} />
-            <Shortcuts />
+            <Shortcuts reply={ch.hasReply(c)} />
           </div>
           <div className={s.tabCol}>
             <Sounds c={c} act={act} />

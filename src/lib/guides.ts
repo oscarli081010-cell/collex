@@ -33,7 +33,7 @@ export const GUIDES: Guide[] = [
         "N calls whoever is next: the next state on the speakers’ list, the proposer, seconder or opposer at their turn, or the proposer of the amendment in hand. It does nothing while someone is speaking, so a stray press can’t cut a speech short.",
         "Add states to the speakers’ list as they raise their placards. The menu shows how often each has spoken.",
         "A state arrives late or leaves? The Attendance card under the stage shows who is here. Press Change Attendance and mark the state. A state marked absent comes off every speakers’ list. It can’t be changed during a vote.",
-        "To give a right of reply, press Right of Reply, choose who it answers and how long it runs, then click the state replying. Whatever was happening waits underneath, paused, and carries on afterwards. The usual time is 20 seconds; change it in Settings under Speaking Times.",
+        "In a Standard, Custom or Trinity committee, to give a right of reply, press Right of Reply, choose who it answers and how long it runs, then click the state replying. Whatever was happening waits underneath, paused, and carries on afterwards. The usual time is 20 seconds; change it in Settings under Speaking Times. Evatt has no right of reply, so an Evatt committee has no such button.",
         "While a state has the floor, the Notes box under the stage takes notes on it. They save themselves and *only the chairs ever see them*.",
         "The timer keeps running past 0:00 and shows how far over the speaker is, such as +0:12. Nothing ends until you end it. Use −15s, +15s and Reset to adjust it.",
         "Count placard votes with + and − under For, Against and Abstain. Collex shows Would Pass or Would Fail as you count. Press Record the Result. Overrule lets the chair set the result, and the minutes say so. Reopen the Vote fixes a result recorded too soon.",
@@ -48,7 +48,7 @@ export const GUIDES: Guide[] = [
         ["N", "Calls the next speaker"],
         ["E", "Ends the speech"],
         ["Y", "The speaker yields to the chair"],
-        ["R", "Gives a right of reply"],
+        ["R", "Gives a right of reply (not in Evatt)"],
         ["⌘ Z, or Ctrl Z on Windows", "Undoes your last step"],
       ] } },
       { id: "display", title: "The display", text: [
@@ -57,7 +57,7 @@ export const GUIDES: Guide[] = [
         "Anyone on the committee can open the display, a Notepasser included, so a Notepasser’s laptop can drive the projector while both chairs keep the console.",
       ] },
       { id: "marks", title: "Analytics and marks", text: [
-        "Analytics counts every speech, point and amendment for you. By State shows each state’s speeches, speaking time, POIs, rights of reply, amendments and warnings. Activity lists everything newest first. Warnings gives a state a warning with a reason.",
+        "Analytics counts every speech, point and amendment for you. By State shows each state’s speeches, speaking time, POIs, rights of reply (not in Evatt), amendments and warnings. Activity lists everything newest first. Warnings gives a state a warning with a reason.",
         "In Scores, press Mark beside a state. Mark it *out of 10* for Speaking, Diplomacy, Knowledge and Procedure, and write in two boxes. *Private Notes* are the same notes you keep under the stage, and only the chairs ever see them. *Feedback for the Delegate* is what the delegate reads if you release the marks.",
         "Export PDF, at the top of Analytics, makes a report of the whole session: what each state did, the marks, the notes, the attendance, every vote and motion, and the minutes. It holds your private notes, so keep it among the chairs.",
         "Once the committee is linked to its conference, under Conference in Share, Scores shows Release Marks to Delegates. Each delegate then sees *only their own* mark and your feedback, on their account page. Private Notes are never sent. Changes afterwards stay with the chairs until you press Release the Latest Marks, and Take Marks Back withdraws them.",

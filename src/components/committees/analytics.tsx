@@ -32,6 +32,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
   const rows = ch.summary(c).sort((a, b) => b.secs - a.secs || b.speeches - a.speeches || a.name.localeCompare(b.name));
   // Rights of reply are counted as the report counts them: a committee run before every procedure recorded them kept them in a list of its own.
   const replied = repliesOf(c).reduce((m, r) => m.set(r.by, (m.get(r.by) ?? 0) + 1), new Map<string, number>());
+  const rights = ch.hasReply(c);
   const feed = [...c.stats].reverse().filter((x) => (!kind || x.kind === kind));
   const sPages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   const aPages = Math.max(1, Math.ceil(feed.length / PER_PAGE));
@@ -53,7 +54,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
           <div className={s.tableWrap}>
             <table className={s.aTable}>
               <thead>
-                <tr><th scope="col">State</th><th scope="col">Speeches</th><th scope="col">Speaking time</th><th scope="col">POI asked</th><th scope="col">POI answered</th><th scope="col">Rights of reply</th><th scope="col">Amendments</th><th scope="col">Signed</th><th scope="col">Warnings</th></tr>
+                <tr><th scope="col">State</th><th scope="col">Speeches</th><th scope="col">Speaking time</th><th scope="col">POI asked</th><th scope="col">POI answered</th>{rights && <th scope="col">Rights of reply</th>}<th scope="col">Amendments</th><th scope="col">Signed</th><th scope="col">Warnings</th></tr>
               </thead>
               <tbody>
                 {rows.slice(sp * PER_PAGE, (sp + 1) * PER_PAGE).map((r) => (
@@ -66,7 +67,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
                     <td className="num">{ch.clock(r.secs * 1000)}</td>
                     <td>{r.asked}</td>
                     <td>{r.answered}</td>
-                    <td>{replied.get(r.id) ?? 0}</td>
+                    {rights && <td>{replied.get(r.id) ?? 0}</td>}
                     <td>{r.amendments}</td>
                     <td>{r.signed}</td>
                     <td>{ch.warningsOf(c, r.id).length}</td>
@@ -89,7 +90,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
             <label htmlFor="an-kind" className="sr-only">Show</label>
             <Select id="an-kind" className="control" value={kind} onChange={(e) => { setKind(e.target.value as "" | ch.StatKind); setAat(0); }}>
               <option value="">Everything</option>
-              {FILTERS.map((k) => <option key={k} value={k}>{ch.statLabel(c, k)}</option>)}
+              {FILTERS.filter((k) => rights || k !== "right").map((k) => <option key={k} value={k}>{ch.statLabel(c, k)}</option>)}
             </Select>
           </div>
           {feed.length === 0 ? (

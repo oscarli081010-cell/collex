@@ -58,7 +58,7 @@ export function RollPanel({ c, act }: { c: Chamber; act: Act }) {
 }
 
 /* The keys a chair can use on the console. None of them work while typing in a box. */
-export function Shortcuts() {
+export function Shortcuts({ reply = true }: { reply?: boolean }) {
   const rows: [string, string][] = [
     ["Enter", "The navy button"],
     ["1\u20139", "The stage\u2019s other buttons"],
@@ -66,7 +66,7 @@ export function Shortcuts() {
     ["N", "Next speaker"],
     ["E", "End the speech"],
     ["Y", "Yield to the chair"],
-    ["R", "Right of reply"],
+    ...(reply ? [["R", "Right of reply"] as [string, string]] : []),
     ["\u2318 Z", "Back one step (Ctrl Z on Windows)"],
   ];
   // Whether the keys show beside the stage's buttons, in this browser. The console reads the same setting when it opens.
@@ -272,7 +272,7 @@ export function Times({ c, act }: { c: Chamber; act: Act }) {
     { k: "speaker", label: t ? "Speaker from the List" : "Speaker from the List", min: 5, max: 3600 },
     ...(t ? [{ k: "amendPer" as const, label: "Amendment Debate, per Speaker", min: 5, max: ch.TR.maxCaucus }, { k: "amendTotal" as const, label: "Amendment Debate, Total", min: 10, max: ch.TR.maxCaucus }] : [{ k: "amender" as const, label: "Amendment Proposer\u2019s Speech", min: 5, max: 3600 }]),
     { k: "poi", label: "POI, Question & Reply", min: 5, max: 300 },
-    { k: "reply", label: "Right of Reply", min: 5, max: 300 },
+    ...(ch.hasReply(c) ? [{ k: "reply" as const, label: "Right of Reply", min: 5, max: 300 }] : []),
   ];
   const set = Object.keys(c.times ?? {}).length > 0;
   return (

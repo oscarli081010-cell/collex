@@ -367,6 +367,8 @@ export function createStandard(name: string, topic: string, speakSecs: number, n
   return { ...base, style: custom ? "custom" : "standard", ...(custom ? { pass: custom.pass } : {}), tr: { ...base.tr!, docs } };
 }
 /** What the committee's procedure is called. */
+/** Evatt has no right of reply: only Standard, Custom and Trinity committees give one. */
+export const hasReply = (c: Pick<Chamber, "rules" | "style">) => c.rules !== "evatt" || !!c.style;
 export const procedureName = (c: Pick<Chamber, "rules" | "style">) => (c.style === "custom" ? "Custom" : c.style === "standard" ? "Standard" : c.rules === "trinity" ? "Trinity Grammar MUN" : "Evatt");
 
 const isTrin = (t: unknown): t is Trin => {
