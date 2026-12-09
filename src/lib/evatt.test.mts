@@ -97,6 +97,72 @@ assert.equal(c.step, "floor"); open(c, "on the floor");
   assert.equal(ch.startVote({ ...fl, step: "closing" }).step, "vote");
   assert.equal(ch.voteBlock(fl), null);
 }
+/* ---------- yielding to another country: it speaks next, with the time left added to its own ---------- */
+{
+  const fl = ch.addToList(ch.addToList(c, id("France"), "for"), id("UK"), "against");
+  const T = 2_000_000;
+  let y = ch.callSpeaker(fl, id("France"), "for", 120);
+  y = ch.startTimer(y, T);
+  y = ch.endSpeech(y, T + 90_000, id("France"));
+  assert.equal(y.speech?.left, 30, "30 seconds left on France's clock");
+  assert.equal(ch.yieldToCountry(y, id("France"), 0, id("France")), y, "not to itself");
+  assert.equal(ch.yieldToCountry(y, id("France"), 0, "nobody"), y, "not to a state that isn't here");
+  y = ch.yieldToCountry(y, id("France"), 0, id("China"));
+  assert.equal(y.speech, null, "France's turn is over");
+  assert.deepEqual(ch.pendingYield(y), { id: id("China"), secs: 30, from: id("France") });
+  assert.equal(ch.nextCandidate(y)?.id, id("China"), "China is called next");
+  assert.equal(ch.nextCandidate(y)?.side, "for", "on France's side");
+  assert.ok(y.log.some((l) => l.text === "France yields to China"));
+  assert.deepEqual(ch.normalise(JSON.parse(JSON.stringify(y))), y, "a waiting yield survives a save and a load");
+  // Called with no time typed (N), China gets its own time and France's 30 seconds.
+  const byN = ch.callNextSpeaker(y);
+  assert.equal(byN.speech?.who, id("China"));
+  assert.equal(byN.timer?.total, (120 + 30) * 1000);
+  assert.equal(byN.speech?.from, id("France"), "the speech knows who yielded to it");
+  assert.equal(ch.pendingYield(byN), null, "the yield is used up");
+  // Called from the stage, the time typed there (which already has France's 30 seconds in it) is the whole speech.
+  const byStage = ch.callSpeaker(y, id("China"), "for", 150);
+  assert.equal(byStage.timer?.total, 150 * 1000);
+  assert.equal(byStage.speech?.from, id("France"));
+  // The state after China on the list is not labelled.
+  let after = ch.yieldToChair(ch.endSpeech(byN, T + 200_000, id("China")), id("China"), 0);
+  after = ch.callNextSpeaker(after);
+  assert.equal(after.speech?.who, id("UK"));
+  assert.equal(after.speech?.from, undefined, "the label stays on the speech yielded to");
+  // Yielding with nothing left still makes the state next, adding nothing.
+  let z = ch.endSpeech(ch.startTimer(ch.callSpeaker(fl, id("UK"), "against", 60), T), T + 75_000, id("UK"));
+  z = ch.yieldToCountry(z, id("UK"), 0, id("DRC"));
+  assert.equal(ch.pendingYield(z)?.secs, 0);
+  assert.equal(ch.callNextSpeaker(z).timer?.total, 120 * 1000);
+  // After Points of Information, the yield is logged with them.
+  let p = ch.endSpeech(ch.callSpeaker(fl, id("France"), "for", 120), T, id("France"));
+  p = ch.donePoi(ch.answerPoi(ch.askPoi(p, id("UK"), id("France"), 0), id("France"), id("UK"), 0, T), id("France"), id("UK"), 0, T);
+  p = ch.yieldToCountry(p, id("France"), 1, id("China"));
+  assert.ok(p.log.some((l) => l.text === "France yields to China after 1 Point of Information"));
+  // A state that is not here can't be removed from under a waiting yield and still be labelled: an old yield to a state since removed is dropped on load.
+  // The Proposer, Seconder and Opposer yield only to points or to the chair: their turn leads on to the next step.
+  let pr = ch.create("UNSC", "Res", 120, names, names.map((_, i) => `d${i}`));
+  pr = ch.pickRole(ch.pickRole(ch.beginDebate(ch.markAllRoll(ch.startRoll(pr), "voting")), "proposer", id("China")), "seconder", id("Colombia"));
+  pr = ch.endSpeech(ch.callProposer(ch.startSpeeches(pr)), T, id("China"));
+  assert.equal(ch.yieldToCountry(pr, id("China"), 0, id("UK")), pr, "the Proposer can't yield to another country");
+  // It lapses if anyone else speaks first, in a caucus, or when the state leaves the list; Back undoes it.
+  const other = ch.callSpeaker(y, id("UK"), "against");
+  assert.equal(ch.pendingYield(other), null, "another state called first: the yield lapses");
+  assert.equal(other.timer?.total, 120 * 1000, "and that state gets only its own time");
+  assert.ok(!("bonus" in other));
+  assert.ok(!("bonus" in ch.removeFromList(y, id("China"))), "taken off the list, the yield goes too");
+  assert.equal(ch.pendingYield(ch.markRoll(y, id("China"), "absent")), null, "not while the state is away");
+  assert.ok(!("bonus" in ch.callCaucus(y, 120)), "a caucus ends it");
+  const before = ch.endSpeech(ch.startTimer(ch.callSpeaker(fl, id("France"), "for", 120), T), T + 90_000, id("France"));
+  const back = ch.goBack(ch.remember(before, y), ch.now());
+  assert.equal(ch.pendingYield(back), null, "Back undoes the yield");
+  assert.equal(back.speech?.phase, "after");
+  const back2 = ch.goBack(ch.remember(y, byN), ch.now());
+  assert.equal(back2.speech, null); assert.equal(ch.pendingYield(back2)?.id, id("China"), "Back from the call: the yield waits again");
+  const gone = { ...y, delegates: y.delegates.filter((d) => d.id !== id("China")) };
+  assert.equal(ch.normalise(JSON.parse(JSON.stringify(gone)))?.bonus, undefined);
+}
+
 c = ch.closeDebate(c);
 shut(c, "from the closing on");
 

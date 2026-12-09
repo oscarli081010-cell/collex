@@ -92,7 +92,7 @@ export const GUIDES: Guide[] = [
       { id: "opening", title: "Opening", steps: [
         "The President welcomes the council and takes the roll call.",
         "The President names the Proposer and the Seconder of the resolution, and an Opposer if a state wishes to oppose.",
-        "The Proposer, then the Seconder, then the Opposer each speak. After a speech the President asks how the speaker yields: to Points of Information (a short question, then a short reply, one at a time) or to the chair.",
+        "The Proposer, then the Seconder, then the Opposer each speak. After a speech the President asks how the speaker yields: to Points of Information (a short question, then a short reply, one at a time) or to the chair. A speaker from the speakers’ list can also yield to another country, which speaks next with the time left added to its own.",
         "The negotiation chamber and note-passing *open as the Seconder starts to speak*.",
       ] },
       { id: "debate", title: "Debate", steps: [

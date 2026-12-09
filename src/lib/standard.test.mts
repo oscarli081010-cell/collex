@@ -375,4 +375,38 @@ const toVote = (custom?: { pass: "simple" | "twothirds" }) => {
   ok(ch.startReply(x, "k5", null) !== x, "a right of reply can be given after the result");
   ok(!ch.skipExplain(x, "k4").explain, "and its explanation is skipped, so the committee isn't stuck");
 }
+/* ---------- Standard: yielding to another country, its clock, its label and a save ---------- */
+{
+  const ns = ["Australia", "Brazil", "China", "France", "UK", "USA", "DRC"];
+  let y = ch.createStandard("X", "T", 60, ns, ns.map((_, i) => `y${i}`));
+  y = ch.endStatements(ch.beginDebate(ch.markAllRoll(ch.startRoll(y), "present")));
+  y = ch.addDraft(y, "r", "Draft 1.1");
+  y = { ...ch.introduceDraft(y, "r"), step: "floor" } as ch.Chamber;
+  y = ch.addToList(ch.addToList(y, "y4", "for"), "y5", "against");
+  y = ch.callSpeaker(y, "y4", "for");
+  ok(y.speech?.who === "y4", "UK speaks: " + y.step);
+  y = ch.endSpeech(ch.startTimer(y, 0), 40_000, "y4");
+  ok(y.speech?.left === 20, "20 seconds left: " + y.speech?.left);
+  y = ch.yieldToCountry(y, "y4", 0, "y6");
+  ok(ch.pendingYield(y)?.from === "y4" && ch.nextCandidate(y)?.id === "y6", "DRC is next, yielded to by UK");
+  ok(ch.normalise(JSON.parse(JSON.stringify(y)))!.tr!.bonus?.from === "y4", "a save keeps who yielded");
+  const n = ch.callNextSpeaker(y);
+  ok(n.timer?.total === 80_000 && n.speech?.from === "y4" && !ch.pendingYield(n), "N: DRC's own minute and UK's 20 seconds");
+  ok(ch.normalise(JSON.parse(JSON.stringify(n)))!.speech?.from === "y4", "a save keeps the label on the speech");
+  const typed = ch.callSpeaker(y, "y6", "for", 90);
+  ok(typed.timer?.total === 90_000 && typed.speech?.from === "y4", "a time typed on the stage is the whole speech");
+  // It lapses if anyone else speaks first, in a caucus, or when DRC leaves the list.
+  const other = ch.callSpeaker(y, "y5", "against");
+  ok(!other.tr!.bonus && other.timer?.total === 60_000, "another state called first gets its own time, and the yield lapses");
+  ok(!ch.removeFromList(y, "y6").tr!.bonus, "taken off the list, the yield goes too");
+  ok(!ch.pendingYield(ch.markRoll(y, "y6", "absent")), "not while DRC is away");
+  // Back undoes the yield, and then the call.
+  const yb = ch.remember(ch.endSpeech(ch.startTimer(ch.callSpeaker(ch.addToList(y, "y3", "for"), "y6", "for"), 0), 1_000, "y6"), ch.yieldToCountry(ch.endSpeech(ch.startTimer(ch.callSpeaker(ch.addToList(y, "y3", "for"), "y6", "for"), 0), 1_000, "y6"), "y6", 0, "y2"));
+  ok(!!ch.pendingYield(yb), "yielded again");
+  const back = ch.goBack(yb, ch.now());
+  ok(!ch.pendingYield(back) && back.speech?.who === "y6" && back.speech.phase === "after", "Back: the yield is undone");
+  const called = ch.remember(y, ch.callNextSpeaker(y));
+  const back2 = ch.goBack(called, ch.now());
+  ok(!back2.speech && ch.pendingYield(back2)?.id === "y6", "Back from the call: the yield waits again");
+}
 console.log("STD ADD OK");

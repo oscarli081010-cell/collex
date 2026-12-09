@@ -127,7 +127,7 @@ export default function Chambers() {
   const sp = c?.speech;
   useEffect(() => {
     if (!c) return;
-    setLive(c.reply ? `Right of reply: ${ch.nameOf(c, c.reply.by)}` : sp ? `${ch.ROLE_LABEL[sp.role]} ${ch.nameOf(c, sp.who)}: ${sp.phase === "speech" ? "speech" : sp.phase === "after" ? (ch.takingPoints(sp) ? "Points of Information" : "choosing how to yield") : sp.phase === "ask" ? `Point of Information from ${ch.nameOf(c, sp.asker)}` : "reply"}` : ch.substep(c));
+    setLive(c.reply ? `Right of reply: ${ch.nameOf(c, c.reply.by)}` : sp ? `${ch.ROLE_LABEL[sp.role]} ${ch.nameOf(c, sp.who)}${sp.from ? `, yielded to by ${ch.nameOf(c, sp.from)}` : ""}: ${sp.phase === "speech" ? "speech" : sp.phase === "after" ? (ch.takingPoints(sp) ? "Points of Information" : "choosing how to yield") : sp.phase === "ask" ? `Point of Information from ${ch.nameOf(c, sp.asker)}` : "reply"}` : ch.substep(c));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sp?.who, sp?.phase, sp?.asker, c?.step, c?.amend?.stage, c?.reply?.by]);
 

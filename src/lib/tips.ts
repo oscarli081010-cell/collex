@@ -32,7 +32,9 @@ export function spoken(ms: number): string {
 export function chairTip(c: Chamber): Tip | null {
   const evatt = !c.tr;
   const name = (id: string | null | undefined) => (id ? ch.nameOf(c, id) : "");
-  const call = (id: string | null | undefined, why = "") => `The Chair calls upon the delegation of ${name(id)}${why}.`;
+  // A state another has yielded to is called as such: "…the delegation of Brazil, to whom the delegation of Fiji has yielded its time, to speak …".
+  const pend = ch.pendingYield(c);
+  const call = (id: string | null | undefined, why = "") => `The Chair calls upon the delegation of ${name(id)}${id && pend?.id === id && pend.from ? `, to whom the delegation of ${name(pend.from)} has yielded its time${why ? "," : ""}` : ""}${why}.`;
   const sp = c.speech;
   // Every call and every speech says which side, and on what: "to speak in favour of the resolution", "against the amendment".
   const what = c.step === "amend" ? "amendment" : ch.resNoun(c).toLowerCase();
@@ -49,6 +51,8 @@ export function chairTip(c: Chamber): Tip | null {
       const time = ` ${onFloor(c.timer?.total, sided ? stance(sp.side) : "")}`;
       // The seconder's speech opens the speakers' list: from here states pass notes to the Chair and may negotiate.
       const open = evatt && sp.role === "seconder" ? " Note passing and the negotiation chamber are now open." : "";
+      // A state yielded to hears whose time it is: "the delegation of Fiji has yielded its time to you, so you have …".
+      if (sp.from) return tip(`Delegation of ${name(sp.who)}, the delegation of ${name(sp.from)} has yielded its time to you, so${time}${open}`);
       return tip(`Delegation of ${name(sp.who)},${time}${open}`);
     }
     if (sp.phase === "ask") return tip(`Thank you, delegation of ${name(sp.asker)}. ${onFloor(c.timer?.total, ` to ask the delegation of ${name(sp.who)} a POI`).replace(/^y/, "Y")}`);

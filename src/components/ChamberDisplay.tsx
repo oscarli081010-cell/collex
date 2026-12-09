@@ -607,7 +607,7 @@ export default function ChamberDisplay() {
     ) : sp.phase === "after" && points ? (
       <Screen kicker={["Points of Information"]} name={name(sp.who)} lines={[taken]} />
     ) : (
-      <Screen kicker={[sp.role !== "speaker" && ch.roleName(c, sp.role), sideOf(sp) && !mainRole(sp.role) && SIDE[sp.side]]} side={sideOf(sp)} name={name(sp.who)}
+      <Screen kicker={sp.from ? [`Yielded by ${name(sp.from).length > 20 ? ch.shortName(name(sp.from)) : name(sp.from)}`, sideOf(sp) && SIDE[sp.side]] : [sp.role !== "speaker" && ch.roleName(c, sp.role), sideOf(sp) && !mainRole(sp.role) && SIDE[sp.side]]} side={sideOf(sp)} name={name(sp.who)}
         lines={[kLine]} clock={sp.phase === "speech" ? timer : null} />
     );
   } else if (c.explain?.who) {
@@ -739,7 +739,10 @@ export default function ChamberDisplay() {
         : (() => { // Evatt: the speakers' list on the resolution comes first; amendments only when no one is listed
           const up = ch.nextCandidate(c);
           if (up) headlined = up.id;
-          if (up) return <Screen kicker={["Speakers’ list", `Next to Speak ${SIDE[up.side]}`]} side={up.side} name={name(up.id)} />;
+          // A state yielded to is named as such while it waits to be called: "Yielded by UK · Next to Speak In Favour".
+          const py = ch.pendingYield(c);
+          const by = py?.id === up?.id && py?.from ? name(py.from) : null;
+          if (up) return <Screen kicker={[by ? `Yielded by ${by.length > 20 ? ch.shortName(by) : by}` : "Speakers’ list", `Next to Speak ${SIDE[up.side]}`]} side={up.side} name={name(up.id)} />;
           if (c.amendments.some((a) => a.status === "waiting")) return <Screen heading="Amendments" />;
           return <Screen heading={"Speakers’ list"} />;
         })();

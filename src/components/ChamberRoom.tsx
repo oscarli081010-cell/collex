@@ -176,7 +176,7 @@ function Now({ c, now, me }: { c: Chamber; now: number; me: string }) {
   const state = !tm ? "none" : left === 0 ? "up" : tm.endsAt !== null ? "running" : "paused";
   const who = rp ? rp.by : sp ? (sp.phase === "ask" ? sp.asker : sp.who) : null;
   const title = who ? ch.nameOf(c, who) : c.poll ? "Vote" : k?.kind === "mod" ? k.topic : c.step === "caucus" ? "Caucus" : ch.substep(c);
-  const sub = rp ? (rp.to ? `Right of Reply to ${ch.nameOf(c, rp.to)}` : "Right of Reply") : sp ? (sp.phase === "ask" ? `Point of Information for ${ch.nameOf(c, sp.who)}` : sp.phase === "answer" ? `Replying to ${ch.nameOf(c, sp.asker)}` : sp.phase === "after" ? (ch.takingPoints(sp) ? "Points of Information" : "Choosing how to yield") : ch.roleName(c, sp.role)) : c.poll ? c.poll.title : "";
+  const sub = rp ? (rp.to ? `Right of Reply to ${ch.nameOf(c, rp.to)}` : "Right of Reply") : sp ? (sp.phase === "ask" ? `Point of Information for ${ch.nameOf(c, sp.who)}` : sp.phase === "answer" ? `Replying to ${ch.nameOf(c, sp.asker)}` : sp.phase === "after" ? (ch.takingPoints(sp) ? "Points of Information" : "Choosing how to yield") : sp.from ? `Yielded by ${ch.nameOf(c, sp.from)}` : ch.roleName(c, sp.role)) : c.poll ? c.poll.title : "";
   const list = c.debate.list;
   return (
     <section className={`panel ${r.now}`} aria-label="Now">

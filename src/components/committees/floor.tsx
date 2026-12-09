@@ -209,9 +209,13 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const [anySide, setAnySide] = useState<Side>("for");
   const [anyOpen, setAnyOpen] = useState(false);
   // The time the chair allots is for one speech: the next one starts from the default again.
-  useEffect(() => { setCallSecs(null); setCallBad(false); }, [c.speakSecs, c.debate.run.length, !!c.speech]);
-  const secs = callBad ? c.speakSecs : callSecs ?? c.speakSecs;
   const next = ch.nextCandidate(c);
+  // A state yielded to is called with the time left from that speech added to its own, and the clock shows it all.
+  const pend = ch.pendingYield(c);
+  const extra = (who: string | undefined) => (pend && who === pend.id ? pend.secs : 0);
+  const base = c.speakSecs + extra(next?.id);
+  useEffect(() => { setCallSecs(null); setCallBad(false); }, [base, c.debate.run.length, !!c.speech]);
+  const secs = callBad ? base : callSecs ?? base;
   const aid = c.amend?.id ?? "";
   const amendment = c.amend ? c.amendments.find((a) => a.id === c.amend!.id) : undefined;
   const debateOpen = c.step === "amend" && c.amend?.stage === "debate";
@@ -220,7 +224,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
   const askers = sp ? c.delegates.filter((d) => d.id !== sp.who && c.roll[d.id] !== "absent" && !ch.observing(c, d.id)) : []; // a state that is away, or only observing, has no point to ask
   const spokeFromList = c.debate.run.length > 1;
   // Before a speaker is called, the time they will have shows as the clock they will speak to, and can be typed over.
-  const timeField = <SpeechTime key={`${c.speakSecs}|${c.debate.run.length}`} secs={secs} onChange={(v) => { setCallBad(v === null); if (v !== null) setCallSecs(v); }} />;
+  const timeField = <SpeechTime key={`${base}|${c.debate.run.length}`} secs={secs} onChange={(v) => { setCallBad(v === null); if (v !== null) setCallSecs(v); }} />;
   const nudgeCall = (d: number) => { setCallBad(false); setCallSecs(Math.max(5, Math.min(3600, secs + d))); };
   // Trinity Grammar MUN
   const t = c.tr;
@@ -341,15 +345,17 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
       if (sp.phase === "speech") return up
         ? { p: endSpeech("button"), m: timerBtn("button secondary") }
         : { p: timerBtn("button"), m: endSpeech("button secondary") };
+      // A speaker from the list may yield what is left of their time to another country, before or after taking POIs.
+      const yieldTo = (sp.role === "speaker" || sp.role === "amender") && (
+        <PickState id="fl-yto" label={`Yield to Another Country${sp.left ? ` (+${ch.clock(sp.left * 1000)})` : ""}`}
+          states={c.delegates.filter((d) => d.id !== sp.who && c.roll[d.id] !== "absent" && !ch.observing(c, d.id))}
+          onPick={(to) => act((x) => ch.yieldToCountry(x, sp.who, sp.pois, to))} />
+      );
       if (sp.phase === "after" && !points) return {
         p: <button type="button" className="button" onClick={() => act((x) => ch.yieldToPoints(x, sp.who))}>Yield to POIs</button>,
         m: <>
           <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
-          {t && (sp.role === "speaker" || sp.role === "amender") && (
-            <PickState id="fl-yto" label={`Yield to Another Country${sp.left ? ` (+${ch.clock(sp.left * 1000)})` : ""}`}
-              states={c.delegates.filter((d) => d.id !== sp.who && c.roll[d.id] !== "absent" && !ch.observing(c, d.id))}
-              onPick={(to) => act((x) => ch.yieldToCountry(x, sp.who, sp.pois, to))} />
-          )}
+          {yieldTo}
           {c.timer && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back to the Speech</button>}
         </>,
       };
@@ -357,6 +363,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
         p: <AskPicker states={askers} name={name} onTake={(who) => act((x) => ch.askPoi(x, who, sp.who, sp.pois))} />,
         m: <>
           <button type="button" className="button secondary" aria-keyshortcuts="Y" onClick={() => act((x) => ch.yieldToChair(x, sp.who, sp.pois))}>Yield to the Chair<Kbd k="Y" /></button>
+          {yieldTo}
           {sp.pois === 0 && <button type="button" className={sm} onClick={() => act((x) => ch.backPhase(x, sp.who, sp.pois))}>Back</button>}
         </>,
       };
@@ -607,7 +614,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
                       <option value="">Choose a state</option>
                       {c.delegates.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                     </Select>
-                    <Why why={!anyWho && "Choose a state first"}><button type="button" className="button secondary sm" disabled={!anyWho} onClick={() => { act((x) => ch.callSpeaker(x, anyWho, anySide, secs)); setAnyOpen(false); setAnyWho(""); }}>Call</button></Why>
+                    <Why why={!anyWho && "Choose a state first"}><button type="button" className="button secondary sm" disabled={!anyWho} onClick={() => { act((x) => ch.callSpeaker(x, anyWho, anySide, callBad || callSecs === null ? c.speakSecs + extra(anyWho) : callSecs)); setAnyOpen(false); setAnyWho(""); }}>Call</button></Why>
                   </div>
                   <SideSwitch side={anySide} setSide={setAnySide} />
                 </div>
@@ -623,10 +630,10 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
 
   // What is happening on the floor right now, named in the first tag, so a row of yield or point buttons is never the only clue.
   const doing = amendDone ? "Result" : rp ? "Right of Reply"
-    : sp ? (sp.phase === "speech" ? ch.roleName(c, sp.role) : sp.phase === "ask" ? "POI" : sp.phase === "answer" ? "Reply to a POI" : points ? "POIs" : "Yield")
+    : sp ? (sp.phase === "speech" ? (sp.from ? `Yielded by ${short(sp.from)}` : ch.roleName(c, sp.role)) : sp.phase === "ask" ? "POI" : sp.phase === "answer" ? "Reply to a POI" : points ? "POIs" : "Yield")
     : ex ? "Explanation of Vote"
     : c.explain ? "Explanations of Vote"
-    : next && typeof title === "string" && title === name(next.id) ? listHeading(c)
+    : next && typeof title === "string" && title === name(next.id) ? (pend?.id === next.id && pend.from ? `Yielded by ${short(pend.from)}` : listHeading(c))
     : c.step === "amend" && c.amend?.stage === "read" ? "Amendment"
     : c.step === "floor" && !next && waiting.length ? "Amendments"
     // Before the button is pressed: the step the floor is on, so the tags are there from the moment a step opens.
@@ -719,7 +726,7 @@ export function Floor({ c, act, left, now, state, toggle }: { c: Chamber; act: A
             <div className={s.nudges}>
               <button type="button" className="button secondary" disabled={secs <= 5} onClick={() => nudgeCall(-15)} aria-label="Take 15 seconds off this speech">−15s</button>
               <button type="button" className="button secondary" disabled={secs >= 3600} onClick={() => nudgeCall(15)} aria-label="Add 15 seconds to this speech">+15s</button>
-              <button type="button" className="button secondary" disabled={secs === c.speakSecs} onClick={() => { setCallBad(false); setCallSecs(null); }}>Reset</button>
+              <button type="button" className="button secondary" disabled={secs === base} onClick={() => { setCallBad(false); setCallSecs(null); }}>Reset</button>
             </div>
           )}
           {tm && !between && (

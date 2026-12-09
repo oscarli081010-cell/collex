@@ -25,7 +25,9 @@ export type Role = "proposer" | "seconder" | "opposer" | "speaker" | "amender" |
 export type Phase = "speech" | "after" | "ask" | "answer";
 /** `left` is the time the speaker had unused when the speech ended, in seconds: what a yield to another country passes on.
     `points` is set once the speaker has yielded to Points of Information. */
-export type Speech = { who: string; side: Side; role: Role; phase: Phase; asker: string | null; pois: number; left?: number; stance?: boolean; points?: boolean };
+export type Speech = { who: string; side: Side; role: Role; phase: Phase; asker: string | null; pois: number; left?: number; stance?: boolean; points?: boolean;
+  /** The state that yielded its time to this speaker, kept on the speech itself so the label can never land on another one. */
+  from?: string };
 /** The speaker has yielded to Points of Information, and they are being taken. Before that, the speech is over and the
     chair is asking how they yield. */
 export const takingPoints = (sp: Speech) => sp.phase === "ask" || sp.phase === "answer" || (sp.phase === "after" && (!!sp.points || sp.pois > 0));
@@ -85,7 +87,7 @@ export type Trin = {
   /** The resolution being debated. */
   current: string | null;
   /** Time a state was passed by a yield to another country, to add to its own. */
-  bonus: { id: string; secs: number } | null;
+  bonus: Bonus | null;
   points: { at: number; kind: PointKind; wk: 1 | 2 }[];
   replies: { at: number; by: string; to: string | null; outcome: "apologised" | "withdrew" | "refused" | null; wk: 1 | 2 }[];
   /** A state under the honorary observer sanction, and when it ends. */
@@ -119,6 +121,8 @@ export type Timer = { label: string; total: number; endsAt: number | null; left:
     clock. The committee's timer (a speech's, a caucus's) is left exactly as it was, paused, underneath: nothing is set
     aside, so whatever else happens meanwhile acts on the right clock, and the timer buttons work the reply's until it is over. */
 export type Reply = { by: string; to: string | null; timer: Timer };
+/** A yield to another country waiting to be used: the state yielded to, the seconds added to its own, and who yielded. */
+export type Bonus = { id: string; secs: number; from?: string };
 
 export type Chamber = {
   v: 1;
@@ -205,6 +209,8 @@ export type Chamber = {
   divide?: Division;
   /** A right of reply being heard now. */
   reply?: Reply;
+  /** Evatt: a yield to another country waiting to be used (Trinity, Standard and Custom keep theirs in `tr.bonus`). */
+  bonus?: Bonus | null;
   /** Warnings the chairs have given, oldest first: to whom, when, and (if the chair wrote one) why. */
   warnings?: Warning[];
 };
@@ -382,7 +388,13 @@ const isTimer = (t: unknown): t is Timer => {
   return !!o && typeof o === "object" && typeof o.label === "string" && typeof o.total === "number" && typeof o.left === "number" && (o.endsAt === null || typeof o.endsAt === "number");
 };
 // A right of reply that isn't whole (no such state, no clock) is let go, and the committee carries on as it was underneath.
-const soundReply = (c: Chamber): Chamber => {
+const soundReply = (c0: Chamber): Chamber => {
+  // An Evatt yield waiting to be used is kept only if it is well formed and its state is still in the committee.
+  let c = c0;
+  if ("bonus" in c) {
+    const b = c.bonus as Partial<Bonus> | null | undefined;
+    if (c.tr || !b || typeof b !== "object" || !has(c, b.id) || typeof b.secs !== "number" || !(b.secs >= 0) || (b.from !== undefined && typeof b.from !== "string")) { const { bonus: _b, ...rest } = c; c = rest; }
+  }
   if (!("reply" in c)) return c;
   const r = c.reply as Partial<Reply> | null | undefined;
   if (r && typeof r === "object" && has(c, r.by) && (r.to === null || has(c, r.to)) && isTimer(r.timer)) return c;
@@ -760,7 +772,9 @@ export function startSpeeches(c: Chamber): Chamber {
 // How long each kind of speech is. A Trinity committee fixes the introduction, opposing, closing and opening statements; the rest is the chair's setting.
 const roleSecs = (c: Chamber, role: Role) => timeOf(c, role);
 // A state is called to speak: it comes off the list, goes on the run of speakers, and gets a fresh timer to start.
-function start(c: Chamber, who: string, side: Side, role: Role, secs?: number, stance?: boolean): Chamber {
+function start(c0: Chamber, who: string, side: Side, role: Role, secs?: number, stance?: boolean): Chamber {
+  // A yield to another country is for that state's next speech only: once anyone else speaks first, it lapses.
+  const c = (c0.tr ? c0.tr.bonus : c0.bonus) && (c0.tr ? c0.tr.bonus : c0.bonus)!.id !== who ? dropYield(c0) : c0;
   const debate: Debate = { list: c.debate.list.filter((s) => s.id !== who), run: role === "closer" || role === "proposer" || role === "seconder" || role === "opposer" || role === "statement" ? c.debate.run : [...c.debate.run, { id: who, side }] };
   const next: Chamber = { ...c, debate, result: null, speech: { who, side, role, phase: "speech", asker: null, pois: 0, ...(stance ? { stance: true } : {}) }, timer: timerFor(nameOf(c, who), secs ?? roleSecs(c, role)) };
   return note(next, role === "statement" ? `${nameOf(c, who)} gives their opening statement` : `${nameOf(c, who)} speaks ${sideWord(side)}${role === "closer" ? " (closing)" : role === "amender" ? " on their amendment" : ""}`);
@@ -798,12 +812,17 @@ function callSpeakerNow(c: Chamber, who: string, side: Side, secs?: number): Cha
   if (t) {
     if (!listOpen(c)) return c;
     const per = c.step === "caucus" || c.step === "amend" ? t.cauc?.per ?? 0 : 0;
-    const bonus = t.bonus?.id === who ? t.bonus.secs : 0;
-    const next = start(c, who, side, "speaker", (secs ?? (per || c.speakSecs)) + bonus, c.debate.list.find((s) => s.id === who)?.stance);
-    return bonus || t.bonus?.id === who ? { ...next, tr: { ...next.tr!, bonus: null } } : next;
+    // As in Evatt, a time the chair typed in is the whole speech (the stage has added the yielded time to it already).
+    const b = pendingYield(c)?.id === who ? t.bonus : null;
+    const next = start(c, who, side, "speaker", secs ?? (per || c.speakSecs) + (b?.secs ?? 0), c.debate.list.find((s) => s.id === who)?.stance);
+    return b ? yielded(dropYield(next), b.from) : next;
   }
   if (c.step !== "floor" && (c.step !== "amend" || c.amend?.stage !== "debate")) return c;
-  return start(c, who, side, "speaker", secs);
+  // Evatt: a time the chair typed in is the whole speech, the yielded time already in it (the stage adds it before the
+  // call); called without one, the state yielded to gets its own time with the time left added.
+  const b = pendingYield(c)?.id === who ? c.bonus! : null;
+  if (!b) return start(c, who, side, "speaker", secs);
+  return yielded(start(dropYield(c), who, side, "speaker", secs ?? roleSecs(c, "speaker") + b.secs), b.from);
 }
 // Evatt: the proposer, seconder and opposer in any order. Trinity: the opposer, then the co-proposer, then the proposer.
 export const closingRoles = (c: Chamber) => ((c.tr ? ["opposer", "seconder", "proposer"] : ["proposer", "seconder", "opposer"]) as ("proposer" | "seconder" | "opposer")[]).map((role) => ({ role, id: c.roles[role] })).filter((x): x is { role: "proposer" | "seconder" | "opposer"; id: string } => !!x.id);
@@ -819,7 +838,7 @@ export function callCloser(c: Chamber, who: string): Chamber {
     a state never moves one already waiting ahead of it, and the chair can drag anyone anywhere. The console numbers the
     list by it and the display's "Next" strip shows its head, so the two always agree. */
 export function speakingOrder(c: Chamber): Slot[] {
-  const bonus = c.tr?.bonus?.id;
+  const bonus = pendingYield(c)?.id;
   const b = bonus ? c.debate.list.find((x) => x.id === bonus) : undefined;
   return b ? [b, ...c.debate.list.filter((x) => x !== b)] : [...c.debate.list];
 }
@@ -927,6 +946,10 @@ export function setCaucusSecs(c: Chamber, secs: number): Chamber {
 }
 // A caucus may be called between amendments, or while one is being dealt with.
 export function callCaucus(c: Chamber, secs: number): Chamber {
+  const r = callCaucusNow(c, secs);
+  return r === c ? c : dropYield(r); // a yield to another country does not outlast a caucus
+}
+function callCaucusNow(c: Chamber, secs: number): Chamber {
   if (c.speech) return c;
   if (c.tr) {
     const final = c.step === "closing";
@@ -1176,7 +1199,8 @@ export function moveInList(c: Chamber, from: number, to: number): Chamber {
   return { ...c, debate: { ...c.debate, list: order } };
 }
 export function removeFromList(c: Chamber, who: string): Chamber {
-  return { ...c, debate: { ...c.debate, list: c.debate.list.filter((s) => s.id !== who) } };
+  const r: Chamber = { ...c, debate: { ...c.debate, list: c.debate.list.filter((s) => s.id !== who) } };
+  return pendingYield(c)?.id === who || (c.tr ? c.tr.bonus : c.bonus)?.id === who ? dropYield(r) : r; // the time yielded to it goes with it
 }
 // A state changes its side by note; it may not go back to a side it has already spoken on.
 export function switchSide(c: Chamber, who: string): Chamber {
@@ -1706,12 +1730,27 @@ export function endStatements(c: Chamber): Chamber {
 /* Yielding to another country: it speaks next, with the time left on the speaker's clock added to its own. */
 export function yieldToCountry(c: Chamber, who: string, n: number, target: string): Chamber {
   const sp = c.speech;
-  if (!c.tr || !sp || sp.who !== who || sp.phase !== "after" || sp.pois !== n || !has(c, target) || target === who || observing(c, target) || (sp.role !== "speaker" && sp.role !== "amender")) return c;
+  if (!sp || sp.who !== who || sp.phase !== "after" || sp.pois !== n || !has(c, target) || target === who || observing(c, target) || (sp.role !== "speaker" && sp.role !== "amender")) return c;
   const slot: Slot = { id: target, side: sp.side };
   const done = finish(note(c, `${nameOf(c, who)} yields to ${nameOf(c, target)}${n ? ` after ${n} Point${n === 1 ? "" : "s"} of Information` : ""}`));
   const list = [slot, ...done.debate.list.filter((x) => x.id !== target)];
-  return { ...done, debate: { ...done.debate, list }, tr: { ...done.tr!, bonus: { id: target, secs: sp.left ?? 0 } } };
+  const bonus: Bonus = { id: target, secs: sp.left ?? 0, from: who };
+  return done.tr ? { ...done, debate: { ...done.debate, list }, tr: { ...done.tr, bonus } } : { ...done, debate: { ...done.debate, list }, bonus };
 }
+/** A yield to another country waiting to be used, in any procedure: only while the state it was yielded to is still at the
+    head of the speakers' list and in the room. */
+export const pendingYield = (c: Chamber): Bonus | null => {
+  const b = (c.tr ? c.tr.bonus : c.bonus) ?? null;
+  return b && c.debate.list[0]?.id === b.id && isHere(c, b.id) ? b : null;
+};
+const dropYield = (c: Chamber): Chamber => {
+  if (c.tr) return c.tr.bonus ? { ...c, tr: { ...c.tr, bonus: null } } : c;
+  if (!("bonus" in c)) return c;
+  const { bonus: _b, ...rest } = c;
+  return rest;
+};
+/** The speech just started was yielded to by `from`. */
+const yielded = (c: Chamber, from: string | undefined): Chamber => (from && c.speech && has(c, from) ? { ...c, speech: { ...c.speech, from } } : c);
 
 /* Caucuses */
 
