@@ -7,6 +7,7 @@ import { shortOpens } from "@/lib/schedule";
 import Photo from "@/components/Photo";
 import { Mark } from "@/lib/brand";
 import { useOpen } from "@/components/useOpen";
+import { logoGround } from "@/lib/logoGround";
 import g from "./conferences.module.css";
 
 const mon = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3);
@@ -40,11 +41,13 @@ function cardName(c: ConferenceSummary): string {
 }
 
 /** `short` is what a phone card shows, where the strip is narrow. */
-type Status = { open: boolean; text: string; short?: string };
+type Status = { open: boolean; text: string; short?: string; href?: string; out?: boolean };
 
-// Whether registration or chair applications are open, the way the listing's own buttons work it out. Open is said
-// plainly; otherwise a quiet line says when it opens, if the organisers scheduled it.
+// Whether registration, chair applications or EOIs are open, the way the listing's own buttons work it out. Open is
+// said plainly, and leads straight to the form (or to the page's buttons when it is taken on Collex, or both are open);
+// otherwise a quiet line says when it opens, if the organisers scheduled it.
 function useStatus(c: ConferenceSummary, today: string): Status | null {
+  const apply = `/conferences/${c.slug}#apply`;
   const reg = useOpen(c.delegationOpensAt);
   const chair = useOpen(c.chairOpensAt);
   if (c.startDate && c.startDate <= today && (c.endDate ?? c.startDate) >= today) return { open: true, text: "On now" };
@@ -52,43 +55,31 @@ function useStatus(c: ConferenceSummary, today: string): Status | null {
   const chairLive = Boolean(c.chairUrl);
   const regOpen = regLive && reg === "open";
   const chairOpen = (chairLive && chair === "open") || Boolean(c.collexApplications && c.id);
-  if (regOpen && chairOpen) return { open: true, text: "Registration and chairs open", short: "Reg. and chairs open" };
-  if (regOpen) return { open: true, text: "Registration open" };
-  if (chairOpen) return { open: true, text: "Chair applications open", short: "Chair apps open" };
+  if (regOpen && chairOpen) return { open: true, text: "Registration and chairs open", short: "Reg. and chairs open", href: apply };
+  if (regOpen) return { open: true, text: "Registration open", ...(c.delegationUrl ? { href: c.delegationUrl, out: true } : { href: apply }) };
+  if (chairOpen) return { open: true, text: "Chair applications open", short: "Chair apps open", ...(chairLive && chair === "open" ? { href: c.chairUrl!, out: true } : { href: apply }) };
   // Before the browser has read the clock a scheduled opening isn't known yet: say nothing rather than the wrong thing.
   if ((regLive && reg === "unknown") || (chairLive && chair === "unknown")) return null;
+  if (c.interestUrl) return { open: true, text: "EOIs open", href: c.interestUrl, out: true };
   if (regLive && c.delegationOpensAt) return { open: false, text: `Registration opens ${shortOpens(c.delegationOpensAt)}` };
   if (chairLive && c.chairOpensAt) return { open: false, text: `Chair applications open ${shortOpens(c.chairOpensAt)}` };
   // No link and no opening date posted: nothing is known about applications yet.
   return { open: false, text: "Applications not posted", short: "Not posted yet" };
 }
 
-// A logo rather than a photo: all four corners are see-through or the same flat, light colour. Such a picture is shown
-// whole and small on that colour (white if see-through) instead of cropped to fill the card. Returns the colour, or
-// null for a photo. (An image the canvas may not read, from another site, is treated as a photo.)
-function logoGround(img: HTMLImageElement): string | null {
-  try {
-    const n = 24, cv = document.createElement("canvas");
-    cv.width = cv.height = n;
-    const cx = cv.getContext("2d", { willReadFrequently: true });
-    if (!cx) return null;
-    cx.drawImage(img, 0, 0, n, n);
-    let r = 0, g = 0, b = 0, seen = 0, clear = 0;
-    const first: number[] = [];
-    for (const [x, y] of [[0, 0], [n - 2, 0], [0, n - 2], [n - 2, n - 2]]) {
-      const d = cx.getImageData(x, y, 2, 2).data;
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] < 24) { clear++; continue; }
-        if (Math.min(d[i], d[i + 1], d[i + 2]) < 212) return null; // a photo, or a dark ground
-        if (!first.length) first.push(d[i], d[i + 1], d[i + 2]);
-        else if (Math.abs(d[i] - first[0]) + Math.abs(d[i + 1] - first[1]) + Math.abs(d[i + 2] - first[2]) > 30) return null; // not one flat colour
-        r += d[i]; g += d[i + 1]; b += d[i + 2]; seen++;
-      }
-    }
-    if (!seen) return "#fff";
-    if (clear) return "#fff"; // partly see-through: white shows through it
-    return `rgb(${Math.round(r / seen)}, ${Math.round(g / seen)}, ${Math.round(b / seen)})`;
-  } catch { return null; }
+// The dot and the line. A long line has a short form for phones.
+function stripInner(status: Status | null) {
+  return (
+    <>
+      <span className={g.dot} aria-hidden="true" />
+      {status?.short ? (
+        <span className={g.stripText} title={status.text}>
+          <span className={g.long}>{status.text}</span>
+          <span className={g.short} aria-hidden="true">{status.short}</span>
+        </span>
+      ) : <span className={g.stripText}>{status?.text ?? "\u00a0"}</span>}
+    </>
+  );
 }
 
 // A square-ish card: the photo with the date on it, the name and host, and a strip saying whether applications are open.
@@ -142,13 +133,9 @@ export default function ConferenceCard({ c, today, past = false }: { c: Conferen
         </p>
       </div>
       <p className={g.strip} data-open={status?.open || undefined}>
-        <span className={g.dot} aria-hidden="true" />
-        {status?.short ? (
-          <span className={g.stripText} title={status.text}>
-            <span className={g.long}>{status.text}</span>
-            <span className={g.short} aria-hidden="true">{status.short}</span>
-          </span>
-        ) : <span className={g.stripText}>{status?.text ?? "\u00a0"}</span>}
+        {status?.href && !past ? (
+          <a href={status.href} className={g.stripLink} {...(status.out ? { target: "_blank", rel: "noreferrer" } : {})}>{stripInner(status)}<span className={g.go} aria-hidden="true">→</span></a>
+        ) : stripInner(status)}
       </p>
     </article>
   );

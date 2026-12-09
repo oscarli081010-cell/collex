@@ -6,6 +6,7 @@ import { formatDate, formatRange, isPast, monogram, NA, shown, template, type Co
 import ReportProblem from "@/components/ReportProblem";
 import { getBySlug, getSummaries } from "@/lib/data";
 import Photo from "@/components/Photo";
+import CoverPhoto from "@/components/CoverPhoto";
 import Announcements from "@/components/Announcements";
 import ApplyBand from "@/components/ApplyBand";
 import { ApplyOnCollex, ClaimListing } from "@/components/ConferenceHub";
@@ -174,7 +175,7 @@ export default async function ConferencePage({ params }: Props) {
         <ViewTransition name={`cover-${c.slug}`} share="morph" default="none">
           <div className={s.cover}>
             {c.cover
-              ? <Photo src={c.cover} alt="" className={s.coverImg} fill priority sizes="(max-width: 720px) 100vw, 1170px" style={photoStyle(c.coverPos, c.coverZoom)} />
+              ? <CoverPhoto src={c.cover} style={photoStyle(c.coverPos, c.coverZoom)} />
               : c.isTemplate
                 ? <span className={s.coverNote}>Cover image to be announced</span>
                 // No photo yet: the conference's initials, as in the lists, so the page still opens on something of its own.

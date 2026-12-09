@@ -38,7 +38,7 @@ export default function StickyApply({ c }: { c: Conference }) {
         ? <a href={c.delegationUrl} className="button" target="_blank" rel="noreferrer">Register →</a>
         : c.delegationUrl && c.delegationOpensAt
           ? <a href="#apply" className="button">{open === "unknown" ? "Register" : `Opens ${whenOpens(c.delegationOpensAt)}`}</a>
-          : <a href="#apply" className="button">{c.collexRegistration && !c.delegationUrl ? "Register" : "Express Interest"}</a>}
+          : <a href="#apply" className="button">{c.collexRegistration && !c.delegationUrl ? "Register" : c.interestUrl ? "Fill Out EOI" : "Send EOI"}</a>}
     </div>
   );
 }

@@ -4,14 +4,14 @@ import { coverPosition, coverUrl, NA, ROLE_KINDS, scheduleOf, template, webUrl, 
 // Server-side reads of published listings. Pages revalidate every minute, so an approval shows up quickly.
 
 // The columns the lists, search and calendars use. Every page gets these through the root layout, so they stay few.
-const SUMMARY_COLUMNS = "id, slug, name, short_name, host, start_date, end_date, venue, level, key_dates, delegation_url, chair_url, delegation_opens_at, chair_opens_at, collex_registration, collex_applications, verified, cover_path, cover_x, cover_y, thumb_path, thumb_x, thumb_y, cover_zoom, thumb_zoom";
+const SUMMARY_COLUMNS = "id, slug, name, short_name, host, start_date, end_date, venue, level, key_dates, delegation_url, chair_url, delegation_opens_at, chair_opens_at, collex_registration, collex_applications, verified, cover_path, cover_x, cover_y, thumb_path, thumb_x, thumb_y, cover_zoom, thumb_zoom, interest_url";
 
 type SummaryRow = {
   id: string; slug: string; name: string; short_name: string; host: string; start_date: string | null; end_date: string | null;
   venue: string; level: Conference["level"]; key_dates: unknown;
   delegation_url: string | null; chair_url: string | null; delegation_opens_at?: string | null; chair_opens_at?: string | null;
   collex_registration?: boolean; collex_applications?: boolean; verified?: boolean;
-  cover_path?: string | null; cover_x?: number | null; cover_y?: number | null; thumb_path?: string | null; thumb_x?: number | null; thumb_y?: number | null; cover_zoom?: number | null; thumb_zoom?: number | null;
+  cover_path?: string | null; cover_x?: number | null; cover_y?: number | null; thumb_path?: string | null; thumb_x?: number | null; thumb_y?: number | null; cover_zoom?: number | null; thumb_zoom?: number | null; interest_url?: string | null;
 };
 // jsonb columns are typed unknown: they're checked on the way in, never trusted.
 type Row = SummaryRow & {
@@ -53,6 +53,7 @@ export const summaryFromRow = (r: SummaryRow): ConferenceSummary => ({
   keyDates: keyDatesOf(r.key_dates),
   delegationUrl: webUrl(r.delegation_url),
   chairUrl: webUrl(r.chair_url),
+  interestUrl: webUrl(r.interest_url ?? null),
   delegationOpensAt: r.delegation_opens_at ?? null,
   chairOpensAt: r.chair_opens_at ?? null,
   collexRegistration: r.collex_registration ?? false,
@@ -78,7 +79,6 @@ export const fromRow = (r: Row): Conference => ({
   secretariat: secretariatOf(r.secretariat),
   roles: rolesOf(r.roles),
   contact: or(r.contact),
-  interestUrl: webUrl(r.interest_url),
   claimable: r.claimable ?? r.submitted_by === null,
   updatedAt: r.updated_at,
 });

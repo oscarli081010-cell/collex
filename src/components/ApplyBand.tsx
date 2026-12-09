@@ -41,7 +41,7 @@ export default function ApplyBand({ c }: { c: Conference }) {
   );
 }
 
-// Express interest: the organiser's own form when they linked one, otherwise Collex's one-tap version.
+// EOIs: the organiser's own form when they linked one, otherwise Collex's one-tap version.
 function Interest({ c, say }: { c: Conference; say: Say }) {
   return c.interestUrl ? <InterestLink url={c.interestUrl} /> : <BuiltInInterest c={c} say={say} />;
 }
@@ -51,10 +51,10 @@ function InterestLink({ url }: { url: string }) {
   return (
     <div className={s.applyOption} data-kind="interest">
       <div>
-        <h2 className={s.applyTitle}>Express interest</h2>
-        <span className={s.applyStatus} data-open="true">Not ready to register? Let them know.</span>
+        <h2 className={s.applyTitle}>EOI</h2>
+        <span className={s.applyStatus} data-open="true">EOIs open</span>
       </div>
-      <a href={url} className={`button ${s.applyBtn}`} target="_blank" rel="noreferrer">Express Interest →</a>
+      <a href={url} className={`button ${s.applyBtn}`} target="_blank" rel="noreferrer">Fill Out EOI →</a>
     </div>
   );
 }
@@ -85,17 +85,17 @@ function BuiltInInterest({ c, say }: { c: Conference; say: Say }) {
     setBusy(false);
     if (error) return say("That didn't save. Try again.");
     setState({ ...state, sent: !state.sent });
-    say(state.sent ? "Expression of interest withdrawn" : `The ${c.shortName} team can see your expression of interest`);
+    say(state.sent ? "EOI withdrawn" : `The ${c.shortName} team can see your EOI`);
   };
 
   const organiser = state?.count != null;
   // The people who run a listing don't see the count here; it's on the Activity page.
-  const status = organiser ? "You run this listing" : state?.sent ? "Expression of interest sent" : "Not ready to register? Let them know.";
+  const status = organiser ? "You run this listing" : state?.sent ? "EOI sent" : "Not ready to register? Let them know.";
 
   return (
     <div className={s.applyOption} data-kind="interest">
       <div>
-        <h2 className={s.applyTitle}>Express interest</h2>
+        <h2 className={s.applyTitle}>EOI</h2>
         <span key={status} className={`t-swap ${s.applyStatus}`} data-open={organiser || Boolean(state?.sent)}>{status}</span>
       </div>
       {!ready || state === null ? (
@@ -103,12 +103,12 @@ function BuiltInInterest({ c, say }: { c: Conference; say: Say }) {
       ) : organiser ? (
         <Link href={`/activity?id=${c.id}`} className={`button secondary ${s.applyBtn}`}>See Activity →</Link>
       ) : !c.id ? (
-        <button className={`button ${s.applyBtn}`} onClick={() => say("This is a demo. On a real listing, this tells the organisers you're interested.")}>Send Interest →</button>
+        <button className={`button ${s.applyBtn}`} onClick={() => say("This is a demo. On a real listing, this tells the organisers you're interested.")}>Send EOI →</button>
       ) : !session ? (
         <Link href="/login" className={`button ${s.applyBtn}`}>Log in to Send →</Link>
       ) : (
         <button className={`button ${state.sent ? "secondary" : ""} ${s.applyBtn}`} onClick={toggle} disabled={busy} aria-pressed={state.sent}>
-          <span key={String(state.sent)} className="t-swap">{state.sent ? "Interest Sent ✓" : "Send Interest →"}</span>
+          <span key={String(state.sent)} className="t-swap">{state.sent ? "EOI Sent ✓" : "Send EOI →"}</span>
         </button>
       )}
     </div>

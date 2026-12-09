@@ -984,9 +984,9 @@ function DetailsShow({ c, pv }: { c: ConferenceSummary; pv: Pv }) {
       <div className={lf.apply}>
         <ApplyShow title="Register a delegation" url={c.delegationUrl ?? null} at={c.delegationOpensAt ?? null} cta="Register" what="Registration" />
         <div className={s.applyOption} data-kind="interest">
-          <div><p className={s.applyTitle}>Express interest</p><span className={s.applyStatus} data-open="true" /></div>
+          <div><p className={s.applyTitle}>EOI</p><span className={s.applyStatus} data-open="true" /></div>
           <p className={lf.applyNote}>{isUrl(pv.interest_url) ? "Opens your form" : "Collected on Collex"}</p>
-          <span className={`button ${s.applyBtn}`}>{isUrl(pv.interest_url) ? "Express Interest" : "Send Interest"} &rarr;</span>
+          <span className={`button ${s.applyBtn}`}>{isUrl(pv.interest_url) ? "Fill Out EOI" : "Send EOI"} &rarr;</span>
         </div>
         <ApplyShow title="Apply to chair" url={c.chairUrl ?? null} at={c.chairOpensAt ?? null} cta="Apply" what="Applications" />
       </div>

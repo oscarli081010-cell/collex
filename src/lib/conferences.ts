@@ -101,7 +101,7 @@ export type Conference = {
 /** What the lists, search and calendars use, shipped to every page by the root layout. The rest is loaded by the pages that show it. */
 export type ConferenceSummary = Pick<Conference,
   "id" | "slug" | "name" | "shortName" | "host" | "startDate" | "endDate" | "venue" | "level" | "keyDates"
-  | "delegationUrl" | "chairUrl" | "delegationOpensAt" | "chairOpensAt" | "collexRegistration" | "collexApplications"
+  | "delegationUrl" | "chairUrl" | "interestUrl" | "delegationOpensAt" | "chairOpensAt" | "collexRegistration" | "collexApplications"
   | "isTemplate" | "verified" | "cover" | "coverPos" | "thumb" | "thumbPos" | "coverZoom" | "thumbZoom">;
 type Dated = Pick<Conference, "startDate" | "endDate">;
 

@@ -67,6 +67,9 @@
   display: flex; align-items: flex-end; padding: 14px;
 }
 .coverImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* A logo cover: small and whole in the middle, on the logo's own colour. */
+.coverMedia { position: absolute; inset: 0; }
+.coverMedia[data-logo] .coverImg { padding: clamp(24px, 9%, 64px) 0; box-sizing: border-box; filter: none; }
 :global(:root[data-theme="dark"]) .coverImg { filter: brightness(0.9); }
 @media (prefers-color-scheme: dark) { :global(:root[data-theme="system"]) .coverImg { filter: brightness(0.9); } }
 /* A hairline inside the edge, so a light photo still reads as a framed picture on the page. */
