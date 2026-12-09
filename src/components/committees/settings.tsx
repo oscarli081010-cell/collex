@@ -142,24 +142,26 @@ export function RailSide() {
     el.animate(still() ? [{ opacity: 1 }, { opacity: 0 }] : [{ height, paddingTop, paddingBottom, opacity: 1 }, { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 }],
       { duration: still() ? 150 : 220, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }).onfinish = () => setLeaving((v) => v.filter((x) => x.w !== w));
   };
+  // No Sidebar: the sketch is the console without a column, the stage across the whole width.
+  const bare = l.on.length === 0;
   const sketch: { w: Widget; out?: true }[] = drawn.map((w) => ({ w }));
   for (const x of [...leaving].sort((a, b) => a.at - b.at)) if (!drawn.includes(x.w)) sketch.splice(Math.min(x.at, sketch.length), 0, { w: x.w, out: true });
   return (
     <section className={`panel ${s.share} ${s.railCard}`} aria-labelledby="st-rail">
       <div className={s.lookRow}>
         <h2 id="st-rail" className={s.h2}>Sidebar</h2>
-        <Seg label="Sidebar side" value={side} className={s.lookSeg} items={[{ id: "left", label: "Left" }, { id: "right", label: "Right" }]} onPick={pick} />
+        <Seg label="Sidebar side" value={side} className={s.lookSeg} items={[{ id: "left", label: "Left", off: bare, why: "No sidebar to place" }, { id: "right", label: "Right", off: bare, why: "No sidebar to place" }]} onPick={pick} />
       </div>
       <div className={s.railSet}>
       <div className={s.railSketch} aria-hidden="true">
         <div className={s.rsBar}><i /><span><i /><i /><i /></span></div>
-        <div ref={track} className={s.rsTrack} data-side={shown} data-w={l.width} data-size={l.size} data-held={drag !== null || undefined}
-          onClick={(e) => { if (!(e.target as HTMLElement).closest("[data-rail]")) pick(e.nativeEvent.offsetX > e.currentTarget.clientWidth / 2 ? "right" : "left"); }}>
+        <div ref={track} className={s.rsTrack} data-side={shown} data-w={l.width} data-size={l.size} data-held={drag !== null || undefined} data-bare={bare || undefined}
+          onClick={(e) => { if (!bare && !(e.target as HTMLElement).closest("[data-rail]")) pick(e.nativeEvent.offsetX > e.currentTarget.clientWidth / 2 ? "right" : "left"); }}>
           <div className={s.rsMain}>
             <div className={s.rsStage}><i /><i /><b /></div>
             <div className={s.rsRow}><div /><div /></div>
           </div>
-          <div data-rail className={s.rsRail} style={drag !== null ? { left: drag, transition: "none" } : undefined}
+          <div data-rail className={s.rsRail} inert={bare} style={drag !== null ? { left: drag, transition: "none" } : undefined}
             onPointerDown={(e) => {
               if (e.button !== 0) return;
               const { max } = geometry();

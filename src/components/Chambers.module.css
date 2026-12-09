@@ -1229,7 +1229,7 @@ details > summary.head::-webkit-details-marker { display: none; }
   position: absolute; top: 0; bottom: 0; left: 0; width: var(--rs); overflow: hidden;
   display: flex; flex-direction: column; gap: 0; padding: 8px 8px 9px;
   background: var(--bar); border-radius: 6px; cursor: grab; touch-action: none;
-  transition: left 420ms var(--ease-smooth-out), width 420ms var(--ease-smooth-out), transform 200ms var(--ease-smooth-out), box-shadow 200ms var(--ease-smooth-out);
+  transition: left 420ms var(--ease-smooth-out), width 420ms var(--ease-smooth-out), transform 320ms var(--ease-smooth-out), box-shadow 200ms var(--ease-smooth-out), opacity 260ms var(--ease-smooth-out);
 }
 .rsTrack[data-side="right"] .rsRail { left: calc(100% - var(--rs)); }
 /* One small card for each card the console's column shows, a title line and a line of content, parted by hairlines. */
@@ -1265,6 +1265,13 @@ details > summary.head::-webkit-details-marker { display: none; }
 .railSet .rsTrack[data-size="large"] .rsCard { padding: 11px 6px; gap: 8px; }
 .railSet .rsTrack[data-size="large"] .rsCard > i { height: 6px; }
 .railSet .rsRail > b { height: 16px; border-radius: 4px; }
+/* No Sidebar: the column fades and slides off its edge, and the stage and the cards under it take the whole width. */
+.rsTrack[data-bare] { cursor: default; }
+.rsTrack[data-bare] .rsMain, .railSet .rsTrack[data-bare] .rsMain { left: 0; width: 100%; }
+.rsTrack[data-bare] .rsRail { opacity: 0; transform: translateX(14%) scale(0.97); pointer-events: none; }
+.rsTrack[data-bare]:not([data-side="right"]) .rsRail { transform: translateX(-14%) scale(0.97); }
+.rsTrack[data-bare] .rsRow { grid-template-columns: 1fr 1fr 1fr; }
+.rsTrack[data-bare] .rsRow::after { content: ""; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .railPick { min-width: 0; }
 .railPick .wEmptyCheck { margin-top: 0; }
 @media (max-width: 860px) { .railSet { grid-template-columns: minmax(0, 1fr); } .railSet .rsTrack { min-height: 240px; } }
