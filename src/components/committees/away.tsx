@@ -4,14 +4,15 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import s from "../Chambers.module.css";
 import { Seg } from "./shared";
 
-/* The console hides itself when the chair has left it alone: after a few minutes with no key, click or mouse movement
+/* The console hides itself when the chair has left it alone: after two minutes at most with no key, click or mouse movement
    the whole window is blurred, so a delegate walking past the chairs' table can't read the notes, the marks or what is
    coming next. Any touch brings it back. Nothing stops: the clock, the chimes, saving and the display in the room carry
    on as they were. How long it waits is kept in this browser, not with the committee, so each chair sets their own
    laptop. It is a curtain, not a lock: it keeps eyes off, it doesn't keep anyone out. */
 const AWAY_KEY = "collex:console-away"; // minutes without a touch before the console is hidden; "0" is never
-export const AWAY_DEFAULT = 5;
-const CHOICES = [0, 2, 5, 10] as const;
+// Two minutes is the longest: a laptop that was kept at 5 or 10 minutes, the old choices, comes down to it.
+export const AWAY_DEFAULT = 2;
+const CHOICES = [0, 0.5, 1, 2] as const;
 type Mins = (typeof CHOICES)[number];
 
 const subs = new Set<() => void>();
@@ -31,7 +32,7 @@ export function AwaySetting() {
     <section className={`panel ${s.share}`} aria-labelledby="st-away">
       <h2 id="st-away" className={s.h2}>Hide the Screen When Away</h2>
       <Seg label="Hide the screen after" value={String(mins)} onPick={(v) => write(Number(v) as Mins)} className={s.sideSeg}
-        items={CHOICES.map((m) => ({ id: String(m), label: m === 0 ? "Never" : `${m} min` }))} />
+        items={CHOICES.map((m) => ({ id: String(m), label: m === 0 ? "Never" : m < 1 ? `${m * 60} sec` : `${m} min` }))} />
     </section>
   );
 }
@@ -65,9 +66,9 @@ export function Away() {
     window.addEventListener("keydown", key, true);
     window.addEventListener("click", click, true);
     for (const t of TOUCHES) window.addEventListener(t, touch, { capture: true, passive: true });
-    // Looked at every few seconds, and on coming back to the tab: a laptop opened again after a break is hidden at once.
+    // Looked at every two seconds, and on coming back to the tab: a laptop opened again after a break is hidden at once.
     const check = () => { if (!hidden.current && Date.now() - last >= mins * 60_000) show(true); };
-    const tick = setInterval(check, 5000);
+    const tick = setInterval(check, 2000);
     document.addEventListener("visibilitychange", check);
     return () => {
       clearInterval(tick);
