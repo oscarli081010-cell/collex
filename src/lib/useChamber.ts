@@ -251,7 +251,22 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
     // A Notepasser is not sent the live feed of changes (it carries the marks and minutes), so their copy, and the display
     // they open, asks every second instead of every three.
     let beat = 0;
-    const poll = setInterval(() => { beat++; if (meta.current.role !== "notes" && beat % 3) return; if (!pushing.current) void open(cur.current === null); }, 1000);
+    // One question at a time. While an answer is still on its way the next beat doesn't ask again, and after a slow answer
+    // the next question waits as long as that one took (15 seconds at most), so a database that is struggling is asked
+    // less, not more. A question with no answer after 20 seconds is taken as lost, and the next beat asks again.
+    let askedAt = 0;
+    let rest = 0;
+    const ask = async () => {
+      const t0 = Date.now();
+      if (pushing.current || t0 < rest || (askedAt && t0 - askedAt < 20_000)) return;
+      askedAt = t0;
+      try { await open(cur.current === null); } catch { /* no connection: a later beat asks again */ }
+      if (askedAt !== t0) return; // given up on, and asked again since
+      askedAt = 0;
+      const took = Date.now() - t0;
+      if (took > 1500) rest = Date.now() + Math.min(took, 15_000);
+    };
+    const poll = setInterval(() => { beat++; if (meta.current.role !== "notes" && beat % 3) return; void ask(); }, 1000);
     if (o.readOnly) window.addEventListener("storage", onKept);
     return () => { current = false; alive.current = false; reopen.current = () => {}; clearInterval(poll); void db.removeChannel(live); window.removeEventListener("storage", onKept); };
   }, [cloudId, o.signedIn, o.authReady, o.readOnly, show, keep]);
