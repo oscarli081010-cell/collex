@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import * as ch from "@/lib/chamber";
 import type { Chamber, Side } from "@/lib/chamber";
 import { merge3, moveCaret } from "@/lib/noteText";
+import { RichText, type RichHandle } from "./rich";
 import { usePill } from "../usePill";
 import { Why } from "../RoomChair";
 import Flag from "../Flag";
@@ -387,18 +388,32 @@ export function NoteBox({ c, act, who, id, kind = "private", label, hint, rows =
   // The writing as it now stands (this chair's own save, another chair's, the other box for it) shows here at once. Words
   // of this chair's not yet saved stay, each where it was typed, and the caret stays with the chair.
   const box = useRef<HTMLTextAreaElement>(null);
+  // Private notes are written in a box with bold, bullets and the rest (rich.tsx). It holds the same string, and gives
+  // and takes the caret as places in that string, so everything here is the same for both boxes. If that box ever
+  // fails it steps aside for the plain one, with every word kept.
+  const richBox = useRef<RichHandle>(null);
+  const [plainOnly, setPlainOnly] = useState(false);
+  const [refused, setRefused] = useState(false); // something typed or pasted was turned away because it would not fit
+  const rich = !feedback && !plainOnly;
   const caret = useRef<[number, number] | null>(null);
   useEffect(() => {
     if (value === base.current) return;
     const was = unsent.current ?? base.current;
     const now = unsent.current === null ? value : merge3(base.current, unsent.current, value);
     const el = box.current;
-    if (el && document.activeElement === el && now !== was) caret.current = [moveCaret(was, now, el.selectionStart), moveCaret(was, now, el.selectionEnd)];
+    const at: [number, number] | null = richBox.current ? richBox.current.sel() : el && document.activeElement === el ? [el.selectionStart, el.selectionEnd] : null;
+    if (at && now !== was) caret.current = [moveCaret(was, now, at[0]), moveCaret(was, now, at[1])];
     base.current = value;
     unsent.current = now === value ? null : now;
     setText(now);
   }, [value]);
-  useLayoutEffect(() => { const at = caret.current; caret.current = null; if (at && box.current) box.current.setSelectionRange(at[0], at[1]); }, [text]);
+  useLayoutEffect(() => {
+    const at = caret.current;
+    caret.current = null;
+    if (!at) return;
+    if (richBox.current) richBox.current.setSel(at[0], at[1]);
+    else box.current?.setSelectionRange(at[0], at[1]);
+  }, [text]);
   const live = useRef(true);
   const flush = () => {
     const t = unsent.current;
@@ -423,13 +438,20 @@ export function NoteBox({ c, act, who, id, kind = "private", label, hint, rows =
   // Feedback is 400 characters, as the released copy is. Private notes have room for the longest this committee allows;
   // ones already longer than that are never cut, they only can't grow.
   const max = feedback ? ch.FEEDBACK_MAX : Math.max(ch.noteLimit(c), value.length);
+  const heading = label ?? (feedback ? "Feedback for the Delegate" : `Notes on ${ch.nameOf(c, who)}`);
+  const status = <span className={s.noteSaved} role="status">{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : ""}</span>;
+  const typed = (t: string) => { unsent.current = t; setText(t); setSaved("saving"); setRefused(false); };
   return (
     <div className={`field ${s.noteBox}`}>
-      <label htmlFor={id}>{label ?? (feedback ? "Feedback for the Delegate" : `Notes on ${ch.nameOf(c, who)}`)}<span className={s.noteSaved} role="status">{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : ""}</span></label>
-      <textarea ref={box} id={id} className="control" rows={rows} value={text} maxLength={max} placeholder={feedback ? "What they did well, and what to work on" : "What stood out"}
-        onChange={(e) => { unsent.current = e.target.value; setText(e.target.value); setSaved("saving"); }}
-        onBlur={flush} />
-      {text.length >= max && <p className={s.hint} role="status" data-tone="warn">{feedback ? "This feedback is full." : "These notes are full."}</p>}
+      {rich ? (
+        <RichText ref={richBox} id={id} value={text} max={max} placeholder="What stood out" label={heading} status={status} onChange={typed} onBlur={flush} onBroken={() => setPlainOnly(true)} onFull={() => setRefused(true)} />
+      ) : (<>
+        <label htmlFor={id}>{heading}{status}</label>
+        <textarea ref={box} id={id} className="control" rows={rows} value={text} maxLength={max} placeholder={feedback ? "What they did well, and what to work on" : "What stood out"}
+          onChange={(e) => typed(e.target.value)}
+          onBlur={flush} />
+      </>)}
+      {(text.length >= max || refused) && <p className={s.hint} role="status" data-tone="warn">{feedback ? "This feedback is full." : "These notes are full."}</p>}
       {hint && <p className={s.hint}>{hint}</p>}
     </div>
   );
