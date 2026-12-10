@@ -364,9 +364,15 @@ export function checkFeatures(make: () => ch.Chamber, label: string): number {
       eq(read(mine(theirs), E), "Clear opening\nRead from notes\nStrong on facts", `${what}: replayed on the other chair's copy, both additions are kept`);
       eq(mine(mine(c1)), mine(c1), `${what}: replayed on a copy that already has it, nothing is doubled`);
       const rewrite = edit(theirs, E, "Clear opening", "Confident opening");
-      eq(read(rewrite, E), "Clear opening\nRead from notes\nConfident opening", `${what}: a rewrite over someone else's change keeps both, on separate lines`);
+      eq(read(rewrite, E), "Confident opening\nRead from notes", `${what}: a line rewritten while another chair adds a line: both changes are made, each in its place`);
       eq(edit(rewrite, E, "Clear opening", "Confident opening"), rewrite, `${what}: and isn't added twice`);
-      eq(read(edit(theirs, E, "Clear opening", ""), E), "Clear opening\nRead from notes", `${what}: clearing the box never wipes what another chair added meanwhile`);
+      eq(read(edit(theirs, E, "Clear opening", ""), E), "\nRead from notes", `${what}: clearing the box takes away what it held, never what another chair added meanwhile`);
+      // The old way put the whole box in again, on a new line, every time a chair changed the middle of a note while
+      // another chair's words came in: a note could double with each save. Now each change lands once, where it was made.
+      let doc = edit(c1, E, "Clear opening", "Clear opening\nRead from notes\nGood close");
+      let box = "Clear opening"; // a second chair's box, which has not yet taken the longer note in
+      for (const next of ["Clear, calm opening", "Clear, calm, loud opening", "Clear, calm, loud, long opening"]) { doc = edit(doc, E, box, next); box = next; }
+      eq(read(doc, E), "Clear, calm, loud, long opening\nRead from notes\nGood close", `${what}: three saves from a box that is behind leave one copy of every line`);
       eq(read(edit(c1, E, "Clear opening", ""), E), "", `${what}: can be cleared when no one else has changed it`);
       eq(edit(c1, E, "same", "same"), c1, `${what}: no change, nothing saved`);
       eq(edit(c1, "nobody", "", "x"), c1, `${what}: none for a state that isn't in the committee`);

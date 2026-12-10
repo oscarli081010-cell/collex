@@ -8,6 +8,7 @@
 // so each function checks that the committee is still at the step, phase, speaker and question the click was made for
 // and otherwise does nothing; and ids are made by the caller, never in here, so a replay doesn't invent new ones. The
 // President's ruling is final, so the console steers by the rules and rarely refuses: the chair is never stuck.
+import { merge3 } from "./noteText";
 import { acronym } from "./flags";
 
 export type Side = "for" | "against";
@@ -1338,14 +1339,12 @@ export function setScore(c: Chamber, who: string, patch: Partial<Score>): Chambe
 }
 // One of the two pieces of writing, edited in a box that held `base` when the typing began and holds `text` now. If it
 // is still `base`, it becomes `text`. If it has changed meanwhile (another chair, or this change replayed on a newer
-// copy of the committee), nothing either chair wrote is lost while there is room: what was added to the end of `base`
-// is added to the end of the writing as it now stands, and an edit anywhere else is kept whole on a line of its own after it.
+// copy of the committee), both chairs' changes are made, each where it was made: see `merge3`. Nothing is ever put in
+// twice, however often the change is replayed.
 function editText(c: Chamber, who: string, field: "note" | "memo", base: string, text: string): Chamber {
   if (!has(c, who) || text === base) return c;
   const cur = field === "memo" ? memoOf(c, who) : scoreOf(c, who).note;
-  if (cur === base || cur === text) return setScore(c, who, { [field]: text });
-  if (text.startsWith(base)) return setScore(c, who, { [field]: cur + text.slice(base.length) });
-  return text.trim() && !cur.includes(text.trim()) ? setScore(c, who, { [field]: cur.trim() ? `${cur.replace(/\s+$/, "")}\n${text}` : text }) : c;
+  return setScore(c, who, { [field]: merge3(base, text, cur) });
 }
 /** The chairs' Private Notes on a state (never released to the delegate), edited without losing another chair's words. */
 export const editMemo = (c: Chamber, who: string, base: string, text: string): Chamber => editText(c, who, "memo", base, text);

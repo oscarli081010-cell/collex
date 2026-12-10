@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as ch from "@/lib/chamber";
 import type { Chamber, Side } from "@/lib/chamber";
+import { merge3, moveCaret } from "@/lib/noteText";
 import { usePill } from "../usePill";
 import { Why } from "../RoomChair";
 import Flag from "../Flag";
@@ -371,8 +372,8 @@ export function PickState({ id, label, states, onPick, primary, hint = "Type a s
  *  - `feedback`: the Feedback for the Delegate, which the delegate reads once the marks are released. Only in Analytics.
  *  The box saves a moment after the typing stops, and at once when it is left or goes away (the next speaker is called
  *  mid-word), always for the state it was written for: give it `key={who}`. While the chair has words not yet saved the
- *  box keeps their own text, and what they added is put on the end of the writing as it then stands, so another chair
- *  writing on the same state at the same moment loses nothing either. Typing here never works the console's keys: they
+ *  box takes in what another chair saves as it arrives, each chair's words where they were typed, so two chairs writing
+ *  on the same state at the same moment lose nothing and never see a line twice. Typing here never works the console's keys: they
  *  are off in every text box. */
 export function NoteBox({ c, act, who, id, kind = "private", label, hint, rows = 3 }: { c: Chamber; act: Act; who: string; id: string; kind?: "private" | "feedback"; label?: string; hint?: string; rows?: number }) {
   const feedback = kind === "feedback";
@@ -383,8 +384,21 @@ export function NoteBox({ c, act, who, id, kind = "private", label, hint, rows =
   const unsent = useRef<string | null>(null);
   const actRef = useRef(act);
   useEffect(() => { actRef.current = act; });
-  // The writing as it now stands (this chair's own save, another chair's, the other box for it) shows here unless there are words still to save.
-  useEffect(() => { if (unsent.current === null) { base.current = value; setText(value); } }, [value]);
+  // The writing as it now stands (this chair's own save, another chair's, the other box for it) shows here at once. Words
+  // of this chair's not yet saved stay, each where it was typed, and the caret stays with the chair.
+  const box = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef<[number, number] | null>(null);
+  useEffect(() => {
+    if (value === base.current) return;
+    const was = unsent.current ?? base.current;
+    const now = unsent.current === null ? value : merge3(base.current, unsent.current, value);
+    const el = box.current;
+    if (el && document.activeElement === el && now !== was) caret.current = [moveCaret(was, now, el.selectionStart), moveCaret(was, now, el.selectionEnd)];
+    base.current = value;
+    unsent.current = now === value ? null : now;
+    setText(now);
+  }, [value]);
+  useLayoutEffect(() => { const at = caret.current; caret.current = null; if (at && box.current) box.current.setSelectionRange(at[0], at[1]); }, [text]);
   const live = useRef(true);
   const flush = () => {
     const t = unsent.current;
@@ -412,7 +426,7 @@ export function NoteBox({ c, act, who, id, kind = "private", label, hint, rows =
   return (
     <div className={`field ${s.noteBox}`}>
       <label htmlFor={id}>{label ?? (feedback ? "Feedback for the Delegate" : `Notes on ${ch.nameOf(c, who)}`)}<span className={s.noteSaved} role="status">{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : ""}</span></label>
-      <textarea id={id} className="control" rows={rows} value={text} maxLength={max} placeholder={feedback ? "What they did well, and what to work on" : "What stood out"}
+      <textarea ref={box} id={id} className="control" rows={rows} value={text} maxLength={max} placeholder={feedback ? "What they did well, and what to work on" : "What stood out"}
         onChange={(e) => { unsent.current = e.target.value; setText(e.target.value); setSaved("saving"); }}
         onBlur={flush} />
       {text.length >= max && <p className={s.hint} role="status" data-tone="warn">{feedback ? "This feedback is full." : "These notes are full."}</p>}
