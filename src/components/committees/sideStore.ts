@@ -29,13 +29,18 @@ export type CardSize = "small" | "medium" | "large";
 export type RailWidth = "narrow" | "medium" | "wide";
 const SIZES: CardSize[] = ["small", "medium", "large"];
 const WIDTHS: RailWidth[] = ["narrow", "medium", "wide"];
-const DEFAULT: Widget[] = ["tips", "jump", "add", "next", "amends", "amendAdd"];
+const DEFAULT: Widget[] = ["tips", "balance", "jump", "add", "next", "amends", "amendAdd"];
+// The Chair's Script and, under it, the Speaking Balance ride at the top of the column unless the chair unpins them.
+const DEFAULT_PINS: Widget[] = ["tips", "balance"];
+const DEFAULT_ORDER: Widget[] = ["tips", "balance", ...WIDGETS.map((w) => w.id).filter((w) => w !== "tips" && w !== "balance")];
+// Set once this browser's column has been given the Speaking Balance, pinned under the Chair's Script (10 Dec 2026).
+const BALANCE_KEY = "collex:console-side-balance-pinned";
 
-/* Ready-made columns. Standard: the Chair's Script pinned at the top, then adding to the speakers' list, the list itself
-   and the speaking balance. None: no column at all, the stage across the whole width. */
+/* Ready-made columns. Standard: the Chair's Script and the Speaking Balance pinned at the top, then adding to the
+   speakers' list and the list itself. None: no column at all, the stage across the whole width. */
 export type Preset = "standard" | "none";
 const PRESETS: Record<Preset, { on: Widget[]; pins: Widget[] }> = {
-  standard: { on: ["tips", "add", "next", "balance"], pins: ["tips"] },
+  standard: { on: ["tips", "balance", "add", "next"], pins: ["tips", "balance"] },
   none: { on: [], pins: [] },
 };
 export const PRESET_ITEMS: { id: Preset; label: string }[] = [{ id: "standard", label: "Standard" }, { id: "none", label: "No Sidebar" }];
@@ -46,18 +51,36 @@ export type SideLayout = { on: Widget[]; order: Widget[]; pins: Widget[]; hideEm
 const read = (k: string): unknown => { try { return JSON.parse(localStorage.getItem(k) ?? "null"); } catch { return null; } };
 const ids = (v: unknown) => (Array.isArray(v) ? ALL.filter((id) => v.includes(id)) : null);
 function load(): SideLayout {
+  const saved = ids(read(KEY));
   const kept = Array.isArray(read(ORDER_KEY)) ? (read(ORDER_KEY) as unknown[]).filter((id): id is Widget => ALL.includes(id as Widget)) : [];
-  return {
-    on: ids(read(KEY)) ?? DEFAULT,
-    order: [...kept, ...ALL.filter((id) => !kept.includes(id))],
-    pins: ids(read(PIN_KEY)) ?? [],
+  let l: SideLayout = {
+    on: saved ?? DEFAULT,
+    order: saved ? [...kept, ...ALL.filter((id) => !kept.includes(id))] : DEFAULT_ORDER,
+    pins: saved ? ids(read(PIN_KEY)) ?? [] : DEFAULT_PINS,
     hideEmpty: read(EMPTY_KEY) === true,
     size: SIZES.find((x) => x === read(SIZE_KEY)) ?? "medium",
     width: WIDTHS.find((x) => x === read(WIDTH_KEY)) ?? "medium",
   };
+  // A column arranged before the Speaking Balance was pinned by default is given it once: shown, pinned, and placed
+  // straight under the Chair's Script (which is pinned with it, so the script stays on top). A chair who then unpins
+  // or hides it keeps their choice, and a browser set to No Sidebar is left with none.
+  if (read(BALANCE_KEY) !== true) {
+    if (saved && saved.length) {
+      const order: Widget[] = l.order.filter((w) => w !== "balance");
+      order.splice(order.indexOf("tips") + 1, 0, "balance");
+      const on = l.on, pins = l.pins;
+      const pin = (w: Widget) => w === "balance" || (w === "tips" && on.includes("tips")) || pins.includes(w);
+      l = { ...l, on: ALL.filter((w) => w === "balance" || on.includes(w)), pins: ALL.filter(pin), order };
+      try {
+        localStorage.setItem(KEY, JSON.stringify(l.on)); localStorage.setItem(PIN_KEY, JSON.stringify(l.pins)); localStorage.setItem(ORDER_KEY, JSON.stringify(l.order));
+      } catch { /* kept for this visit only */ }
+    }
+    try { localStorage.setItem(BALANCE_KEY, "true"); } catch { /* asked again next visit */ }
+  }
+  return l;
 }
 
-const SERVER: SideLayout = { on: DEFAULT, order: ALL, pins: [], hideEmpty: false, size: "medium", width: "medium" };
+const SERVER: SideLayout = { on: DEFAULT, order: DEFAULT_ORDER, pins: DEFAULT_PINS, hideEmpty: false, size: "medium", width: "medium" };
 let cur: SideLayout | null = null;
 const subs = new Set<() => void>();
 const get = () => (cur ??= load());

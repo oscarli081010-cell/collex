@@ -97,26 +97,71 @@ function QuickNotes({ k }: { k: string }) {
   );
 }
 
-const BALANCE_ROWS = 6;
-function Balance({ c }: { c: Chamber }) {
+const BALANCE_TOP = 5;
+const PLUS = (
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>
+);
+/* Speaking Balance: who to call next so the floor is shared. The five states in the room that have spoken least (fewest
+   speeches, then the least time, then by name), leaving out whoever is speaking or already on the list. While a list is
+   open each is one click from it; where the list has sides, the click asks For or Against. "Show All" is the whole
+   room, fewest speeches first, each with a bar against the most anyone has given. */
+function Balance({ c, act }: { c: Chamber; act: Act }) {
   const [all, setAll] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
   const spoke = ch.spokeCount(c);
-  const rows = c.delegates.filter((d) => ch.isHere(c, d.id)).map((d) => ({ ...d, n: spoke[d.id] ?? 0 })).sort((a, b) => a.n - b.n || a.name.localeCompare(b.name));
+  const secs = new Map(ch.summary(c).map((r) => [r.id, r.secs]));
+  const rows = c.delegates.filter((d) => ch.isHere(c, d.id) && !ch.observing(c, d.id)).map((d) => ({ ...d, n: spoke[d.id] ?? 0, secs: secs.get(d.id) ?? 0 }))
+    .sort((a, b) => a.n - b.n || a.secs - b.secs || a.name.localeCompare(b.name));
+  const waiting = new Set(c.debate.list.map((x) => x.id));
+  const top = rows.filter((r) => !waiting.has(r.id) && c.speech?.who !== r.id).slice(0, BALANCE_TOP);
   const max = Math.max(1, ...rows.map((r) => r.n));
-  const shown = all ? rows : rows.slice(0, BALANCE_ROWS);
+  const sided = ch.sided(c);
+  const add = (id: string, side: ch.Side) => { setAsking(null); act((x) => ch.addToList(x, id, side)); };
+  const times = (n: number) => (n === 1 ? "1 speech" : `${n} speeches`);
+  if (!rows.length) return <p className={s.wNone}>No one in the room yet</p>;
   return (
     <>
-      <ol className={s.wBalance}>
-        {shown.map((r) => (
-          <li key={r.id} data-none={r.n === 0 || undefined}>
-            <Flag name={r.name} />
-            <span className={s.wName}>{r.name}</span>
-            <span className={s.wBar} aria-hidden="true"><i style={{ width: `${(r.n / max) * 100}%` }} /></span>
-            <span className={s.wBalN}><span className="sr-only">{r.n === 1 ? "1 speech" : `${r.n} speeches`}</span><span aria-hidden="true">{r.n}</span></span>
-          </li>
-        ))}
-      </ol>
-      {rows.length > BALANCE_ROWS && <button type="button" className={s.wMore} aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? "Show Fewer" : `Show All ${rows.length}`}</button>}
+      {top.length > 0 && (
+        <ol className={s.wRec} aria-label="States to call next">
+          {top.map((r, i) => {
+            const can = { for: ch.canAdd(c, r.id, "for"), against: ch.canAdd(c, r.id, "against") };
+            return (
+              <li key={r.id} data-top={i === 0 || undefined} data-asking={asking === r.id || undefined}>
+                <span className={s.wRank} aria-hidden="true">{i + 1}</span>
+                <Flag name={r.name} />
+                <span className={s.wName}>{r.name}</span>
+                {asking === r.id ? (
+                  <span className={s.wSideAsk} role="group" aria-label={`Add ${r.name} to speak`}>
+                    {can.for && <button type="button" data-side="for" autoFocus onClick={() => add(r.id, "for")}>{SIDE.for}</button>}
+                    {can.against && <button type="button" data-side="against" onClick={() => add(r.id, "against")}>{SIDE.against}</button>}
+                  </span>
+                ) : (
+                  <>
+                    <span className={s.wSpoke} data-none={r.n === 0 || undefined} title={r.n === 0 ? "Hasn\u2019t spoken yet" : `Spoken ${r.n === 1 ? "once" : `${r.n} times`}`}><span className="sr-only">{times(r.n)}</span><span aria-hidden="true">{r.n}{"\u00D7"}</span></span>
+                    {(can.for || can.against) && (
+                      <button type="button" className={s.wAddBtn} aria-label={`Add ${r.name} to the list`} title="Add to the list"
+                        onClick={() => (sided ? setAsking(r.id) : add(r.id, "for"))}>{PLUS}</button>
+                    )}
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {all && (
+        <ol className={s.wBalance} aria-label="Every state in the room, fewest speeches first">
+          {rows.map((r) => (
+            <li key={r.id} data-none={r.n === 0 || undefined}>
+              <Flag name={r.name} />
+              <span className={s.wName}>{r.name}</span>
+              <span className={s.wBar} aria-hidden="true"><i style={{ width: `${(r.n / max) * 100}%` }} /></span>
+              <span className={s.wBalN}><span className="sr-only">{times(r.n)}</span><span aria-hidden="true">{r.n}</span></span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {rows.length > top.length && <button type="button" className={s.wMore} aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? "Show Fewer" : `Show All ${rows.length}`}</button>}
     </>
   );
 }
@@ -181,7 +226,6 @@ export function Side({ c, act, show, notesKey }: { c: Chamber; act: Act; show: R
   const n = ch.rollCount(c);
   const name = (id: string) => ch.nameOf(c, id);
   const tip = l.on.includes("tips") ? chairTip(c) : null;
-  const spoken = c.stats.some((x) => ch.isSpeech(x.kind));
   const jumps: [string, string][] = [
     ["ch-stage", "Stage"],
     ...(show.list ? [["sec-list", "Speakers\u2019 List"] as [string, string]] : []),
@@ -245,7 +289,7 @@ export function Side({ c, act, show, notesKey }: { c: Chamber; act: Act; show: R
       </dl>
     )) : null,
     notes: card("notes", "Quick Notes", <QuickNotes key={notesKey} k={notesKey} />),
-    balance: card("balance", "Speaking Balance", spoken ? <Balance c={c} /> : <p className={s.wNone}>No speeches yet</p>, !spoken),
+    balance: opened ? card("balance", "Speaking Balance", <Balance c={c} act={act} />) : card("balance", "Speaking Balance", <p className={s.wNone}>Opens after the roll call</p>, true),
     warn: card("warn", <>Warnings{(c.warnings?.length ?? 0) > 0 && <span className={`${s.wCount} ${s.wCountWarn}`}>{c.warnings!.length}</span>}</>, <Warnings c={c} act={act} />),
   };
   const vis = l.order.filter((w) => l.on.includes(w) && cards[w] && !(l.hideEmpty && cards[w]!.empty));

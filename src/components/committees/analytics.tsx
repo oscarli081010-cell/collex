@@ -28,7 +28,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
   const [aat, setAat] = useState(0);
   const t = c.tr;
   const name = (id: string) => ch.nameOf(c, id) || "A removed state";
-  const roleOf = (id: string) => (["proposer", "seconder", "opposer"] as const).filter((k) => c.roles[k] === id).map((k) => ch.roleName(c, k));
+  const roleOf = (id: string) => (["proposer", "seconder", "opposer"] as const).filter((k) => c.roles[k] === id);
   const rows = ch.summary(c).sort((a, b) => b.secs - a.secs || b.speeches - a.speeches || a.name.localeCompare(b.name));
   // Rights of reply are counted as the report counts them: a committee run before every procedure recorded them kept them in a list of its own.
   const replied = repliesOf(c).reduce((m, r) => m.set(r.by, (m.get(r.by) ?? 0) + 1), new Map<string, number>());
@@ -61,7 +61,7 @@ export function Analytics({ c, say, act, cloudId }: { c: Chamber; say: (t: strin
                   <tr key={r.id}>
                     <th scope="row">
                       <span className={s.aName}><Flag name={r.name} />{r.name}</span>
-                      {roleOf(r.id).map((x) => <span key={x} className={s.pbadge}>{x}</span>)}
+                      {roleOf(r.id).map((k) => <span key={k} className={s.pbadge} data-role={k}>{ch.roleName(c, k)}</span>)}
                     </th>
                     <td>{r.speeches}</td>
                     <td className="num">{ch.clock(r.secs * 1000)}</td>

@@ -41,6 +41,7 @@ import { ArmedButton, DevicesCard, Inbox, RoomSettings } from "./RoomChair";
 import { useOfflineReady } from "./Offline";
 import { FilesPanel, NotesPanel } from "./RoomParts";
 import { ConferenceLink } from "./HubExtras";
+import { Away, AwaySetting } from "./committees/away";
 import { MONITOR, LEFT, BAR, useNow, chime, BackCtx, KEYHINTS, RAIL_SIDE, backAct, forwardAct, type Redo } from "./committees/shared";
 import { Setup } from "./committees/setup";
 import { Welcome, RollCallOpen, RollGrid, Pick, TrinityPick, Attendance } from "./committees/opening";
@@ -66,7 +67,19 @@ export default function Chambers() {
   const home = !cloudId && params.get("tab") !== null;
   const { ready: authReady, session } = useAuth();
   const router = useRouter();
-  const { c, status, owner, role, manage, act: run, setLocal, notice, clearNotice, me } = useChamber(cloudId, { signedIn: !!session, authReady });
+  const { c, status, link, owner, role, manage, act: run, setLocal, notice, clearNotice, me } = useChamber(cloudId, { signedIn: !!session, authReady });
+  // The connection coming back is said for a few seconds, so the chair sees the red bar end for a reason.
+  const [backOn, setBackOn] = useState(false);
+  const linkWas = useRef(link);
+  useEffect(() => {
+    const was = linkWas.current;
+    linkWas.current = link;
+    if (link !== "ok") { setBackOn(false); return; }
+    if (was === "ok") return;
+    setBackOn(true);
+    const t = setTimeout(() => setBackOn(false), 4000);
+    return () => clearTimeout(t);
+  }, [link]);
   // A committee kept in this browser is its chair's own. On a shared one a Notepasser changes nothing: the database
   // refuses their saves, and here nothing even tries (the clocks' own updates included).
   const rank: Rank = cloudId ? rankOf(role) : "head";
@@ -346,14 +359,25 @@ export default function Chambers() {
     <BackCtx.Provider value={{ me, say, redo }}>
     <RankCtx.Provider value={rank}>
     <main id="top" className={`container ${s.page} ${s.console}`} data-from={from} data-rail-w={railWidth}>
-      <header className={s.deskBar}>
+      <header className={s.deskBar} data-link={link !== "ok" ? link : backOn ? "back" : undefined}>
         <div className={s.deskId}>
           <h1 className={s.deskName}>
             {c.name}
           </h1>
-          <dl className={s.deskFacts}>
-            <div><dt className="sr-only">Procedure</dt><dd>{ch.procedureName(c)}</dd></div>
-          </dl>
+          {/* No connection: the whole bar turns red and says so in place of the procedure, wherever the chair is on the page. */}
+          {link !== "ok" ? (
+            <p className={s.deskLink} role="alert">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18M8.500 16.400a5 5 0 0 1 7 0M5 12.900a10 10 0 0 1 3.800-2.300M19 12.900a10 10 0 0 0-5.200-2.700M2 8.800a15 15 0 0 1 3.600-2.600M22 8.800a15 15 0 0 0-11.300-3.700" /><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none" /></svg>
+              <strong>{link === "offline" ? "No internet connection" : "Collex isn\u2019t answering"}</strong>
+              <span>Keep this tab open</span>
+            </p>
+          ) : backOn ? (
+            <p className={s.deskLink} role="status"><strong>Back online</strong></p>
+          ) : (
+            <dl className={s.deskFacts}>
+              <div><dt className="sr-only">Procedure</dt><dd>{ch.procedureName(c)}</dd></div>
+            </dl>
+          )}
         </div>
         <DeskTabs tab={view} setTab={goView}
           tabs={[{ id: "manage", label: "Manage", badge: (devOn && (rm.data ? rm.data.asks.length + rm.data.seats.filter((x) => x.approved === false).length : 0)) || undefined }, ...(devOn ? [{ id: "room" as const, label: "Room" }] : []), { id: "analytics", label: "Analytics" }, { id: "share", label: "Share" }, { id: "settings", label: status === "offline" ? "Settings (offline)" : "Settings" }]} />
@@ -419,6 +443,7 @@ export default function Chambers() {
           {t && !c.style && <div className={s.tabWide}><Resolutions c={c} act={act} /></div>}
           <div className={s.tabCol}>
             <Times c={c} act={act} />
+            <AwaySetting />
             <Shortcuts reply={ch.hasReply(c)} />
           </div>
           <div className={s.tabCol}>
@@ -430,6 +455,7 @@ export default function Chambers() {
         </div>
       )}
       {node}
+      <Away />
     </main>
     </RankCtx.Provider>
     </BackCtx.Provider>

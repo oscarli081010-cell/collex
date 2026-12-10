@@ -7,6 +7,8 @@ import { supabase } from "./supabase";
 import { asRole, type ChamberRole } from "./chamberRoles";
 
 export type Status = "loading" | "ready" | "offline" | "denied" | "signin";
+/** Whether answers are coming from the database: yes, no because this device has no network, or no though it has one. */
+export type Link = "ok" | "offline" | "down";
 // `same`: the database's copy is still the version asked about, so the committee itself was left out of the answer.
 type Remote = { state?: Chamber; version: number; now: string; same?: boolean };
 // A change waiting to be saved. `done` is told, once the database has the change, whether it changed anything then.
@@ -99,6 +101,33 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
   const full = useRef(false);
   // Whether open_chamber takes the version already here. False only if the database has not been brought up to date yet.
   const sendKnown = useRef(true);
+
+  // Whether the database is answering, apart from `status` (which only turns "offline" after a save fails or the first
+  // open does): a chair who is only watching, a co-chair and a display all need to know when what they see has stopped
+  // moving. "offline": this device has no network at all. "down": it has, but Collex's answers have stopped coming
+  // (the wifi blocks it, or the database is struggling). One missed answer is a blip and says nothing; six seconds of
+  // them is a lost connection. A display beside the console that feeds it is up to date whatever the network does.
+  const [link, setLink] = useState<Link>("ok");
+  const missedAt = useRef(0); // when the answers stopped, 0 while they come
+  const quiet = useRef(false);
+  quiet.current = !!o.readOnly;
+  const heard = useCallback((ok: boolean, since = Date.now()) => {
+    if (ok) { missedAt.current = 0; setLink("ok"); return; }
+    if (quiet.current && Date.now() - fedAt.current < FED) return;
+    if (!missedAt.current) missedAt.current = since;
+    const none = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (none || Date.now() - missedAt.current >= 6000) setLink(none ? "offline" : "down");
+  }, []);
+  useEffect(() => {
+    missedAt.current = 0;
+    setLink("ok");
+    if (!cloudId) return; // a committee kept in this browser needs no connection
+    const off = () => heard(false);
+    const on = () => reopen.current(); // ask at once: the answer, not the wifi icon, says the connection is back
+    window.addEventListener("offline", off);
+    window.addEventListener("online", on);
+    return () => { window.removeEventListener("offline", off); window.removeEventListener("online", on); };
+  }, [cloudId, heard]);
 
   const show = useCallback((next: Chamber | null) => { cur.current = next; setC(next); }, []);
   const learn = (r: { now?: string }) => { if (r.now) ch.setSkew(Date.parse(r.now) - Date.now()); };
@@ -198,6 +227,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
       if (!current || !alive.current) return;
       if (error) {
         if (error.code === "42501") { dropKept(cloudId); setStatus("denied"); return; } // no longer theirs to open: the copy goes too
+        heard(false);
         if (!first) return;
         // No connection: carry on from the copy kept in this browser, if there is one.
         const k = readKept(cloudId, uid.current);
@@ -212,6 +242,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
         setStatus("offline");
         return;
       }
+      heard(true);
       const r = data as Remote & { owner: boolean; role?: string; manage?: boolean };
       know({ owner: r.owner, role: asRole(r.role, r.owner), manage: r.manage ?? r.owner });
       if (r.same || !r.state) { learn(r); setStatus("ready"); return; } // nothing new, and nothing to write down again
@@ -258,9 +289,10 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
     let rest = 0;
     const ask = async () => {
       const t0 = Date.now();
+      if (askedAt && t0 - askedAt >= 8000) heard(false, askedAt); // an answer this late is a missed one, whether or not it ever comes
       if (pushing.current || t0 < rest || (askedAt && t0 - askedAt < 20_000)) return;
       askedAt = t0;
-      try { await open(cur.current === null); } catch { /* no connection: a later beat asks again */ }
+      try { await open(cur.current === null); } catch { heard(false); /* no connection: a later beat asks again */ }
       if (askedAt !== t0) return; // given up on, and asked again since
       askedAt = 0;
       const took = Date.now() - t0;
@@ -269,7 +301,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
     const poll = setInterval(() => { beat++; if (meta.current.role !== "notes" && beat % 3) return; void ask(); }, 1000);
     if (o.readOnly) window.addEventListener("storage", onKept);
     return () => { current = false; alive.current = false; reopen.current = () => {}; clearInterval(poll); void db.removeChannel(live); window.removeEventListener("storage", onKept); };
-  }, [cloudId, o.signedIn, o.authReady, o.readOnly, show, keep]);
+  }, [cloudId, o.signedIn, o.authReady, o.readOnly, show, keep, heard]);
 
   // Local committees save to this browser after every change.
   useEffect(() => { if (!cloudId && status === "ready" && !o.readOnly) ch.save(c); }, [c, cloudId, status, o.readOnly]);
@@ -304,9 +336,11 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
             return;
           }
           setStatus("offline");
+          heard(false);
           await sleep(3000);
           continue;
         }
+        heard(true);
         const r = data as { ok: boolean; version: number; state?: Chamber; now: string };
         learn(r);
         ver.current = r.version;
@@ -331,7 +365,7 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
       // This loop was for a committee that has since been left: anything waiting for the one open now is sent by a new loop.
       if (run.current !== mine && pending.current.length) setTimeout(() => pushRef.current(), 0);
     }
-  }, [cloudId, show, keep]);
+  }, [cloudId, show, keep, heard]);
   pushRef.current = () => { void push(); };
 
   // Every change is a function from the committee to the next one, so it can be replayed on a newer copy.
@@ -360,5 +394,5 @@ export function useChamber(cloudId: string | null, o: { signedIn: boolean; authR
   // Who this chair is, for Back.
   const me = useCallback(() => uid.current || undefined, []);
 
-  return { c, status, owner, role, manage, act, setLocal, notice, clearNotice, held, me };
+  return { c, status, link, owner, role, manage, act, setLocal, notice, clearNotice, held, me };
 }
