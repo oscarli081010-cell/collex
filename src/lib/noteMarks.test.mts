@@ -104,9 +104,13 @@ eq(S(format(D("**hello** world"), sel(0, 0, 0, 5), BOLD)), "hello world", "bold 
 eq(S(format(D("**he**llo"), sel(0, 0, 0, 5), BOLD)), "**hello**", "part bold: all of it becomes bold");
 eq(S(format(D("**hello**"), sel(0, 1, 0, 4), ITALIC)), "**h*ell*o**", "italic inside bold");
 eq(S(format(D("one\ntwo"), sel(0, 1, 1, 2), UNDER)), "o__ne__\n__tw__o", "underline across two lines");
-eq(S(list(D("a\nb\nc"), sel(0, 0, 1, 0), "b")), "- a\n- b\nc", "bullets on two lines");
-eq(S(list(D("- a\n- b"), sel(0, 0, 1, 0), "b")), "a\nb", "bullets off again");
-eq(S(list(D("- a\n- b"), sel(0, 0, 1, 0), "n")), "1. a\n2. b", "bullets to numbers");
+eq(S(list(D("a\nb\nc"), sel(0, 0, 1, 1), "b")), "- a\n- b\nc", "bullets on two lines");
+eq(S(list(D("- a\n- b"), sel(0, 0, 1, 1), "b")), "a\nb", "bullets off again");
+eq(S(list(D("- a\n- b"), sel(0, 0, 1, 1), "n")), "1. a\n2. b", "bullets to numbers");
+eq(S(list(D("a\nb\nc"), sel(0, 0, 1, 0), "b")), "- a\nb\nc", "a selection that ends at the start of the next line leaves that line alone");
+eq(S(list(D("- a\nb"), sel(0, 0, 1, 0), "b")), "a\nb", "and one bullet selected that way comes off");
+eq(S(list(D("a\nb\nc"), sel(0, 1, 2, 1), "n")), "1. a\n2. b\n3. c", "a selection into the third line takes all three");
+eq(S(shift(D("- a\n- b"), sel(0, 0, 1, 0), 1)!), "  - a\n- b", "Tab on a line selected to the start of the next sets in that line only");
 eq(S(shift(D("- a\n- b"), sel(1, 0), 1)!), "- a\n  - b", "Tab sets a bullet in");
 eq(S(shift(D("    - b"), sel(0, 0), 1)!), "    - b", "never more than two levels in");
 eq(S(shift(D("  - b"), sel(0, 0), -1)!), "- b", "Shift+Tab sets it back out");

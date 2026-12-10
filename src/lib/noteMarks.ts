@@ -271,18 +271,24 @@ export function format(doc: Doc, sel: Sel, bit: number): { doc: Doc; sel: Sel } 
   return { doc: next, sel: s };
 }
 
+// The last line a selection takes in. One that ends at the very start of a line (Shift+Down, a triple click) has
+// nothing of that line in it, so that line is left out.
+const lastLine = (s: Sel) => (s.b.at === 0 && s.b.line > s.a.line ? s.b.line - 1 : s.b.line);
+
 /** The lines selected made bullets or numbered items, or plain lines again if they all already are that. */
 export function list(doc: Doc, sel: Sel, kind: "b" | "n"): { doc: Doc; sel: Sel } {
   const s = tidy(doc, sel);
-  const all = doc.slice(s.a.line, s.b.line + 1).every((l) => l.k === kind);
-  const next = doc.map((l, i) => (i < s.a.line || i > s.b.line ? l : all ? { ...l, k: "p" as Kind, d: 0, n: 0 } : { ...l, k: kind, n: 0 }));
+  const to = lastLine(s);
+  const all = doc.slice(s.a.line, to + 1).every((l) => l.k === kind);
+  const next = doc.map((l, i) => (i < s.a.line || i > to ? l : all ? { ...l, k: "p" as Kind, d: 0, n: 0 } : { ...l, k: kind, n: 0 }));
   return { doc: next, sel: s };
 }
 
 /** The list items selected set in one level further, or back out one. Null if none of the lines is a list item. */
 export function shift(doc: Doc, sel: Sel, by: 1 | -1): { doc: Doc; sel: Sel } | null {
   const s = tidy(doc, sel);
-  if (!doc.slice(s.a.line, s.b.line + 1).some((l) => l.k !== "p")) return null;
-  const next = doc.map((l, i) => (i < s.a.line || i > s.b.line || l.k === "p" ? l : { ...l, n: 0, d: Math.max(0, Math.min(MAX_DEPTH, l.d + by)) }));
+  const to = lastLine(s);
+  if (!doc.slice(s.a.line, to + 1).some((l) => l.k !== "p")) return null;
+  const next = doc.map((l, i) => (i < s.a.line || i > to || l.k === "p" ? l : { ...l, n: 0, d: Math.max(0, Math.min(MAX_DEPTH, l.d + by)) }));
   return { doc: next, sel: s };
 }
